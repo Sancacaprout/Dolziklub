@@ -42,8 +42,10 @@ test("Archive, Fanzine and Chrome 2000 use materially different visual systems",
   assert.match(styles, /DOSSIER · DOL ZIKLUB/);
   assert.match(styles, /fanzine.*clip-path/s);
   assert.match(styles, /fanzine.*rotate\(\.7deg\)/s);
-  assert.match(styles, /DOL PLAYER 2K · ONLINE/);
-  assert.match(styles, /chrome-2000.*conic-gradient/s);
+  assert.match(styles, /chrome-2000"\]\{[^}]*--chrome-surface:linear-gradient/);
+  assert.match(styles, /chrome-2000"\] \.member-profile,[^}]*background:var\(--chrome-surface\)/);
+  assert.match(styles, /chrome-player"\] \.theme-card__mini\{[^}]*background:var\(--chrome-surface\)/);
+  assert.doesNotMatch(styles, /cd-orbit\.svg|DOL PLAYER 2K/);
 });
 
 test("theme cards expose their motif while previewing the real public profile", () => {
@@ -58,6 +60,7 @@ test("the theme stylesheet protects responsive layout and reduced motion", () =>
   assert.match(styles, /@media \(max-width:700px\)/);
   assert.match(styles, /@media \(prefers-reduced-motion:reduce\)/);
   assert.match(styles, /animation:none!important/);
+  assert.match(styles, /@media \(prefers-reduced-motion:no-preference\)\{\s*\.theme-picker__grid \.theme-card\{/);
 });
 
 test("the Supabase migration extends only the check constraint and never disables RLS", () => {
@@ -78,15 +81,15 @@ test("the requested theme refinements preserve image colours and close Museum Wh
 
 test("every theme card uses the same compact and aligned profile preview action", () => {
   assert.match(styles, /\.theme-picker__grid \.theme-card\{[^}]*grid-template-rows:minmax\(0,1fr\) auto/);
-  assert.match(styles, /\.theme-picker__grid \.theme-card__preview\{[^}]*width:max-content[^}]*min-width:148px[^}]*height:40px[^}]*align-self:end[^}]*justify-self:start/);
-  assert.match(styles, /\.theme-card__preview:focus-visible\{outline:3px solid/);
-  assert.match(styles, /@media \(max-width:700px\)\{\.theme-picker__grid \.theme-card__preview\{[^}]*height:44px/);
+  assert.match(styles, /\.theme-picker__grid \.theme-card__preview\{[^}]*width:max-content[^}]*height:40px[^}]*align-self:end[^}]*justify-self:start/);
+  assert.match(styles, /\.theme-card__preview:focus-visible\{\s*outline:3px solid/);
+  assert.match(styles, /@media \(max-width:700px\)\{\s*\.theme-picker__grid \.theme-card__preview\{[^}]*height:44px/);
   assert.doesNotMatch(styles, /theme-card\[data-profile-theme="(?:punk-poster|jazz-lounge|acid-rave)"\] \.theme-card__preview[^}]*min-height/);
 });
 
 test("the remaining themes fill the desktop and mobile grid", () => {
   assert.match(editor, /profileThemes\.map/);
   assert.doesNotMatch(styles, /theme-card--custom|theme-card__studio/);
-  assert.match(styles, /\.profile-personalization \.theme-picker__grid\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(styles, /\.profile-personalization \.theme-picker__grid\{\s*grid-template-columns:repeat\(4,minmax\(0,1fr\)\);\s*grid-auto-rows:1fr/);
   assert.match(styles, /@media \(max-width:560px\)\{\.profile-personalization \.theme-picker__grid\{grid-template-columns:minmax\(0,1fr\)\}/);
 });
