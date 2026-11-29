@@ -9,12 +9,21 @@ export type BadgeState = "locked" | "unlocked_unclaimed" | "claimed" | "equipped
 export type BadgeCategory = "proposal" | "listening" | "review" | "game" | "tribunal";
 export type BadgeRarity = "common" | "uncommon" | "rare" | "legendary";
 
+export const badgeCategoryLabels: Record<BadgeCategory, string> = {
+  proposal: "Propositions",
+  listening: "Écoutes",
+  review: "Avis",
+  game: "Mini-jeu",
+  tribunal: "Tribunal",
+};
+
 export type BadgeProgress = { current: number; target: number };
 
 export type MemberBadge = {
   key: BadgeKey;
   name: string;
   description: string;
+  narrative?: string | null;
   imagePath: string | null;
   category: BadgeCategory;
   rarity: BadgeRarity;
@@ -36,7 +45,9 @@ export type PublicBadge = {
   badge_key: BadgeKey;
   name: string;
   description: string;
+  narrative?: string | null;
   image_path: string;
   rarity: BadgeRarity;
+  category?: BadgeCategory | null;
   slot: 1 | 2 | 3;
 };

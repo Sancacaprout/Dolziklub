@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BadgeArt } from "@/components/badge-art";
-import type { BadgeCollectionPayload, BadgeKey, MemberBadge } from "@/lib/badges/types";
+import { BadgeDetailButton } from "@/components/badge-detail-button";
+import { badgeCategoryLabels, type BadgeCollectionPayload, type BadgeKey, type MemberBadge } from "@/lib/badges/types";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
 const stateLabels = { unlocked_unclaimed: "À réclamer", equipped: "Équipés", claimed: "Débloqués", locked: "À découvrir" } as const;
@@ -81,7 +82,7 @@ export function BadgeCollection() {
         const badge = equipped.find((item) => item.slot === slot);
         return <article className="badge-slot" key={slot}>
           <span>EMPLACEMENT {slot}</span>
-          {badge ? <><BadgeArt imagePath={badge.imagePath} name={badge.name} rarity={badge.rarity} size={88} /><b>{badge.name}</b><button type="button" onClick={() => void equip(slot, null)} disabled={busy === `slot:${slot}`}>Retirer</button></> : <p>Libre</p>}
+          {badge ? <><BadgeDetailButton badge={badge} className="badge-slot__detail"><BadgeArt imagePath={badge.imagePath} name={badge.name} rarity={badge.rarity} size={88} /><b>{badge.name}</b></BadgeDetailButton><button type="button" onClick={() => void equip(slot, null)} disabled={busy === `slot:${slot}`}>Retirer</button></> : <p>Libre</p>}
         </article>;
       })}</div>
     </section>
@@ -91,8 +92,10 @@ export function BadgeCollection() {
         const progress = badge.progress;
         const ratio = progress ? Math.min(100, Math.round((progress.current / Math.max(progress.target, 1)) * 100)) : 0;
         return <article className={`badge-card badge-card--${badge.rarity} is-${badge.state}`} key={badge.key}>
-          <BadgeArt imagePath={badge.imagePath} name={badge.name} rarity={badge.rarity} locked={badge.state === "locked"} />
-          <div className="badge-card__copy"><span>{badge.category}</span><h4>{badge.name}</h4><p>{badge.description}</p></div>
+          {badge.state === "locked"
+            ? <BadgeArt imagePath={badge.imagePath} name={badge.name} rarity={badge.rarity} locked />
+            : <BadgeDetailButton badge={badge} className="badge-card__detail"><BadgeArt imagePath={badge.imagePath} name={badge.name} rarity={badge.rarity} /></BadgeDetailButton>}
+          <div className="badge-card__copy"><span>{badgeCategoryLabels[badge.category]}</span><h4>{badge.name}</h4><p>{badge.state === "locked" ? badge.description : (badge.narrative ?? badge.description)}</p></div>
           {progress && badge.state === "locked" ? <div className="badge-progress" aria-label={`${progress.current} sur ${progress.target}`}><span style={{ width: `${ratio}%` }} /><small>{progress.current} / {progress.target}</small></div> : null}
           {badge.state === "unlocked_unclaimed" ? <button className="button" type="button" onClick={() => void claim(badge.key)} disabled={busy === `claim:${badge.key}`}>Réclamer</button> : null}
           {badge.state === "claimed" || badge.state === "equipped" ? <div className="badge-card__slots" aria-label="Choisir un emplacement">{([1, 2, 3] as const).map((slot) => <button className={badge.slot === slot ? "is-active" : ""} type="button" key={slot} onClick={() => void equip(slot, badge.key)} disabled={busy === `slot:${slot}`}>{slot}</button>)}</div> : null}

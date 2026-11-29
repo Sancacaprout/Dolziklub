@@ -22,3 +22,91 @@
   border-color:#6f5920;
   box-shadow:5px 5px 0 #c59b31
 }
+
+.badge-card__detail,
+.badge-slot .badge-slot__detail {
+  display:grid;
+  justify-items:center;
+  gap:.6rem;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:inherit;
+  text-align:center;
+  text-transform:none;
+}
+
+.badge-card__detail,
+.badge-slot__detail,
+.profile-badge { cursor:pointer; }
+.profile-badge { text-align:left; overflow-wrap:anywhere; }
+.badge-card__detail:focus-visible,
+.badge-slot__detail:focus-visible,
+.profile-badge:focus-visible { outline:3px solid currentColor; outline-offset:4px; }
+.badge-slot .badge-slot__detail:hover { background:transparent; color:var(--badge-ui-ink)!important; }
+
+.badge-detail {
+  position:fixed;
+  inset:0;
+  width:min(44rem,calc(100% - 2rem));
+  max-width:none;
+  max-height:calc(100dvh - 2rem);
+  margin:auto;
+  padding:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  border:2px solid #173c59;
+  border-radius:16px;
+  background:#f8f6ef;
+  color:#152332;
+  color-scheme:light;
+  box-shadow:0 18px 48px #07132066;
+}
+
+.badge-detail::backdrop { background:#071320b8; }
+
+.badge-detail__panel {
+  display:grid;
+  grid-template-columns:minmax(0, .8fr) minmax(0, 1fr);
+  align-items:center;
+  gap:clamp(1rem,4vw,1.75rem);
+  padding:clamp(1rem,4vw,1.75rem);
+}
+
+.badge-detail__close {
+  grid-column:1/-1;
+  justify-self:end;
+  padding:.45rem .85rem;
+  min-height:44px;
+  border:1px solid #173c59;
+  border-radius:6px;
+  background:#fff;
+  color:#173c59;
+  cursor:pointer;
+  font-weight:700;
+}
+
+.badge-detail__close:focus-visible { outline:3px solid #173c59; outline-offset:3px; }
+.badge-detail .badge-art { width:100%; max-width:19rem; margin-inline:auto; }
+.badge-detail__copy { min-width:0; overflow-wrap:anywhere; }
+.badge-detail__copy h2 {
+  margin:0;
+  font:500 clamp(1.75rem,4vw,2.65rem)/1.04 var(--font-display),sans-serif;
+}
+.badge-detail__copy p { margin:.65rem 0 1rem; line-height:1.5; }
+.badge-detail__copy dl { display:grid; gap:.65rem; margin:1rem 0 0; }
+.badge-detail__copy dt { font-weight:700; }
+.badge-detail__copy dd { margin:.15rem 0 0; line-height:1.35; }
+
+@media (max-width:620px) {
+  .badge-detail__panel { grid-template-columns:minmax(0,1fr); }
+  .badge-detail .badge-art { width:min(10rem,100%); }
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  .badge-detail[open] { animation:badge-detail-in 170ms ease-out both; }
+  @keyframes badge-detail-in {
+    from { opacity:0; transform:scale(.975); }
+    to { opacity:1; transform:none; }
+  }
+}
