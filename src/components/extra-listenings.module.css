@@ -1,3 +1,10 @@
+.requestAlbum { display:flex; flex-wrap:wrap; align-items:center; gap:.7rem; }
+.requestAlbum img { display:block; width:68px; height:68px; object-fit:cover; border:1px solid currentColor; }
+.requestAlbum strong { font-size:1.12rem; }
+.requestAlbum span { display:block; }
+.requestAlbum p { margin:.2rem 0; }
+.requestAlbum a { text-decoration:underline; text-underline-offset:3px; }
+
 .workspace {
   margin-top: 3rem;
   border: 2px solid #31105f;

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getAdminAccess } from "@/lib/admin-access";
@@ -53,6 +54,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <header className={styles.heading}>
       <p className="eyebrow">ESPACE PRIVÉ</p>
       <h1>Administration <em>du club.</em></h1>
+      <Link className="button" href="/tableur?preparer=1">Préparer les tirages</Link>
     </header>
     <section className={styles.panel} aria-labelledby="member-assistance-title">
       <h2 id="member-assistance-title">Assistance compte membre</h2>

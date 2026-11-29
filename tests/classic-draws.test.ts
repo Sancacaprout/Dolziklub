@@ -14,12 +14,14 @@ test("generates complete classic draw permutations without reusing an oriented p
   assert.match(migration, /insert into public\.club_draw_entries \([\s\S]*?proposed_by_name,[\s\S]*?listened_by_name/);
 });
 
-test("keeps classic draw editing directional and sends archive history to Supabase", () => {
+test("keeps classic draw editing directional and validates the complete preview on the server", () => {
   assert.match(tableur, /return proposer && listener \? `\$\{proposer\}\|\$\{listener\}` : ""/);
-  assert.match(tableur, /p_legacy_forbidden_pairs: legacyForbiddenPairs/);
-  assert.match(tableur, /Duos générés aléatoirement/);
+  const preparation = readFileSync("src/components/classic-draw-preparation.tsx", "utf8");
+  assert.match(preparation, /admin_preview_classic_draw/);
+  assert.match(preparation, /p_pairs:preview\.pairs/);
+  assert.match(preparation, /member\.answer===true/);
   assert.match(tableur, /const proposedOptions = options\.filter\(\(member\) => member\.username !== current\.listener\)/);
   assert.match(tableur, /const listenerOptions = options\.filter\(\(member\) => member\.username !== current\.proposer\)/);
   assert.match(tableur, /duplicateProposers/);
-  assert.match(tableur, /p_proposer_username: "", p_listener_username: ""/);
+  assert.match(tableur, /admin_validate_classic_assignments/);
 });

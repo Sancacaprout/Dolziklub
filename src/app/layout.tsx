@@ -5,6 +5,7 @@ import "./upload-fields.css";
 import "./profile-themes-v2.css";
 import "./club-email.css";
 import "./sheet-bonus-reviews.css";
+import "./club-layout.css";
 import { Footer } from "@/components/footer";
 import { NotificationBell } from "@/components/notification-bell";
 import { MusicPlayerProvider } from "@/components/music-player";

@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import test from "node:test";
 import { members } from "../src/data/members";
 import { getClubStats, getMemberStats } from "../src/lib/statistics";
+import { distinctRankingCatalog, memberRankingSample, minimumRankingSample } from "../src/lib/ranking-samples";
 import { usernameToInternalEmail } from "../src/lib/auth/username";
 import type { Album } from "../src/types/album";
 
@@ -144,6 +145,25 @@ test("the rankings expose styles calculated from the synchronized catalog", () =
   assert.match(rankings, /const styles = stats\.styles\.map/);
   assert.match(rankings, /styles=\{styles\}/);
   assert.match(board, /Les styles les plus/);
+});
+
+test("ranking samples exclude incomplete listens, drafts and duplicated albums", () => {
+  const records = Array.from({ length: 4 }, (_, index) => album({
+    id: `album-${index}`, title: `Disque ${index}`, rating: index, proposedBy: "Toma", listenedBy: "Dod",
+  }));
+  const duplicates = [album({ ...records[0], id: "duplicate" }), album({ title: "Brouillon", drawStatus: "draft", rating: 5, listenedBy: "Dod" }),
+    album({ title: "Non noté", proposedBy: "Toma", listenedBy: "Dod" }), album({ title: "Hors barème", rating: 7, listenedBy: "Dod" })];
+  assert.equal(memberRankingSample([...records, ...duplicates], "dod").givenCount, minimumRankingSample - 1);
+  assert.equal(memberRankingSample([...records, ...duplicates], "toma").receivedCount, 4);
+  const fifth = album({ title: "Commun", proposedBy: "Toma", rating: 4, globalReviews: [
+    { entryId: "global-dod", listenedBy: "Dod", rating: 5, shortReview: null, detailedReview: null, bestTrack: {title:null,url:null}, worstTrack: {title:null,url:null} },
+    { entryId: "global-axel", listenedBy: "Axel", rating: 3, shortReview: null, detailedReview: null, bestTrack: {title:null,url:null}, worstTrack: {title:null,url:null} },
+  ] });
+  const catalog = [...records, ...duplicates, fifth];
+  assert.equal(memberRankingSample(catalog, "dod").givenCount, minimumRankingSample);
+  assert.equal(memberRankingSample(catalog, "toma").receivedCount, minimumRankingSample);
+  assert.equal(memberRankingSample(catalog, "toma").receivedSum, 10);
+  assert.equal(distinctRankingCatalog(catalog).filter(record => record.title === "Disque 0").length, 1);
 });
 
 test("member profiles include extra proposals and completed extra listens with a source label", () => {

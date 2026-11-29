@@ -9,9 +9,9 @@ const verdictRatings = (album: Album) => album.globalReviews
 export function getRepresentedStyles(albums: Album[]) {
   const styles = new Map<string, { name: string; count: number }>();
   for (const album of albums) {
-    const albumStyles = new Set(album.genres.map((genre) => genre.trim()).filter(Boolean));
-    for (const style of albumStyles) {
-      const key = style.toLocaleLowerCase("fr");
+    const albumStyles = new Map(album.genres.map((genre) => [genre.trim().toLocaleLowerCase("fr"), genre.trim()]));
+    albumStyles.delete("");
+    for (const [key, style] of albumStyles) {
       const current = styles.get(key);
       styles.set(key, current ? { ...current, count: current.count + 1 } : { name: style, count: 1 });
     }
@@ -26,6 +26,7 @@ export function getClubStats(albums: Album[]) {
   return {
     total: albums.length,
     rated: ratings.length,
+    verdictSlots,
     pending: albums.filter((album) => album.globalReviews ? album.globalReviews.some((review) => review.rating === null) : album.status === "pending").length,
     averageRating,
     completionRate: verdictSlots ? (ratings.length / verdictSlots) * 100 : 0,

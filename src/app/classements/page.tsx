@@ -1,45 +1,39 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ClubLiveMetrics } from "@/components/club-live-metrics";
 import { LiveClubRefresh } from "@/components/live-club-refresh";
 import { RankingsBoard, type RankingMember } from "@/components/rankings-board";
 import { getClubSnapshot } from "@/lib/club-snapshot";
-import { getMemberStats } from "@/lib/statistics";
+import { getClubStats } from "@/lib/statistics";
+import { distinctRankingCatalog, memberRankingSample } from "@/lib/ranking-samples";
 
 export const dynamic = "force-dynamic";
 
 export default async function RankingsPage() {
   const snapshot = await getClubSnapshot();
-  const { albums, currentAlbums, members, stats } = snapshot;
-  const topAlbums = albums
-    .filter((album) => album.rating !== null)
+  const { albums, currentAlbums, members } = snapshot;
+  const catalog = distinctRankingCatalog(albums);
+  const stats = getClubStats(catalog);
+  const topAlbums = catalog
+    .filter((album) => album.rating !== null && Number.isFinite(album.rating) && album.rating >= 0 && album.rating <= 5)
     .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.title.localeCompare(b.title, "fr"))
     .slice(0, 5);
   const styles = stats.styles.map((style) => {
     const styleKey = style.name.trim().toLocaleLowerCase("fr");
-    const styleAlbums = albums
+    const styleAlbums = catalog
       .filter((album) => album.genres.some((genre) => genre.trim().toLocaleLowerCase("fr") === styleKey))
       .sort((first, second) => (second.archiveNumber ?? 0) - (first.archiveNumber ?? 0) || first.title.localeCompare(second.title, "fr"));
 
     return {
       ...style,
-      albums: styleAlbums.map((album) => ({ slug: album.slug, title: album.title, artist: album.artist })),
+      albums: styleAlbums.map((album) => ({ slug: album.slug, title: album.title, artist: album.artist, cover: album.cover })),
     };
   });
-  const rankingMembers: RankingMember[] = members.map((member) => {
-    const memberStats = getMemberStats(albums, member.slug);
-    const given = memberStats.listened.filter((album) => album.rating !== null);
-    const received = memberStats.proposed.filter((album) => album.rating !== null);
-    return {
-      slug: member.slug,
-      displayName: member.displayName,
-      proposed: memberStats.proposed.length,
-      listened: memberStats.listened.length,
-      givenCount: given.length,
-      givenSum: given.reduce((sum, album) => sum + (album.rating ?? 0), 0),
-      receivedCount: received.length,
-      receivedSum: received.reduce((sum, album) => sum + (album.rating ?? 0), 0),
-    };
-  });
+  const rankingMembers: RankingMember[] = members.map((member) => ({
+    slug: member.slug,
+    displayName: member.displayName,
+    ...memberRankingSample(albums, member.slug),
+  }));
 
   return (
     <main className="page ranking-page">
@@ -65,7 +59,7 @@ export default async function RankingsPage() {
           {topAlbums.map((album, index) => (
             <li key={album.id}>
               <span>{String(index + 1).padStart(2, "0")}</span>
-              <Link href={`/albums/${album.slug}`}><b>{album.title}</b><small>{album.artist} · proposé par {album.proposedBy ?? "le club"}</small></Link>
+              <Link href={`/albums/${album.slug}`} className="ranked-album-link">{album.cover && <Image src={album.cover} alt="" width={46} height={46} unoptimized />}<span><b>{album.title}</b><small>{album.artist} · proposé par {album.proposedBy ?? "le club"}</small></span></Link>
               <strong>{album.rating?.toFixed(1)}<small>/ 5</small></strong>
             </li>
           ))}
@@ -73,8 +67,10 @@ export default async function RankingsPage() {
       </section>
       <RankingsBoard
         members={rankingMembers}
-        archiveTotal={stats.total}
+        verdictSlots={stats.verdictSlots}
+        pendingAlbums={stats.pending}
         archiveRated={stats.rated}
+        completionRate={stats.completionRate}
         currentAlbums={currentAlbums.length}
         distribution={stats.distribution}
         styles={styles}

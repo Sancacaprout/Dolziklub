@@ -9,6 +9,7 @@ import { ProposalAssistantCard, ReviewAssistantCard, type AssistedProposalPayloa
 import { MusicTrackChoiceButton } from "@/components/music-player";
 import { RatingDisplay } from "@/components/rating-display";
 import { ReviewPreview } from "@/components/review-preview";
+import { SheetCellPreview } from "@/components/sheet-cell-preview";
 import { members } from "@/data/members";
 import {
   EXTRA_LISTENING_PUBLIC_COLUMNS,
@@ -69,6 +70,25 @@ function MemberLink({ username, displayName }: { username: string; displayName: 
   return href ? <Link href={href}>{displayName}</Link> : <span>{displayName}</span>;
 }
 
+function MemberPreview({ username, displayName }: { username: string; displayName: string }) {
+  const href = memberHref(username);
+  return href ? <SheetCellPreview label={displayName}><strong>{displayName}</strong><small>@{username}</small><Link href={href}>Voir le profil</Link></SheetCellPreview> : displayName;
+}
+
+function extraAlbumHref(request: ExtraListeningRequest) {
+  return `/tableur?extra=${encodeURIComponent(request.id)}&mode=archive`;
+}
+
+function ExtraTrack({ request, track }: { request: ExtraListeningRequest; track: string | null }) {
+  if (!track) return "—";
+  return <SheetCellPreview label={track}><strong>{track}</strong><small>{[request.album_artist, request.album_title].filter(Boolean).join(" · ")}</small>
+    <MusicTrackChoiceButton className={styles.trackLink} title={track} artist={request.album_artist ?? ""}
+      albumTitle={request.album_title ?? undefined} youtubeMusicUrl={youtubeMusicSearchUrl(track,request.album_artist,request.album_title)}>
+      Ouvrir le morceau ↗
+    </MusicTrackChoiceButton>
+  </SheetCellPreview>;
+}
+
 function StatusBadge({ status }: { status: ExtraListeningRequest["status"] }) {
   return (
     <span className={styles.status} data-status={status}>
@@ -88,10 +108,15 @@ function ExtraRequestCard({ request, memberId, focused, action, summary, childre
   const { open, setOpen } = useStoredDisclosure(`extra-request:${request.id}`, memberId);
   const contentId = `extra-request-details-${request.id}`;
   useEffect(() => { if (focused) setOpen(true); }, [focused, setOpen]);
+  const cover = publicCoverUrl(request);
   return <article id={`extra-request-${request.id}`} className={styles.taskCard} tabIndex={-1}>
     <div className={collapseStyles.headingRow}>
       <div className={styles.taskMeta}>
-        {summary}
+        <div className={styles.requestAlbum}>
+          {cover && request.album_title ? <a href={extraAlbumHref(request)} aria-label={`Fiche de ${request.album_title}`}><Image unoptimized src={cover} alt="" width={68} height={68} /></a> : null}
+          <div>{request.album_title ? <a href={extraAlbumHref(request)}><strong>{request.album_title}</strong></a> : <strong>Album en attente</strong>}
+            {request.album_artist && <span>{request.album_artist}</span>}{summary}</div>
+        </div>
         <StatusBadge status={request.status} />
         {!open && action ? <small>{action}</small> : null}
       </div>
@@ -187,16 +212,23 @@ export function ExtraListeningTable({
                 const hasParticipantAction = Boolean(member && (requester || proposer));
                 return (
                   <tr key={request.id} id={`extra-listening-row-${request.id}`} tabIndex={-1} className={request.id === focused ? "sheet-row--focused" : undefined}>
-                    <td><MemberLink username={request.requester_username} displayName={request.requester_display_name} /></td>
-                    <td><MemberLink username={request.proposer_username} displayName={request.proposer_display_name} /></td>
+                    <td><MemberPreview username={request.requester_username} displayName={request.requester_display_name} /></td>
+                    <td><MemberPreview username={request.proposer_username} displayName={request.proposer_display_name} /></td>
                     <td>
                       <div className={styles.albumCell}>
                         {publicCoverUrl(request) ? (
                           <Image unoptimized src={publicCoverUrl(request)!} alt="" width={44} height={44} />
                         ) : null}
                         <span className={styles.albumIdentity}>
-                          {request.album_title && albumUrl ? (
-                            <a href={albumUrl} target="_blank" rel="noreferrer">{request.album_title}</a>
+                          {request.album_title ? (
+                            <SheetCellPreview label={request.album_title}>
+                              <a href={extraAlbumHref(request)}>
+                                {publicCoverUrl(request) && <Image unoptimized src={publicCoverUrl(request)!} alt="" width={96} height={96} />}
+                                <strong>{request.album_title}</strong>
+                              </a>
+                              <small>{request.album_artist} · Tirage {formatDraw(request.draw_number)}</small>
+                              {albumUrl && <a href={albumUrl} target="_blank" rel="noreferrer">Écouter l’album ↗</a>}
+                            </SheetCellPreview>
                           ) : (
                             <strong>{request.album_title ?? "En attente"}</strong>
                           )}
@@ -206,32 +238,8 @@ export function ExtraListeningTable({
                     </td>
                     <td className={styles.reviewCell}><ReviewPreview title={request.review_title} review={request.review} /></td>
                     <td>{request.rating == null ? "—" : <RatingDisplay rating={request.rating} />}</td>
-                    <td>
-                      {request.best_track ? (
-                        <MusicTrackChoiceButton
-                          className={styles.trackLink}
-                          title={request.best_track}
-                          artist={request.album_artist ?? ""}
-                          albumTitle={request.album_title ?? undefined}
-                          youtubeMusicUrl={youtubeMusicSearchUrl(request.best_track, request.album_artist, request.album_title)}
-                        >
-                          {request.best_track}<span aria-hidden="true">↗</span>
-                        </MusicTrackChoiceButton>
-                      ) : "—"}
-                    </td>
-                    <td>
-                      {request.worst_track ? (
-                        <MusicTrackChoiceButton
-                          className={styles.trackLink}
-                          title={request.worst_track}
-                          artist={request.album_artist ?? ""}
-                          albumTitle={request.album_title ?? undefined}
-                          youtubeMusicUrl={youtubeMusicSearchUrl(request.worst_track, request.album_artist, request.album_title)}
-                        >
-                          {request.worst_track}<span aria-hidden="true">↗</span>
-                        </MusicTrackChoiceButton>
-                      ) : "—"}
-                    </td>
+                    <td><ExtraTrack request={request} track={request.best_track} /></td>
+                    <td><ExtraTrack request={request} track={request.worst_track} /></td>
                     <td>
                       {hasParticipantAction || isAdmin ? (
                         <div className={styles.tableActions}>
@@ -527,7 +535,7 @@ export function ExtraListeningWorkspace({
           {assignedRequests.length ? assignedRequests.map((request) => (
             <ExtraRequestCard key={request.id} request={request} memberId={member.id} focused={focusedRequestId === request.id}
               action={request.status === "pending_proposal" ? "Album à proposer" : undefined}
-              summary={<p><strong>{request.requester_display_name}</strong> te demande un album pour le tirage {formatDraw(request.draw_number)}.</p>}>
+              summary={<p><MemberLink username={request.requester_username} displayName={request.requester_display_name} /> te demande un album · Tirage {formatDraw(request.draw_number)}</p>}>
               <div className={styles.taskMeta}>
                 <small>Demandé le {formatDate(request.requested_at)} · Cette proposition reste séparée du tirage classique.</small>
                 {request.message ? <blockquote>« {request.message} »</blockquote> : null}
@@ -564,7 +572,7 @@ export function ExtraListeningWorkspace({
           {ownRequests.length ? ownRequests.map((request) => (
             <ExtraRequestCard key={request.id} request={request} memberId={member.id} focused={focusedRequestId === request.id}
               action={request.status === "album_proposed" || request.status === "listening" ? "Écoute ou verdict attendu" : undefined}
-              summary={<p><strong>{request.requester_display_name}</strong> · Tirage {formatDraw(request.draw_number)} · demandé à {request.proposer_display_name}{request.album_title ? ` · ${request.album_title}` : ""}</p>}>
+              summary={<p>Tirage {formatDraw(request.draw_number)} · demandé à <MemberLink username={request.proposer_username} displayName={request.proposer_display_name} /></p>}>
               <div className={styles.taskMeta}>
                 {request.status !== "reviewed" && request.status !== "cancelled" ? (
                   <button type="button" className={styles.cancelButton} disabled={savingId === request.id} onClick={() => void cancelRequest(request)}>
@@ -612,6 +620,8 @@ export function ExtraListeningWorkspace({
                   </div>
                   {request.rating == null ? null : <RatingDisplay rating={request.rating} />}
                   <ReviewPreview title={request.review_title} review={request.review} />
+                  {request.best_track && <p>Best track · <ExtraTrack request={request} track={request.best_track} /></p>}
+                  {request.worst_track && <p>Worst track · <ExtraTrack request={request} track={request.worst_track} /></p>}
                 </div>
               ) : null}
 

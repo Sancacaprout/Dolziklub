@@ -149,7 +149,8 @@ export function StickyDrawShell({
       const scrollRect = scroll.getBoundingClientRect();
       const sectionRect = section.getBoundingClientRect();
       const headerHeight = header.getBoundingClientRect().height;
-      const active = scrollRect.top < 0 && sectionRect.bottom > 0;
+      const navBottom = document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
+      const active = scrollRect.top < navBottom && sectionRect.bottom > navBottom;
       if (!active) {
         setStickyHeader(null);
         return;
@@ -157,7 +158,7 @@ export function StickyDrawShell({
       setStickyHeader({
         left: scrollRect.left,
         width: scrollRect.width,
-        top: Math.min(0, sectionRect.bottom - headerHeight),
+        top: Math.min(navBottom, sectionRect.bottom - headerHeight),
         tableWidth: table.scrollWidth,
         scrollLeft: scroll.scrollLeft,
       });
@@ -259,7 +260,8 @@ function LiveDraw({
       const scrollRect = scroll.getBoundingClientRect();
       const sectionRect = section.getBoundingClientRect();
       const headerHeight = header.getBoundingClientRect().height;
-      const active = scrollRect.top < 0 && sectionRect.bottom > 0;
+      const navBottom = document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
+      const active = scrollRect.top < navBottom && sectionRect.bottom > navBottom;
       if (!active) {
         setStickyHeader(null);
         return;
@@ -267,7 +269,7 @@ function LiveDraw({
       setStickyHeader({
         left: scrollRect.left,
         width: scrollRect.width,
-        top: Math.min(0, sectionRect.bottom - headerHeight),
+        top: Math.min(navBottom, sectionRect.bottom - headerHeight),
         tableWidth: table.scrollWidth,
         scrollLeft: scroll.scrollLeft,
       });

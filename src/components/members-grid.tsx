@@ -51,17 +51,19 @@ export function MembersGrid({ items }: { items: MemberGridItem[] }) {
 
   return (
     <div className="members-grid">
-      {items.map(({ member, proposed, listened }, index) => {
+      {items.map(({ member, proposed, listened }) => {
         const avatar = avatarUrl(member.username ? profiles[member.username] : undefined);
         return (
           <Link href={`/membres/${member.slug}`} key={member.slug} className="member-card">
-            <span className="member-card__number">{String(index + 1).padStart(2, "0")}</span>
             <div className="member-card__avatar">
-              {avatar ? <Image src={avatar} alt={`Photo de ${member.displayName}`} width={160} height={160} /> : member.displayName.slice(0, 1)}
+              {avatar ? <Image src={avatar} alt="" width={160} height={160} /> : member.displayName.slice(0, 1)}
             </div>
             <h2>{member.displayName}</h2>
-            <p>{member.role === "admin" ? "Membre (admin)" : "Membre"}</p>
-            <small>{proposed} proposition{proposed > 1 ? "s" : ""} · {listened} écoute{listened > 1 ? "s" : ""}</small>
+            {member.username && <p>@{member.username}</p>}
+            <dl className="member-card__stats">
+              <div><dt>Propositions</dt><dd>{proposed}</dd></div>
+              <div><dt>Écoutes</dt><dd>{listened}</dd></div>
+            </dl>
           </Link>
         );
       })}
