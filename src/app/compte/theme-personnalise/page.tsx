@@ -1,10 +1,5 @@
-import { notFound } from "next/navigation";
-import { CustomThemeEditor } from "@/components/auth/custom-theme-editor/custom-theme-editor";
-import { isProfileCustomThemeEditorEnabled } from "@/lib/profile-custom-theme/feature-flag";
+import { permanentRedirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export default function CustomProfileThemePage() {
-  if (!isProfileCustomThemeEditorEnabled()) notFound();
-  return <CustomThemeEditor />;
+export default function RetiredCustomThemePage() {
+  permanentRedirect("/compte#themes");
 }

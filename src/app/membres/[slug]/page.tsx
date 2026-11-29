@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { AlbumCard } from "@/components/album-card";
 import { LiveClubRefresh } from "@/components/live-club-refresh";
 import { MemberFavoriteAlbums } from "@/components/member-favorite-albums";
@@ -24,18 +24,15 @@ export default async function MemberPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ previewTheme?: string; profilePreview?: string; themeLocked?: string; previewSession?: string }>;
+  searchParams: Promise<{ previewTheme?: string; profilePreview?: string; themeLocked?: string }>;
 }) {
   const requestedSlug = (await params).slug.trim().toLocaleLowerCase();
   const query = await searchParams;
+  if (query.previewTheme === "custom" && query.profilePreview === "1") permanentRedirect("/compte#themes");
   const forcedTheme = isProfileThemeId(query.previewTheme)
     ? query.previewTheme
     : null;
   const previewMode = query.profilePreview === "1";
-  const previewSession =
-    previewMode && forcedTheme === "custom" && /^[A-Za-z0-9_-]{1,100}$/.test(query.previewSession ?? "")
-      ? query.previewSession
-      : null;
   const snapshot = await getClubSnapshot();
   const member = snapshot.members.find((item) =>
     memberIdentityKeys(item).includes(requestedSlug),
@@ -52,13 +49,10 @@ export default async function MemberPage({
 
   return (
     <ProfileThemeBoundary
-      initialTheme={publishedTheme.id}
-      initialCustomConfig={publishedTheme.customConfig}
-      initialCustomAssets={publishedTheme.customAssets}
+      initialTheme={publishedTheme}
       forcedTheme={forcedTheme}
       previewMode={previewMode}
       lockedPreview={query.themeLocked === "1"}
-      previewSession={previewSession}
     >
       <main className="page member-profile-page" data-profile-part="profile-root">
         <LiveClubRefresh />

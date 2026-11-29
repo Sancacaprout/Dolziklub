@@ -84,18 +84,9 @@ test("every theme card uses the same compact and aligned profile preview action"
   assert.doesNotMatch(styles, /theme-card\[data-profile-theme="(?:punk-poster|jazz-lounge|acid-rave)"\] \.theme-card__preview[^}]*min-height/);
 });
 
-test("the custom theme card is a responsive design workbench with one clear action", () => {
-  assert.match(editor, /function CustomThemeCardArt\(\)/);
-  assert.match(editor, /theme-card--custom/);
-  assert.match(editor, /theme-card__studio-canvas/);
-  assert.match(editor, /theme-card__studio-layers/);
-  assert.match(editor, /CRÉATION/);
-  assert.match(editor, /aria-disabled=\{theme\.id === "custom"/);
-  assert.match(editor, /href="\/compte\/theme-personnalise"/);
-  assert.match(styles, /theme-card--custom\{[^}]*background-image:radial-gradient/);
-  assert.match(styles, /theme-card__studio-selection/);
-  assert.match(styles, /theme-card--custom \.theme-card__preview\{[^}]*background:#d94b36/);
-  assert.match(styles, /@media \(max-width:700px\)\{\.profile-personalization \.theme-picker__grid\{grid-template-columns:1fr\}/);
-  assert.match(styles, /\.theme-card__mini--custom\{min-height:88px\}/);
-  assert.match(styles, /@media \(prefers-reduced-motion:reduce\)\{\.theme-card--custom/);
+test("the remaining themes fill the desktop and mobile grid", () => {
+  assert.match(editor, /profileThemes\.map/);
+  assert.doesNotMatch(styles, /theme-card--custom|theme-card__studio/);
+  assert.match(styles, /\.profile-personalization \.theme-picker__grid\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(styles, /@media \(max-width:560px\)\{\.profile-personalization \.theme-picker__grid\{grid-template-columns:minmax\(0,1fr\)\}/);
 });

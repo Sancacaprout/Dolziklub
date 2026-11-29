@@ -23,7 +23,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isAvailableLink(href: unknown): href is `/${string}` {
-  return typeof href === "string" && href.startsWith("/") && !/^\/concept(?:[/?#]|$)/.test(href);
+  return typeof href === "string" && href.startsWith("/")
+    && !/^\/(?:concept|compte\/theme-personnalise)(?:[/?#]|$)/.test(href);
 }
 
 function readChanges(value: unknown): UpdateChange[] {
@@ -55,6 +56,7 @@ function readLinks(value: unknown): UpdateLink[] {
 }
 
 function readUpdate(row: SiteUpdateRow): SiteUpdate | null {
+  if (row.id === "custom-profile-theme-editor") return null;
   if (!isRecord(row.content)) return null;
   const title = typeof row.content.title === "string" ? row.content.title.trim() : "";
   if (!row.id || !title || !/^\d{4}-\d{2}-\d{2}$/.test(row.published_on)) return null;

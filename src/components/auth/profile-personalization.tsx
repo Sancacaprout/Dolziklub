@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { WheelyThemeArt } from "@/components/wheely-theme-art";
 
 import { useEffect, useRef, useState } from "react";
 import {
   defaultProfileTheme,
+  isProfileThemeId,
   profileThemes,
   type ProfileThemeId,
 } from "@/lib/profile-themes";
@@ -20,40 +20,7 @@ type Account = {
   displayName: string;
 };
 
-function CustomThemeCardArt() {
-  return (
-    <span className="theme-card__studio">
-      <span className="theme-card__studio-kicker">STUDIO / 01</span>
-      <span className="theme-card__studio-canvas">
-        <span className="theme-card__studio-selection">
-          <span className="theme-card__studio-portrait">DZ</span>
-          <span className="theme-card__studio-type">
-            <b>TON STYLE</b>
-            <i />
-            <i />
-          </span>
-        </span>
-        <span className="theme-card__studio-accent" />
-      </span>
-      <span className="theme-card__studio-layers">
-        <b>CALQUES</b>
-        <i className="is-active" />
-        <i />
-        <i />
-      </span>
-      <span className="theme-card__studio-palette">
-        <i />
-        <i />
-        <i />
-      </span>
-      <span className="theme-card__studio-label">
-        CRÉATION <b>SUR MESURE</b>
-      </span>
-    </span>
-  );
-}
-
-export function ProfilePersonalization({ customThemeEnabled = false }: { customThemeEnabled?: boolean }) {
+export function ProfilePersonalization() {
   const configured = isSupabaseConfigured();
   const [account, setAccount] = useState<Account | null>(null);
   const [savedTheme, setSavedTheme] = useState<ProfileThemeId>(defaultProfileTheme);
@@ -88,10 +55,9 @@ export function ProfilePersonalization({ customThemeEnabled = false }: { customT
         .eq("achievement_key", "wheely-theme")
         .maybeSingle();
 
-      const requestedTheme = profile?.profile_theme as ProfileThemeId | undefined;
-      const theme = profileThemes.some((item) => item.id === requestedTheme)
-        && requestedTheme !== "wheely"
-        ? requestedTheme!
+      const requestedTheme = profile?.profile_theme;
+      const theme = isProfileThemeId(requestedTheme) && (requestedTheme !== "wheely" || Boolean(achievement))
+        ? requestedTheme
         : defaultProfileTheme;
       const username =
         typeof profile?.username === "string" && profile.username.trim()
@@ -198,10 +164,6 @@ export function ProfilePersonalization({ customThemeEnabled = false }: { customT
       setMessage("Termine le mini-jeu Wheely avant d’équiper ce thème.");
       return;
     }
-    if (draftTheme === "custom") {
-      setMessage("Publie le th\u00e8me depuis l\u2019\u00e9diteur personnalis\u00e9.");
-      return;
-    }
     setSaving(true);
     setMessage("");
 
@@ -233,6 +195,7 @@ export function ProfilePersonalization({ customThemeEnabled = false }: { customT
 
   return (
     <section
+      id="themes"
       ref={sectionRef}
       className="profile-personalization profile-settings-panel profile-theme"
       data-profile-theme={draftTheme}
@@ -250,14 +213,12 @@ export function ProfilePersonalization({ customThemeEnabled = false }: { customT
         <fieldset className="theme-picker">
           <legend>Thème de profil</legend>
           <div className="theme-picker__grid">
-            {profileThemes.filter((theme) => theme.id !== "custom" || customThemeEnabled).map((theme) => (
+            {profileThemes.map((theme) => (
               <article
                 key={theme.id}
                 className={`theme-card profile-theme${
                   draftTheme === theme.id ? " is-selected" : ""
-                }${theme.id === "wheely" && wheelyLocked ? " is-locked" : ""}${
-                  theme.id === "custom" ? " theme-card--custom" : ""
-                }`}
+                }${theme.id === "wheely" && wheelyLocked ? " is-locked" : ""}`}
                 data-theme-locked={theme.id === "wheely" && wheelyLocked ? "true" : undefined}
                 data-profile-theme={theme.id}
                 data-preview-motif={theme.previewMotif ?? "classic"}
@@ -267,35 +228,19 @@ export function ProfilePersonalization({ customThemeEnabled = false }: { customT
                   className="theme-card__choice"
                   onClick={() => {
                     if (theme.id === "wheely" && wheelyLocked) return;
-                    if (theme.id === "custom") return;
                     setDraftTheme(theme.id);
                     setMessage("");
                   }}
                   aria-pressed={draftTheme === theme.id}
                   disabled={theme.id === "wheely" && wheelyLocked}
-                  aria-disabled={theme.id === "custom" ? "true" : undefined}
                 >
-                  <span
-                    className={`theme-card__mini${theme.id === "custom" ? " theme-card__mini--custom" : ""}`}
-                    aria-hidden="true"
-                  >
-                    {theme.id === "custom" ? (
-                      <CustomThemeCardArt />
-                    ) : (
-                      <>
-                        {theme.id === "wheely" && theme.previewVariant === "wheely" ? (
-                          <WheelyThemeArt variant="card" />
-                        ) : null}
-                        <i>{account.displayName.slice(0, 1).toUpperCase()}</i>
-                        <span>
-                          <b>{account.displayName}</b>
-                          <small>@{account.username}</small>
-                        </span>
-                        <em />
-                        <strong>12</strong>
-                        <u />
-                      </>
-                    )}
+                  <span className="theme-card__mini" aria-hidden="true">
+                    {theme.id === "wheely" && theme.previewVariant === "wheely" ? <WheelyThemeArt variant="card" /> : null}
+                    <i>{account.displayName.slice(0, 1).toUpperCase()}</i>
+                    <span><b>{account.displayName}</b><small>@{account.username}</small></span>
+                    <em />
+                    <strong>12</strong>
+                    <u />
                   </span>
                   <span className="theme-card__colors">
                     {theme.previewColors.map((color) => (
@@ -313,22 +258,9 @@ export function ProfilePersonalization({ customThemeEnabled = false }: { customT
                     <small className="theme-card__unlock-help">Termine le mini-jeu Wheely pour débloquer ce thème.</small>
                   ) : null}
                 </button>
-                {theme.id === "custom" ? (
-                  <Link
-                    className="theme-card__preview"
-                    href="/compte/theme-personnalise"
-                  >
-                    {"Ouvrir l\u2019\u00e9diteur"}
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    className="theme-card__preview"
-                    onClick={() => setPreviewTheme(theme.id)}
-                  >
-                    Voir le profil
-                  </button>
-                )}
+                <button type="button" className="theme-card__preview" onClick={() => setPreviewTheme(theme.id)}>
+                  Voir le profil
+                </button>
               </article>
             ))}
           </div>

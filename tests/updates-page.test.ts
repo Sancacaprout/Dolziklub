@@ -18,8 +18,9 @@ test("publishes an accessible updates route with the requested metadata", () => 
 
 test("keeps deployed updates in strict reverse chronological order", () => {
   assert.ok(siteUpdates.length >= 10);
-  assert.equal(siteUpdates[0].id, "custom-profile-theme-editor");
+  assert.equal(siteUpdates[0].id, "tribunal-results-after-completion");
   assert.equal(siteUpdates[0].date, "2026-08-01");
+  assert.ok(siteUpdates.every((update) => !update.links.some((link) => link.href.startsWith("/compte/theme-personnalise"))));
   for (let index = 1; index < siteUpdates.length; index += 1) {
     assert.ok(Date.parse(siteUpdates[index - 1].date) >= Date.parse(siteUpdates[index].date));
   }
