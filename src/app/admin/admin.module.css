@@ -15,6 +15,12 @@
 .identity { min-width: 0; display: grid; gap: .2rem; overflow-wrap: anywhere; }
 .identity > span, .role { font: 500 .75rem var(--font-mono), monospace; }
 .assist { min-height: 44px; padding: .5rem .7rem; border: 1px solid #6b635f; color: #59504b; background: #f3eeea; font: 700 .7rem var(--font-mono), monospace; text-align: center; }
+.assist:not(:disabled) { color: #fff; background: #a62522; cursor: pointer; }
+.assist:focus-visible, .assistanceForm :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.assistanceForm { display: grid; gap: .7rem; margin-top: 1.25rem; padding: 1rem; border: var(--line); background: var(--paper); }
+.assistanceForm label { display: grid; gap: .35rem; }
+.assistanceForm input { width: 100%; min-width: 0; min-height: 44px; padding: .5rem .65rem; border: var(--line); color: var(--ink); background: #fff; }
+.assistanceActions { display: flex; justify-content: flex-end; flex-wrap: wrap; align-items: center; gap: .6rem; }
 
 @media (max-width: 620px) {
   .filters { grid-template-columns: 1fr; }

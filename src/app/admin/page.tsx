@@ -16,7 +16,10 @@ type VerifiedAccess = Extract<Awaited<ReturnType<typeof getAdminAccess>>, { stat
 
 async function MemberDirectory({ access }: { access: VerifiedAccess }) {
   const { client, actorId } = access;
-  const { data: profiles, error } = await client.from("member_profiles").select("id, username, display_name, role");
+  const [{ data: profiles, error }, { data: assistance, error: assistanceError }] = await Promise.all([
+    client.from("member_profiles").select("id, username, display_name, role"),
+    client.rpc("member_assistance_available"),
+  ]);
   if (error || !profiles?.some((profile) => profile.id === actorId && profile.role === "admin")) {
     return <p role="alert">Le répertoire n’a pas pu être chargé. Recharge la page pour réessayer.</p>;
   }
@@ -24,19 +27,21 @@ async function MemberDirectory({ access }: { access: VerifiedAccess }) {
     .select("id, avatar_path")
     .in("id", profiles.map((profile) => profile.id));
   const avatarPaths = new Map((avatars ?? []).map((avatar) => [avatar.id, avatar.avatar_path]));
+  const targets = new Set<string>(assistance?.allowed === true ? assistance.targets : []);
 
-  return <AdminMemberList members={profiles.map((profile) => {
+  return <AdminMemberList assistanceError={Boolean(assistanceError)} members={profiles.map((profile) => {
     const avatarPath = avatarPaths.get(profile.id);
     return {
       username: profile.username,
       name: profile.display_name,
       role: profile.role,
+      canAssist: targets.has(profile.username),
       avatarUrl: avatarPath ? client.storage.from("member-avatars").getPublicUrl(avatarPath).data.publicUrl : null,
     };
   })} />;
 }
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ assistance?: string }> }) {
   const access = await getAdminAccess();
   if (access.status === "signed-out") redirect("/connexion");
   if (access.status === "forbidden") notFound();
@@ -51,7 +56,8 @@ export default async function AdminPage() {
     </header>
     <section className={styles.panel} aria-labelledby="member-assistance-title">
       <h2 id="member-assistance-title">Assistance compte membre</h2>
-      <p id="member-assistance-status" className={styles.notice}>Le mode assistance est désactivé. Le répertoire est consultable par les administrateurs.</p>
+      <p className={styles.notice}>Le diagnostic s’ouvre en lecture seule pendant 30 minutes. Le motif et la consultation sont journalisés.</p>
+      {(await searchParams).assistance === "unavailable" ? <p role="status">La session d’assistance est terminée ou indisponible.</p> : null}
       <Suspense fallback={<p role="status">Chargement des membres…</p>}>
         <MemberDirectory access={access} />
       </Suspense>

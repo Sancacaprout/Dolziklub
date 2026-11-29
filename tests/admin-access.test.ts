@@ -33,11 +33,28 @@ test("exposes only an uncached access flag and hides ADMIN until the server conf
   assert.match(proxy, /Object\.entries\(headers\)/);
 });
 
-test("keeps assistance disabled and retires the old concept route", () => {
-  assert.match(list, /type="button" disabled aria-describedby="member-assistance-status"/);
+test("shows the assistance action only for eligible targets and keeps the old concept route retired", () => {
+  assert.match(list, /member\.canAssist \? <button/);
+  assert.match(list, /fetch\("\/api\/admin\/assistance"/);
+  assert.match(list, /minLength=\{4\} maxLength=\{160\} required/);
   assert.match(list, /normalize\(member\.username\)\.includes\(query\)/);
   assert.doesNotMatch(header, /href="\/concept"|Le concept/);
   assert.doesNotMatch(read("src/components/footer.tsx"), /href="\/concept"/);
   assert.doesNotMatch(read("src/data/site-updates.ts"), /href: "\/concept"/);
   assert.equal(existsSync(new URL("../src/app/concept/page.tsx", import.meta.url)), false);
+});
+
+test("assistance uses an isolated read-only route, an opaque cookie and same-origin mutations", () => {
+  const session = read("src/lib/admin-assistance.ts");
+  const start = read("src/app/api/admin/assistance/route.ts");
+  const diagnostic = read("src/app/admin/assistance/route.ts");
+  assert.match(session, /randomBytes\(32\)/);
+  assert.match(session, /createHash\("sha256"\)/);
+  assert.match(session, /path: assistancePath,[\s\S]*httpOnly: true,[\s\S]*sameSite: "strict"/);
+  assert.match(start, /isAssistanceSameOrigin\(request\)[\s\S]*getAdminAccess\(\)[\s\S]*member_assistance_start/);
+  assert.match(diagnostic, /"Cache-Control": "private, no-store"/);
+  assert.match(diagnostic, /default-src 'none';[\s\S]*form-action 'self'/);
+  assert.match(diagnostic, /member_assistance_read/);
+  assert.match(diagnostic, /isAssistanceSameOrigin\(request\)[\s\S]*member_assistance_end/);
+  assert.doesNotMatch(diagnostic, /service.role|access_token|refresh_token|<script/i);
 });
