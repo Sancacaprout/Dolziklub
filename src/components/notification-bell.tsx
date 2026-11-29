@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { createDeferredAuthSync } from "@/lib/supabase/deferred-auth-sync";
+import { notificationHref, notificationPresentation } from "@/lib/internal-notifications";
+import { iconPath } from "@/lib/club-email/catalog";
 
 type Notification = {
   id: string;
@@ -13,17 +16,6 @@ type Notification = {
   href: string;
   read_at: string | null;
   created_at: string;
-};
-
-const icons: Record<string, string> = {
-  meme: "✦",
-  album: "♫",
-  review: "✎",
-  draw: "◎",
-  task: "!",
-  comment: "#",
-  extra_request: "↗",
-  badge: "★",
 };
 
 function formatDate(date: string) {
@@ -42,6 +34,7 @@ export function NotificationBell() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const loadNotifications = useCallback(async () => {
     if (!configured) return;
@@ -83,7 +76,10 @@ export function NotificationBell() {
       if (panelRef.current && !panelRef.current.contains(event.target as Node)) setOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape" && panelRef.current?.contains(document.activeElement)) {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -93,20 +89,19 @@ export function NotificationBell() {
     };
   }, []);
 
-  const markRead = useCallback(async () => {
-    const unreadIds = notifications.filter((notification) => !notification.read_at).map((notification) => notification.id);
+  const markRead = useCallback(async (id?:string) => {
+    const unreadIds = notifications.filter((notification) => !notification.read_at && (!id || notification.id===id)).map((notification) => notification.id);
     if (!unreadIds.length || !configured) return;
     const readAt = new Date().toISOString();
     setNotifications((current) => current.map((notification) =>
       unreadIds.includes(notification.id) ? { ...notification, read_at: readAt } : notification,
     ));
-    await getSupabaseBrowserClient().from("member_notifications").update({ read_at: readAt }).in("id", unreadIds);
-  }, [configured, notifications]);
+    const { error } = await getSupabaseBrowserClient().from("member_notifications").update({ read_at: readAt }).in("id", unreadIds);
+    if (error) await loadNotifications();
+  }, [configured, loadNotifications, notifications]);
 
   const toggle = () => {
-    const willOpen = !open;
-    setOpen(willOpen);
-    if (willOpen) void markRead();
+    setOpen(!open);
   };
 
   const remove = async (id: string) => {
@@ -128,12 +123,12 @@ export function NotificationBell() {
     <aside className="notification-bell" ref={panelRef} aria-label="Notifications">
       <button
         className="notification-bell__trigger"
+        ref={triggerRef}
         type="button"
         onClick={toggle}
         aria-label={`Notifications${unreadCount ? `, ${unreadCount} non lue${unreadCount > 1 ? "s" : ""}` : ""}`}
         aria-controls="notification-panel"
         aria-expanded={open}
-        aria-haspopup="dialog"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
         {unreadCount > 0 && <span className="notification-bell__count">{unreadCount > 9 ? "9+" : unreadCount}</span>}
@@ -141,23 +136,27 @@ export function NotificationBell() {
       {open && (
         <>
           <button className="notification-bell__backdrop" type="button" tabIndex={-1} aria-label="Fermer les notifications" onClick={() => setOpen(false)} />
-          <div id="notification-panel" className="notification-bell__panel" role="dialog" aria-modal="true" aria-label="Boîte de notifications" tabIndex={-1} onPointerDown={(event) => event.stopPropagation()}>
+          <div id="notification-panel" className="notification-bell__panel" role="region" aria-label="Boîte de notifications" onPointerDown={(event) => event.stopPropagation()}>
             <header>
               <div><span>BOÎTE DU KLUB</span><h2>Notifications</h2></div>
-              {notifications.length > 0 && <button className="notification-bell__clear" type="button" onClick={() => void clear()} title="Vider la corbeille">Vider</button>}
+              <div>
+                {unreadCount > 0 && <button className="notification-bell__clear" type="button" onClick={() => void markRead()}>Tout marquer comme lu</button>}
+                {notifications.length > 0 && <button className="notification-bell__clear" type="button" onClick={() => void clear()} title="Vider la corbeille">Vider</button>}
+              </div>
             </header>
             {notifications.length === 0 ? (
               <div className="notification-bell__empty"><b>Rien de nouveau.</b><span>Ta boîte est parfaitement calme.</span></div>
             ) : (
-              <ul>{notifications.map((notification) => (
-                <li key={notification.id} className={notification.read_at ? "" : "is-unread"}>
-                  <Link href={notification.href} onClick={() => setOpen(false)}>
-                    <i aria-hidden="true">{icons[notification.kind] ?? "•"}</i>
-                    <span><b>{notification.title}</b><small>{notification.body}</small><time dateTime={notification.created_at}>{formatDate(notification.created_at)}</time></span>
+              <ul>{notifications.map((notification) => {
+                const present=notificationPresentation(notification.kind,notification.title);
+                return <li key={notification.id} className={notification.read_at ? "" : "is-unread"} data-variant={present.variant}>
+                  <Link href={notificationHref(notification.href)} onClick={() => { void markRead(notification.id); setOpen(false); }}>
+                    <i className="notification-icon" aria-hidden="true"><span>{present.glyph}</span><Image src={iconPath(present.icon)} alt="" width={32} height={32} onError={event=>{event.currentTarget.hidden=true;}} /></i>
+                    <span><b>{notification.title}</b><small>{notification.body}</small><time dateTime={notification.created_at}>{formatDate(notification.created_at)}</time>{!notification.read_at&&<small className="notification-unread">Non lue</small>}</span>
                   </Link>
                   <button type="button" onClick={() => void remove(notification.id)} aria-label={`Supprimer : ${notification.title}`} title="Supprimer">×</button>
-                </li>
-              ))}</ul>
+                </li>;
+              })}</ul>
             )}
           </div>
         </>

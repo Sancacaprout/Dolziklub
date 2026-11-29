@@ -1,0 +1,39 @@
+.club-email-panel {
+  margin:2rem 0;
+  padding:clamp(1rem,4vw,2rem);
+  border:2px solid #173c59;
+  background:#f8f6ef;
+  color:#152332;
+  overflow-wrap:anywhere;
+}
+.club-email-panel h2 { font-size:clamp(1.5rem,4vw,2.4rem); margin:0 0 1rem; }
+.club-email-panel :is(p,ul,form,details) { margin:.8rem 0; }
+.club-email-panel ul { padding-inline-start:1.2rem; list-style:disc; }
+.club-email-panel summary { cursor:pointer; }
+.club-email-inline { display:flex; flex-wrap:wrap; align-items:end; gap:.65rem; }
+.club-email-inline label { display:grid; gap:.25rem; min-width:0; }
+.club-email-inline label:has(input[type=checkbox]) { display:flex; align-items:center; }
+.club-email-panel :is(input:not([type=checkbox]),button,select) {
+  min-height:42px; max-width:100%; padding:.45rem .65rem;
+  border:1px solid #173c59; border-radius:4px; background:#fff; color:#152332;
+}
+.club-email-panel input[type=checkbox] { flex:none; width:1.1rem; height:1.1rem; accent-color:#173c59; }
+.club-email-panel button { cursor:pointer; }
+.club-email-panel button[type=submit] { background:#173c59; color:white; }
+.club-email-panel button:disabled { opacity:.55; cursor:default; }
+.club-email-panel :focus-visible { outline:3px solid #246182; outline-offset:2px; }
+.club-email-options { display:grid; gap:.55rem; border:0; padding:0; margin:1.6rem 0 .9rem; }
+.club-email-options legend { font-weight:700; }
+.club-email-options label { display:flex; gap:.75rem; align-items:start; padding:.45rem .25rem; }
+.club-email-options small { display:block; font-size:.9rem; }
+.club-email-notice { border-left:4px solid #173c59; padding:.55rem .9rem; background:#e8f1f7; }
+.club-email-preview { width:100%; min-height:26rem; border:1px solid #173c59; background:white; }
+.notification-bell__panel .notification-icon { position:relative; flex:none; }
+.notification-bell__panel .notification-icon img { position:absolute; inset:0; width:100%; height:100%; padding:2px; object-fit:contain; }
+.notification-bell__panel .notification-icon:has(img:not([hidden])) span { visibility:hidden; }
+.notification-bell__panel .notification-unread { font-weight:700; }
+
+@media(max-width:600px) {
+  .club-email-inline label { width:100%; }
+  .club-email-preview { min-height:32rem; }
+}

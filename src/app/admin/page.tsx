@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getAdminAccess } from "@/lib/admin-access";
+import { AdminClubEmail } from "@/components/admin-club-email";
 import { AdminMemberList } from "./admin-member-list";
 import styles from "./admin.module.css";
 
@@ -55,5 +56,6 @@ export default async function AdminPage() {
         <MemberDirectory access={access} />
       </Suspense>
     </section>
+    <AdminClubEmail />
   </main>;
 }

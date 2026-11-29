@@ -1,5 +1,7 @@
 "use client";
 
+import { dispatchClubEmail } from "@/lib/club-email/kick";
+
 import Image from "next/image";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -356,6 +358,7 @@ export function ExtraListeningWorkspace({
       setNotice(error.message);
       return;
     }
+    dispatchClubEmail();
     setProposerUsername("");
     setRequestMessage("");
     setNotice("Demande envoyée : le membre choisi vient d’être prévenu.");
@@ -395,6 +398,7 @@ export function ExtraListeningWorkspace({
         p_youtube_music_url: payload.match?.youtubeMusicUrl ?? null,
       });
       if (error) throw error;
+      dispatchClubEmail();
       setNotice("Album proposé : le demandeur vient d’être prévenu.");
       await onProposed(payload.entryId);
     } catch (error) {
