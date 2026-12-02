@@ -75,9 +75,9 @@ test("theme editor has one save action and a keyboard-safe real profile preview"
   assert.match(themeEditor, /<iframe/);
 });
 
-test("the personalization frame follows the currently selected profile theme", () => {
+test("the personalization frame follows the active profile theme", () => {
   assert.match(themeEditor, /className="profile-personalization profile-settings-panel profile-theme"/);
-  assert.match(themeEditor, /data-profile-theme=\{draftTheme\}/);
+  assert.match(themeEditor, /data-profile-theme=\{savedTheme\}/);
 });
 
 test("shared Deezer assistance requires an explicit album or track choice", () => {

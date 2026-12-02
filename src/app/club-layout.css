@@ -39,13 +39,56 @@ html { scroll-padding-top: var(--site-nav-offset, 84px); }
 .classic-draw-setup label small { display:block; }
 .classic-draw-setup ul { padding-left:1.25rem; margin:.55rem 0; }
 
-body:has(.profile-theme--full-page[data-profile-theme="archive"]) { --profile-shell:#e8dfca; --profile-shell-text:#30291f; }
-body:has(.profile-theme--full-page:is([data-profile-theme="dark-vinyl"],[data-profile-theme="noir-cinema"],[data-profile-theme="wheely"],[data-profile-theme="acid-rave"],[data-profile-theme="punk-poster"])) { --profile-shell:#171615; --profile-shell-text:#f5f1e8; }
-body:has(.profile-theme--full-page:is([data-profile-theme="neon-club"],[data-profile-theme="city-pop"],[data-profile-theme="cassette-sunset"])) { --profile-shell:#211538; --profile-shell-text:#f6ebff; }
-body:has(.profile-theme--full-page[data-profile-theme="jazz-lounge"]) { --profile-shell:#351827; --profile-shell-text:#f6e5ca; }
-body:has(.profile-theme--full-page) { background:var(--profile-shell,var(--paper)); }
-body:has(.profile-theme--full-page) > .footer--site { color:var(--profile-shell-text,var(--ink)); }
-body:has(.profile-theme--full-page) > .footer--site :is(.footer-brand p,.footer-brand>a,.footer-column h2,.footer-links a,.footer-bottom,.footer-bottom a) { color:inherit; }
+/* The public profile's palette is available on the body from the first render. */
+body:has(> .profile-theme--full-page) {
+  padding:0;
+  background:var(--profile-header-background,var(--profile-background,var(--paper)));
+}
+:is(body.profile-theme-page,body:has(> .profile-theme--full-page)) {
+  --profile-nav-background:var(--profile-header-background,var(--profile-background,var(--paper)));
+  --profile-nav-text:var(--profile-header-text,var(--profile-text,var(--ink)));
+  --profile-nav-accent:color-mix(in srgb,var(--profile-accent,var(--red)) 46%,var(--profile-nav-text));
+  --profile-nav-line:color-mix(in srgb,var(--profile-nav-text) 30%,transparent);
+  --profile-nav-raised:color-mix(in srgb,var(--profile-nav-background) 90%,var(--profile-nav-text));
+}
+:is(body.profile-theme-page,body:has(> .profile-theme--full-page)) > .site-header {
+  background:var(--profile-nav-background);
+  color:var(--profile-nav-text);
+  border-color:var(--profile-nav-line);
+  box-shadow:0 6px 16px #100a1618;
+}
+:is(body.profile-theme-page,body:has(> .profile-theme--full-page)) > .site-header :is(.logo i,.admin-nav-link) {
+  color:var(--profile-nav-accent);
+}
+:is(body.profile-theme-page,body:has(> .profile-theme--full-page)) > .site-header nav a:hover {
+  text-decoration-color:var(--profile-nav-accent);
+}
+:is(body.profile-theme-page,body:has(> .profile-theme--full-page)) > .site-header .random-link {
+  background:var(--profile-nav-raised);
+  color:var(--profile-nav-text);
+  border:1px solid var(--profile-nav-line);
+  box-shadow:3px 3px 0 var(--profile-nav-line);
+}
+:is(body.profile-theme-page,body:has(> .profile-theme--full-page)) > .site-header :focus-visible {
+  outline:2px solid currentColor;
+  outline-offset:3px;
+}
+body.profile-theme-page > .footer--site { color:var(--profile-shell-text,var(--profile-text,var(--ink))); }
+body:has(> .profile-theme--full-page) > .footer--site {
+  color:var(--profile-nav-text);
+  border-color:var(--profile-nav-line);
+}
+:is(body.profile-theme-page,body:has(> .profile-theme--full-page)) > .footer--site :is(.footer-brand p,.footer-brand>a,.footer-column h2,.footer-links a,.footer-bottom,.footer-bottom a) { color:inherit; }
+@media (max-width:980px) {
+  :is(body.profile-theme-page,body:has(> .profile-theme--full-page)) > .site-header nav {
+    background:var(--profile-nav-background);
+    border-color:var(--profile-nav-line);
+    box-shadow:5px 5px 0 var(--profile-nav-line);
+  }
+  :is(body.profile-theme-page,body:has(> .profile-theme--full-page)) > .site-header nav a {
+    border-bottom-color:var(--profile-nav-line);
+  }
+}
 .profile-theme--full-page[data-profile-theme="archive"] { background:linear-gradient(155deg,#f5eddb 0,#efe5cf 24rem,#e8dfca 58rem) #e8dfca; }
 
 .sheet-cell-preview { position:fixed; inset:auto; margin:0; width:min(16.5rem,calc(100vw - 1.5rem)); max-height:min(22rem,calc(100dvh - 5rem)); overflow:auto; padding:.75rem; border:var(--line); background:var(--paper); color:var(--ink); box-shadow:5px 5px 0 var(--ink); }

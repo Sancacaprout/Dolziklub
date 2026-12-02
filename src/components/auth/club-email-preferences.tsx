@@ -65,43 +65,81 @@ export function ClubEmailPreferences() {
     ? (state.tries >= 5 || state.expired ? "À corriger" : "En attente")
     : state.withdrawn ? "Retirée" : "Non renseignée";
 
-  return <section className="club-email-panel" aria-labelledby="notifications-email">
-    <h2 id="notifications-email">Notifications par e-mail</h2>
-    {!state.verified && !state.dismissed && state.configured && <div className="club-email-notice">
-      <p>Vérifie une adresse pour recevoir les annonces de tirage et choisir tes autres e-mails.</p>
-      <button type="button" disabled={busy} onClick={() => void submit("dismiss")}>Plus tard</button>
-    </div>}
-    {!state.configured && <p>Le service d’envoi est désactivé. Tu peux enregistrer tes préférences dès maintenant.</p>}
-    <p><strong>Adresse de notification</strong> · {status}{state.verified ? ` · ${state.verified}` : ""}</p>
-    {state.pending && <p>Confirmation en attente pour {state.pending}. {state.verified ? "L’adresse actuelle reste utilisée jusqu’à confirmation." : ""}</p>}
-    <form className="club-email-inline" onSubmit={(event: FormEvent) => {event.preventDefault();void submit("issue",{address});}}>
-      <label>{state.verified ? "Nouvelle adresse" : "Ton adresse"}<input type="email" autoComplete="email" maxLength={254} required value={address} onChange={event=>setAddress(event.target.value)} /></label>
-      <button type="submit" disabled={busy || !state.configured}>Envoyer un code</button>
-    </form>
-    {state.pending && <form className="club-email-inline" onSubmit={(event: FormEvent)=>{event.preventDefault();void submit("verify",{code});}}>
-      <label>Code à six chiffres<input type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={event=>setCode(event.target.value)} /></label>
-      <button type="submit" disabled={busy || !state.configured}>Confirmer</button>
-      <button type="button" disabled={busy || !state.configured} onClick={()=>void submit("issue",{address:state.pending})}>Renvoyer le code</button>
-    </form>}
-    {(state.verified || state.pending) && <button type="button" disabled={busy} onClick={()=>{
-      if (window.confirm("Retirer l’adresse et arrêter tous les e-mails du club ?")) void submit("withdraw");
-    }}>Retirer mon adresse et arrêter les envois</button>}
-    <form onSubmit={event=>{event.preventDefault();void submit("preferences",{preferences:selected});}}>
-      <fieldset className="club-email-options">
-        <legend>Choisir mes e-mails</legend>
-        <p>Le tirage est l’annonce essentielle du club après vérification. Tu peux arrêter tous les e-mails en retirant ton adresse.</p>
-        {emailKeys.map(key=><label key={key}>
-          <input type="checkbox" checked={key==="draw" || selected.includes(key)} disabled={key==="draw" || busy}
-            onChange={event=>setSelected(current=>event.target.checked?[...current,key]:current.filter(type=>type!==key))} />
-          <span><strong>{emailTypes[key][0]}</strong><small>{emailTypes[key][1]}</small></span>
-        </label>)}
-      </fieldset>
-      <div className="club-email-inline">
-        <button type="button" disabled={busy} onClick={()=>setSelected(optional)}>Tout activer</button>
-        <button type="button" disabled={busy} onClick={()=>setSelected([])}>Minimum</button>
-        <button type="submit" disabled={busy}>Enregistrer mes préférences</button>
-      </div>
-    </form>
-    <p role="status">{message}</p>
-  </section>;
+  return (
+    <section className="club-email-panel club-email-preferences" aria-labelledby="notifications-email-heading">
+      <header className="club-email-preferences__header">
+        <h2 id="notifications-email-heading">Notifications par e-mail</h2>
+        <p>Reçois les annonces du club et choisis les rappels qui te sont utiles.</p>
+      </header>
+
+      <section className="club-email-preferences__address" aria-labelledby="notification-address">
+        <div className="club-email-address__summary">
+          <div>
+            <h3 id="notification-address">Adresse de notification</h3>
+            {state.verified && <p>{state.verified}</p>}
+          </div>
+          <span className="club-email-address__status" data-verified={Boolean(state.verified && !state.suspended)}>{status}</span>
+        </div>
+
+        {!state.verified && !state.dismissed && state.configured && (
+          <div className="club-email-notice">
+            <p>Vérifie une adresse pour recevoir les annonces de tirage et choisir tes autres e-mails.</p>
+            <button type="button" disabled={busy} onClick={() => void submit("dismiss")}>Plus tard</button>
+          </div>
+        )}
+        {!state.configured && <p>Le service d’envoi est désactivé. Tu peux enregistrer tes préférences dès maintenant.</p>}
+        {state.pending && <p>Confirmation en attente pour {state.pending}. {state.verified ? "L’adresse actuelle reste utilisée jusqu’à confirmation." : ""}</p>}
+
+        <form className="club-email-inline" onSubmit={(event: FormEvent) => { event.preventDefault(); void submit("issue", { address }); }}>
+          <label>
+            {state.verified ? "Nouvelle adresse" : "Ton adresse"}
+            <input type="email" autoComplete="email" maxLength={254} required value={address} onChange={event => setAddress(event.target.value)} />
+          </label>
+          <button type="submit" disabled={busy || !state.configured}>Envoyer un code</button>
+        </form>
+
+        {state.pending && (
+          <form className="club-email-inline" onSubmit={(event: FormEvent) => { event.preventDefault(); void submit("verify", { code }); }}>
+            <label>
+              Code à six chiffres
+              <input type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={event => setCode(event.target.value)} />
+            </label>
+            <button type="submit" disabled={busy || !state.configured}>Confirmer</button>
+            <button type="button" disabled={busy || !state.configured} onClick={() => void submit("issue", { address: state.pending })}>Renvoyer le code</button>
+          </form>
+        )}
+
+        {(state.verified || state.pending) && (
+          <button className="club-email-address__withdraw" type="button" disabled={busy} onClick={() => {
+            if (window.confirm("Retirer l’adresse et arrêter tous les e-mails du club ?")) void submit("withdraw");
+          }}>Retirer mon adresse et arrêter les envois</button>
+        )}
+      </section>
+
+      <form className="club-email-preferences__form" onSubmit={event => { event.preventDefault(); void submit("preferences", { preferences: selected }); }}>
+        <fieldset className="club-email-options">
+          <legend>Choisir mes e-mails</legend>
+          <p>Le tirage est l’annonce essentielle du club après vérification. Pour arrêter tous les e-mails, retire ton adresse.</p>
+          <div className="club-email-options__grid">
+            {emailKeys.map(key => (
+              <label className="club-email-option" key={key}>
+                <input type="checkbox" checked={key === "draw" || selected.includes(key)} disabled={key === "draw" || busy}
+                  onChange={event => setSelected(current => event.target.checked ? [...current, key] : current.filter(type => type !== key))} />
+                <span>
+                  <strong>{emailTypes[key][0]}</strong>
+                  <small>{emailTypes[key][1]}</small>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="club-email-inline club-email-preferences__actions">
+          <button type="button" disabled={busy} onClick={() => setSelected(optional)}>Tout activer</button>
+          <button type="button" disabled={busy} onClick={() => setSelected([])}>Minimum</button>
+          <button type="submit" disabled={busy}>Enregistrer mes préférences</button>
+        </div>
+      </form>
+      <p className="club-email-preferences__feedback" role="status">{message}</p>
+    </section>
+  );
 }

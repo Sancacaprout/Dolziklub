@@ -12,16 +12,8 @@
   object-position:center center!important
 }
 
-.badge-shelf--secret > header {
-  background:repeating-linear-gradient(135deg,#111 0 12px,#252525 12px 24px);
-  border-color:#c59b31;
-  color:#fff
-}
-
-.badge-shelf--secret .badge-card {
-  border-color:#6f5920;
-  box-shadow:5px 5px 0 #c59b31
-}
+.badge-shelf--secret > header { border-color:color-mix(in srgb,#c59b31 55%,var(--badge-ui-line)); }
+.badge-shelf--secret .badge-card { --badge-rarity-accent:#c59b31; }
 
 .badge-card__detail,
 .badge-slot .badge-slot__detail {
@@ -55,10 +47,13 @@
   padding:0;
   overflow:auto;
   overscroll-behavior:contain;
-  border:2px solid #173c59;
-  border-radius:16px;
-  background:#f8f6ef;
-  color:#152332;
+  --badge-detail-paper:var(--profile-surface,#f8f6ef);
+  --badge-detail-ink:var(--profile-text,#152332);
+  --badge-detail-line:color-mix(in srgb,var(--badge-detail-ink) 35%,var(--badge-detail-paper));
+  border:2px solid var(--badge-detail-line);
+  border-radius:var(--profile-card-radius,16px);
+  background:var(--badge-detail-paper);
+  color:var(--badge-detail-ink);
   color-scheme:light;
   box-shadow:0 18px 48px #07132066;
 }
@@ -78,15 +73,15 @@
   justify-self:end;
   padding:.45rem .85rem;
   min-height:44px;
-  border:1px solid #173c59;
-  border-radius:6px;
-  background:#fff;
-  color:#173c59;
+  border:1px solid var(--badge-detail-line);
+  border-radius:var(--profile-input-radius,6px);
+  background:var(--badge-detail-ink);
+  color:var(--badge-detail-paper);
   cursor:pointer;
   font-weight:700;
 }
 
-.badge-detail__close:focus-visible { outline:3px solid #173c59; outline-offset:3px; }
+.badge-detail__close:focus-visible { outline:3px solid var(--badge-detail-ink); outline-offset:3px; }
 .badge-detail .badge-art { width:100%; max-width:19rem; margin-inline:auto; }
 .badge-detail__copy { min-width:0; overflow-wrap:anywhere; }
 .badge-detail__copy h2 {

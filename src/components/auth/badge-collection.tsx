@@ -67,11 +67,11 @@ export function BadgeCollection() {
     setBusy(null);
   };
 
-  if (loading) return <section className="page badge-collection"><p className="badge-collection__loading">Ouverture de la vitrine…</p></section>;
+  if (loading) return <section className="badge-collection"><p className="badge-collection__loading">Ouverture de la vitrine…</p></section>;
   if (!collection) return null;
 
   const equipped = collection.badges.filter((badge) => badge.state === "equipped");
-  return <section className="page badge-collection" aria-labelledby="my-badges-heading">
+  return <section className="badge-collection" aria-labelledby="my-badges-heading">
     <header className="badge-collection__header">
       <div><p className="eyebrow">COLLECTION PERSONNELLE</p><h2 id="my-badges-heading">Mes badges</h2></div>
       <p>{collection.badges.filter((badge) => badge.state !== "locked").length} / 29 débloqués</p>

@@ -6,9 +6,9 @@ const css = readFileSync("src/app/badges.css", "utf8");
 const queue = readFileSync("src/components/badge-unlock-queue.tsx", "utf8");
 
 test("badge collection keeps readable functional surfaces across profile themes", () => {
-  assert.match(css, /\.badge-collection\{--badge-ui-ink:[\s\S]*color:var\(--badge-ui-ink\)!important/);
-  assert.match(css, /\.badge-card\.is-locked\{opacity:1/);
-  assert.match(css, /\.badge-card__copy p\{color:#36332e!important/);
+  assert.match(css, /\.badge-collection \{[\s\S]*?--badge-ui-ink:var\(--account-panel-text\);[\s\S]*?--badge-ui-paper:var\(--account-panel-bg\);/);
+  assert.match(css, /\.badge-card\.is-locked \{ opacity:1/);
+  assert.match(css, /\.badge-card__copy p \{[^}]*color:var\(--badge-ui-muted\)/);
   assert.match(css, /--badge-ui-accent:var\(--profile-accent/);
 });
 

@@ -22,9 +22,22 @@
   width:100%;
   max-width:none;
   min-height:62px;
-  margin:0
+  margin:0;
+  border-color:color-mix(in srgb,var(--profile-text,var(--ink)) 23%,transparent);
+  border-radius:var(--profile-card-radius,8px);
+  background:color-mix(in srgb,var(--profile-surface,#fffdf5) 94%,var(--badge-rarity-accent,var(--profile-accent,var(--red))));
+  color:var(--profile-text,var(--ink));
+  box-shadow:0 2px 6px color-mix(in srgb,var(--profile-shadow,var(--ink)) 18%,transparent);
 }
-.member-profile-page .member-profile>.profile-badges .badge-art{width:48px}
+.member-profile-page .member-profile>.profile-badges .profile-badge:hover {
+  border-color:currentColor;
+}
+.member-profile-page .member-profile>.profile-badges .badge-art {
+  --surface:var(--profile-surface,#fffdf5);
+  width:48px;
+  border-color:color-mix(in srgb,currentColor 30%,transparent);
+  border-radius:var(--profile-image-radius,6px);
+}
 
 [data-profile-theme="custom"] .profile-badge{
   background:var(--profile-custom-badge-bg);

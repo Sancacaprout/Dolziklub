@@ -198,7 +198,7 @@ export function ProfilePersonalization() {
       id="themes"
       ref={sectionRef}
       className="profile-personalization profile-settings-panel profile-theme"
-      data-profile-theme={draftTheme}
+      data-profile-theme={savedTheme}
     >
       <header>
         <p className="eyebrow">PERSONNALISATION</p>

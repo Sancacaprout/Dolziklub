@@ -37,3 +37,127 @@
   .club-email-inline label { width:100%; }
   .club-email-preview { min-height:32rem; }
 }
+
+.account-settings-page > #notifications-email { scroll-margin-block-start:1rem; }
+.club-email-preferences__header {
+  margin-bottom:1.5rem;
+}
+.club-email-preferences__header h2 {
+  margin:0;
+  font-size:clamp(1.75rem,4.6vw,2.7rem);
+  line-height:1.04;
+}
+.club-email-preferences__header p,
+.club-email-preferences .club-email-options > p { color:var(--account-panel-muted); }
+.club-email-preferences__address {
+  padding:clamp(.85rem,3vw,1.35rem);
+  border:1px solid var(--account-panel-line);
+  border-radius:var(--account-panel-radius);
+  background:var(--account-panel-tint);
+}
+.club-email-address__summary {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:.5rem 1rem;
+}
+.club-email-address__summary h3,
+.club-email-preferences legend {
+  margin:0;
+  font:700 1.2rem/1.2 var(--font-display),sans-serif;
+  letter-spacing:-.02em;
+}
+.club-email-address__summary p { margin:.25rem 0 0; }
+.club-email-address__status {
+  padding:.25rem .55rem;
+  border:1px solid var(--account-panel-line);
+  border-radius:99px;
+  background:var(--account-panel-bg);
+  color:var(--account-panel-text);
+  font:500 .72rem/1.25 var(--font-mono),monospace;
+}
+.club-email-address__status[data-verified="true"] {
+  border-color:var(--account-panel-accent);
+  color:var(--account-panel-accent);
+}
+.club-email-preferences .club-email-notice {
+  margin-top:.85rem;
+  border-left:3px solid var(--account-panel-accent);
+  background:var(--account-panel-bg);
+}
+.club-email-preferences .club-email-notice p { margin:.3rem 0 .55rem; }
+.club-email-preferences .club-email-inline label {
+  flex:1 1 11rem;
+  max-width:32rem;
+  font-weight:600;
+}
+.club-email-preferences .club-email-inline label input { width:100%; min-width:0; }
+.club-email-preferences :is(button,input:not([type=checkbox])) {
+  min-height:44px;
+  padding:.48rem .75rem;
+  border-color:var(--account-panel-line);
+  border-radius:var(--account-control-radius);
+  background:var(--account-panel-bg);
+  color:var(--account-panel-text);
+}
+.club-email-preferences button[type=submit] {
+  border-color:var(--account-panel-text);
+  background:var(--account-panel-text);
+  color:var(--account-panel-bg);
+  font-weight:700;
+}
+.club-email-preferences button:not(:disabled):hover { box-shadow:inset 0 0 0 1px currentColor; }
+.club-email-preferences button.club-email-address__withdraw {
+  padding-inline:0;
+  border:0;
+  background:transparent;
+  font-size:.88rem;
+  text-align:left;
+  text-decoration:underline;
+  text-underline-offset:3px;
+  box-shadow:none;
+}
+.club-email-preferences :focus-visible { outline-color:var(--account-panel-accent); }
+.club-email-preferences input[type=checkbox] { margin:.18rem 0 0; accent-color:var(--account-panel-text); }
+.club-email-panel .club-email-preferences__form {
+  margin:1.5rem 0 0;
+  padding-top:1.5rem;
+  border-top:1px solid var(--account-panel-line);
+}
+.club-email-preferences .club-email-options { min-width:0; margin:0; }
+.club-email-preferences .club-email-options > p { margin:.45rem 0 .85rem; }
+.club-email-options__grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));
+  gap:.55rem;
+}
+.club-email-options .club-email-option {
+  gap:.65rem;
+  padding:.7rem;
+  border:1px solid var(--account-panel-line);
+  border-radius:var(--account-control-radius);
+  cursor:pointer;
+}
+.club-email-option:has(input:checked) { background:var(--account-panel-tint); }
+.club-email-option:has(input:disabled) { cursor:default; }
+.club-email-option:focus-within { outline:2px solid var(--account-panel-accent); outline-offset:1px; }
+.club-email-option strong { display:block; line-height:1.28; }
+.club-email-options .club-email-option small {
+  margin-top:.3rem;
+  color:var(--account-panel-muted);
+  font-size:.84rem;
+  line-height:1.38;
+}
+.club-email-preferences__actions {
+  margin-top:1rem;
+  align-items:center;
+}
+.club-email-preferences__actions button[type=submit] { margin-inline-start:auto; }
+.club-email-preferences .club-email-preferences__feedback { margin:0; }
+.club-email-preferences .club-email-preferences__feedback:not(:empty) { margin-top:.85rem; font-weight:650; }
+
+@media (max-width:560px) {
+  .club-email-preferences .club-email-inline label { flex-basis:100%; }
+  .club-email-preferences__actions button[type=submit] { width:100%; margin-inline-start:0; }
+}
