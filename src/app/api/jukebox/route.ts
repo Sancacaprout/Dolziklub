@@ -2,7 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAdminAccess } from "@/lib/admin-access";
 import { clubMemberAccess, sameOrigin } from "@/lib/club-email/server";
 import { cleanText, consumeSearchQuota } from "@/lib/music-server";
-import { lookupJukeboxTracks, resolveJukeboxLink, resolveJukeboxTrack } from "@/lib/jukebox-server";
+import type { JukeboxData, JukeboxDetail } from "@/lib/jukebox";
+import { enrichJukeboxAppearance, lookupJukeboxTracks, resolveJukeboxLink, resolveJukeboxTrack } from "@/lib/jukebox-server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -48,7 +49,19 @@ export async function GET(request: Request) {
     ? await access.client.rpc("jukebox_detail", { p_id:id,p_admin })
     : await access.client.rpc("jukebox_data", { p_admin });
   if (failure) return error(p_admin ? "Accès administrateur requis." : problem,p_admin ? 403 : 503);
-  return data ? json(data) : error("Morceau introuvable.",404);
+  if (!data) return error("Morceau introuvable.",404);
+  if (id) {
+    const detail = data as JukeboxDetail;
+    return detail.track ? json({ ...detail, track:await enrichJukeboxAppearance(detail.track) }) : json(detail);
+  }
+  const programme=data as JukeboxData;
+  const active=programme.schedule.find(slot=>slot.status==="active")?.entry;
+  if (!active?.track) return json(programme);
+  const track=await enrichJukeboxAppearance(active.track);
+  return json({
+    ...programme,
+    schedule:programme.schedule.map(slot=>slot.entry?.id===active.id ? { ...slot, entry:{ ...active, track } } : slot),
+  });
 }
 
 export async function POST(request: Request) {

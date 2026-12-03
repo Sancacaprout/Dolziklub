@@ -2,10 +2,11 @@
 
 /* eslint-disable @next/next/no-img-element -- Deezer hosts the covers and audio excerpts. */
 import Link from "next/link";
-import { useCallback,useEffect,useMemo,useRef,useState,type CSSProperties } from "react";
+import { useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,type CSSProperties } from "react";
 import { awardKeys,awards,durationLabel,formatJukeboxDate,jukeboxDistinctions,
   type Award,type JukeboxData,type JukeboxDetail,type JukeboxEntry,type JukeboxPerson,type JukeboxResult,type JukeboxTrack } from "@/lib/jukebox";
 import { editTestReview, simulateJukebox, testJukeboxDetail, testScenarios, type TestReviews, type TestScenario } from "@/lib/jukebox-simulation";
+import { jukeboxDisc, jukeboxTheme } from "@/lib/jukebox-appearance";
 import { RatingDisplay } from "@/components/rating-display";
 import { JukeboxProposal,jukeboxRequest } from "@/components/jukebox-proposal";
 
@@ -47,12 +48,37 @@ function Cover({ track }: {track:JukeboxTrack | null}) {
     : <div className="jb-cover jb-cover--empty" aria-hidden="true"><span>◉</span></div>;
 }
 
-function TrackPlayer({ track }: {track:JukeboxTrack}) {
+const atmosphereColors = ["base","glow","edge","surface","text","muted","border","accent","onAccent"] as const;
+
+function JukeboxAtmosphere({ theme }: { theme: ReturnType<typeof jukeboxTheme> }) {
+  useLayoutEffect(() => {
+    const body = document.body;
+    return () => {
+      body.removeAttribute("data-jb-atmosphere");
+      for (const color of atmosphereColors) body.style.removeProperty("--jb-scene-" + color);
+    };
+  },[]);
+  useLayoutEffect(() => {
+    const body = document.body;
+    if (!theme) {
+      body.removeAttribute("data-jb-atmosphere");
+      return;
+    }
+    for (const color of atmosphereColors) body.style.setProperty("--jb-scene-" + color, theme[color]);
+    body.dataset.jbAtmosphere = theme.dark ? "dark" : "light";
+  },[theme]);
+  return null;
+}
+
+function TrackPlayer({ track, onPlayingChange }: {track:JukeboxTrack; onPlayingChange:(playing:boolean)=>void}) {
   const [unavailable,setUnavailable]=useState(false);
   const query = encodeURIComponent(`${track.title} ${track.artist}`);
   return <>
     {track.preview && !unavailable
-      ? <audio controls preload="metadata" src={track.preview} onError={()=>setUnavailable(true)} aria-label={`Extrait Deezer de ${track.title}`} />
+      ? <audio controls preload="metadata" src={track.preview} aria-label={`Extrait Deezer de ${track.title}`}
+          onPlaying={()=>onPlayingChange(true)} onPause={()=>onPlayingChange(false)} onWaiting={()=>onPlayingChange(false)}
+          onEnded={()=>onPlayingChange(false)} onEmptied={()=>onPlayingChange(false)}
+          onError={()=>{onPlayingChange(false);setUnavailable(true);}} />
       : <p className="jb-muted">Extrait indisponible. Le titre complet est sur Deezer.</p>}
     <div className="jb-inks">
       <a className="button" href={deezerUrl(track.id)} target="_blank" rel="noreferrer">Écouter sur Deezer ↗</a>
@@ -66,12 +92,19 @@ function TrackFeature({ entry, now, result, avatarBase, onCopyLink }: {
   entry:JukeboxEntry; now:string; result?:JukeboxResult; avatarBase:string; onCopyLink?: boolean;
 }) {
   const track=entry.track;
+  const [playing,setPlaying]=useState(false);
+  const label=useMemo(()=>jukeboxTheme(track?.palette)?.label,[track?.palette]);
   if (!track) return <section className="jb-panel"><h2>Morceau retiré</h2><p>{formatJukeboxDate(entry.slot)}</p></section>;
   const active = Date.parse(now)>=Date.parse(entry.start) && Date.parse(now)<Date.parse(entry.end);
-  const [hue, accent] = track.palette?.filter(color => /^#[0-9a-f]{6}$/i.test(color)) ?? [];
-  const palette = { "--jb-hue": hue, "--jb-hue-alt": accent } as CSSProperties;
-  return <section className="jb-feature" key={track.id} style={palette}>
-    <div className="jb-sleeve"><div className="jb-vinyl" aria-hidden="true" /><div className="cover-frame"><Cover track={track} /></div></div>
+  const disc=jukeboxDisc(track.year);
+  const discStyle={ "--jb-disc-label":label } as CSSProperties;
+  return <section className="jb-feature">
+    <div className={disc ? "jb-sleeve" : "jb-sleeve jb-sleeve--cover-only"}>
+      {disc && <div className="jb-disc" data-disc={disc} data-playing={playing} style={discStyle} aria-hidden="true">
+        <div className="jb-disc__face" />
+      </div>}
+      <div className="cover-frame"><Cover track={track} /></div>
+    </div>
     <div className="jb-feature__copy">
       <p className="eyebrow">{active ? "EN DIFFUSION" : formatJukeboxDate(entry.slot)}</p>
       <h2>{track.title}</h2><p className="jb-artist">{track.artist}</p>
@@ -81,7 +114,7 @@ function TrackFeature({ entry, now, result, avatarBase, onCopyLink }: {
       <p><span className={result?.count ? "rating" : "rating rating--pending"}>{ratingText(result?.average ?? null,result?.count ?? 0)}</span></p>
       {active ? <p className="jb-muted">Fin dans <Countdown key={entry.end} until={entry.end} initial={now} /></p>
         : <p className="jb-muted">Du {formatJukeboxDate(entry.slot)} au {formatJukeboxDate(entry.end)}</p>}
-      <TrackPlayer key={track.id} track={track}/>
+      <TrackPlayer track={track} onPlayingChange={setPlaying}/>
       {onCopyLink && <Link className="text-link" href={`/jukebox?morceau=${entry.id}`}>Lien vers ce morceau</Link>}
     </div>
   </section>;
@@ -276,6 +309,8 @@ export function Jukebox({ avatarBase,initialTrack,admin=false,canTest=false,test
     ? testJukeboxDetail(rows.find(row => row.id === viewId),data.now,testReviews)
     : detail?.id===viewId?detail:null;
   const displayed=selectedId?shown:tab==="air"?active:null;
+  const atmospherePalette=admin || data?.sunday ? undefined : active?.track?.palette;
+  const atmosphere=useMemo(()=>jukeboxTheme(atmospherePalette),[atmospherePalette]);
   const open=(id:string)=>{setSelectedId(id);setDetailError("");};
   const go=(target:Tab)=>{setTab(target);setSelectedId(null);setDetailError("");};
   const refreshCurrent=refresh;
@@ -322,6 +357,7 @@ export function Jukebox({ avatarBase,initialTrack,admin=false,canTest=false,test
   };
 
   return <main className="page jukebox-page">
+      <JukeboxAtmosphere theme={atmosphere} />
       {testExit && <div className="jb-test-banner">
         <strong>MODE TEST — ADMINISTRATEUR</strong>
         <Link className="button button--dark" href={testExit} replace onNavigate={()=>{
@@ -355,7 +391,7 @@ export function Jukebox({ avatarBase,initialTrack,admin=false,canTest=false,test
       {message && <p className="note jb-message" role="status">{message}</p>}
       {!data && <p>{message?<button className="button button--dark" type="button" onClick={()=>void refresh()}>Réessayer</button>:"Ouverture du Jukebox…"}</p>}
 
-      {data && displayed && <TrackFeature key={test ? `preview-${replay}` : displayed.id} entry={displayed} now={data.now} result={activeResult}
+      {data && displayed && <TrackFeature key={`${displayed.id}-${displayed.track?.id}-${test ? replay : ""}`} entry={displayed} now={data.now} result={activeResult}
         avatarBase={avatarBase} onCopyLink={!admin&&!test}/>}
       {data && shown && (admin || (Date.parse(shown.start)<=Date.parse(data.now) && shown.state==="booked")) && <>
         <Verdicts key={shown.id} detail={shown} avatarBase={avatarBase} admin={admin} onChange={refreshCurrent}

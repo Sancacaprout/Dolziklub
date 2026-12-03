@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { deezerTrackId, jukeboxDistinctions, type JukeboxResult, type JukeboxTrack } from "../src/lib/jukebox";
 import { editTestReview, simulateJukebox, testJukeboxDetail } from "../src/lib/jukebox-simulation";
+import { deezerReleaseYear, dominantJukeboxColors, jukeboxContrast, jukeboxDisc, jukeboxTheme } from "../src/lib/jukebox-appearance";
 import { renderClubMail } from "../src/lib/club-email/templates";
 
 function row(id:string, count:number, average:number|null, spread:number|null): JukeboxResult {
@@ -74,4 +75,45 @@ test("test verdict edits stay per track and produce the actual Sunday distinctio
   assert.equal(sunday.schedule.some(slot => slot.status === "active"), false);
   assert.deepEqual(sunday.archive.map(row => [row.count, row.average, row.spread]), [[2,5,0],[0,null,null]]);
   assert.deepEqual(jukeboxDistinctions(sunday.archive).weekly.map(row => row.track?.id), [1]);
+});
+
+
+test("the medium follows the selected Deezer edition date and has no invented fallback", () => {
+  assert.equal(jukeboxDisc(deezerReleaseYear("1999-12-31")), "vinyl");
+  assert.equal(jukeboxDisc(deezerReleaseYear("2000-01-01")), "cd");
+  assert.equal(jukeboxDisc(deezerReleaseYear("2000-02-29")), "cd");
+  for (const value of [null, "", "2000-02-30", "0000-00-00", "1999"]) {
+    assert.equal(jukeboxDisc(deezerReleaseYear(value)), null);
+  }
+  assert.equal(jukeboxDisc(Number.NaN), null);
+});
+
+test("dominant colors preserve neutrals and ignore a tiny saturated detail", () => {
+  const pixels=Uint8Array.from([
+    ...Array.from({length:159},()=>[162,18,24]).flat(),
+    ...Array.from({length:95},()=>[12,12,12]).flat(),
+    ...Array.from({length:45},()=>[245,245,245]).flat(),
+    0,255,255,
+  ]);
+  assert.deepEqual(dominantJukeboxColors(pixels), ["#a21218", "#0c0c0c", "#f5f5f5"]);
+});
+
+test("the generated palette keeps text readable on dark, light and neutral covers", () => {
+  assert.equal(jukeboxTheme([]),null);
+  assert.equal(jukeboxTheme(["#000"]) ,null);
+  const dark=jukeboxTheme(["#a21218","#0c0c0c","#f5f5f5"]);
+  const light=jukeboxTheme(["#f8f6f1","#ff9999","#bbbbbb"]);
+  assert.ok(dark?.dark);
+  assert.ok(light && !light.dark);
+  assert.notEqual(dark.base,light.base);
+  const palettes=[dark,light,jukeboxTheme(["#777777"]),jukeboxTheme(["#ff0000","#00ff00","#0000ff"])];
+  for (const theme of palettes) {
+    assert.ok(theme);
+    for (const background of [theme.base,theme.edge,theme.glow,theme.surface]) {
+      assert.ok(jukeboxContrast(theme.text,background)>=4.5);
+      assert.ok(jukeboxContrast(theme.muted,background)>=4.5);
+      assert.ok(jukeboxContrast(theme.accent,background)>=4.5);
+    }
+    assert.ok(jukeboxContrast(theme.onAccent,theme.accent)>=4.5);
+  }
 });

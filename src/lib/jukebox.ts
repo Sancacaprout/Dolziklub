@@ -1,6 +1,6 @@
 export type JukeboxTrack = {
   id: number; title: string; artist: string; album: string | null; duration: number | null;
-  cover: string | null; preview: string | null; year: number | null; isrc: string | null; palette?: string[];
+  cover: string | null; preview: string | null; year: number | null; isrc: string | null; palette?: string[]; appearanceVersion?: number;
 };
 export type JukeboxPerson = { name: string; username: string | null; avatarPath: string | null };
 export type JukeboxEntry = {
