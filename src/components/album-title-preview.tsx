@@ -2,10 +2,19 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 type PreviewPosition = { left: number; top: number } | null;
+
+function previewPosition(element: HTMLElement): PreviewPosition {
+  const rect=element.getBoundingClientRect();
+  const width=Math.min(280,window.innerWidth-24);
+  const height=Math.min(372,window.innerHeight-24);
+  const left=Math.max(12,Math.min(rect.left,window.innerWidth-width-12));
+  const below=rect.bottom+12;
+  return {left,top:below+height<=window.innerHeight-12 ? Math.max(12,below) : Math.max(12,rect.top-height-12)};
+}
 
 export function AlbumTitlePreview({
   href,
@@ -22,38 +31,35 @@ export function AlbumTitlePreview({
   label: string;
   thumbnail?: boolean;
 }) {
-  const [position, setPosition] = useState<PreviewPosition>(null);
+  const [position,setPosition]=useState<PreviewPosition>(null);
+  const anchor=useRef<HTMLAnchorElement>(null);
+  const open=position!==null;
 
-  const showPreview = (element: HTMLElement) => {
-    const rect = element.getBoundingClientRect();
-    const width = Math.min(280, window.innerWidth - 24);
-    const height = Math.min(372, window.innerHeight - 24);
-    const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
-    const below = rect.bottom + 12;
-    setPosition({
-      left,
-      top: below + height <= window.innerHeight - 12 ? below : Math.max(12, rect.top - height - 12),
-    });
-  };
-
-  useEffect(() => {
-    if (!position) return;
-    const hide=()=>setPosition(null);
-    window.addEventListener("scroll",hide,true);
-    window.addEventListener("resize",hide);
-    return ()=>{
-      window.removeEventListener("scroll",hide,true);
-      window.removeEventListener("resize",hide);
+  useEffect(()=>{
+    if (!open) return;
+    const move=()=>{
+      const element=anchor.current;
+      if (!element) return;
+      const rect=element.getBoundingClientRect();
+      if (rect.bottom<0 || rect.top>innerHeight || rect.right<0 || rect.left>innerWidth) setPosition(null);
+      else setPosition(previewPosition(element));
     };
-  },[position]);
+    window.addEventListener("scroll",move,true);
+    window.addEventListener("resize",move);
+    return ()=>{
+      window.removeEventListener("scroll",move,true);
+      window.removeEventListener("resize",move);
+    };
+  },[open]);
 
   return (
     <Link
       className="sheet-album-title-link sheet-album-title-link--preview"
       href={href}
-      onMouseEnter={(event) => showPreview(event.currentTarget)}
+      ref={anchor}
+      onMouseEnter={event=>setPosition(previewPosition(event.currentTarget))}
       onMouseLeave={() => setPosition(null)}
-      onFocus={(event) => showPreview(event.currentTarget)}
+      onFocus={event=>setPosition(previewPosition(event.currentTarget))}
       onBlur={() => setPosition(null)}
       onKeyDown={event=>{ if (event.key==="Escape") setPosition(null); }}
     >
