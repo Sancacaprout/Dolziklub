@@ -289,8 +289,8 @@ body[data-jb-atmosphere]:has(> .jukebox-page) > .site-header nav :focus-visible 
   .jb-sleeve:hover .jb-disc { transform:translate(2%,-50%); }
 }
 @keyframes jb-disc-reveal {
-  from { opacity:.25; transform:translate(-51%,-50%) rotate(-32deg); }
-  to { opacity:1; transform:translate(0,-50%) rotate(0); }
+  from { visibility:hidden; transform:translate(-66.4%,-50%) rotate(-18deg); }
+  to { visibility:visible; transform:translate(0,-50%) rotate(0); }
 }
 @keyframes jb-disc-spin { to { transform:rotate(1turn); } }
 @keyframes jb-reveal {
@@ -611,8 +611,16 @@ body[data-jb-atmosphere] .jb-signature::after {
   .jukebox-page[data-reveal-phase="outgoing"] :is(.jb-track-heading,.jb-signature) { animation:jb-release 570ms 45ms ease-in both; }
   .jukebox-page[data-reveal-phase="incoming"] .jb-signature { animation:jb-press-in 700ms 230ms both; }
   .jukebox-page[data-reveal-phase="incoming"] .jb-signature::after { animation:jb-underline-in 900ms 540ms both; }
-  .jukebox-page[data-reveal-phase="incoming"] .jb-feature .cover-frame { animation:jb-press-in 740ms 100ms both; }
-  .jukebox-page[data-reveal-phase="incoming"] .jb-feature .jb-disc { animation:jb-disc-reveal 1020ms 260ms cubic-bezier(.2,.7,.25,1) both; }
+  .jukebox-page[data-reveal-phase="incoming"] {
+    --jb-cover-in-delay:100ms;
+    --jb-cover-in-duration:740ms;
+  }
+  .jukebox-page[data-reveal-phase="incoming"] .jb-sleeve .cover-frame {
+    animation:jb-press-in var(--jb-cover-in-duration) var(--jb-cover-in-delay) both;
+  }
+  .jukebox-page[data-reveal-phase="incoming"] .jb-sleeve .jb-disc {
+    animation:jb-disc-reveal 520ms calc(var(--jb-cover-in-delay) + var(--jb-cover-in-duration)) cubic-bezier(.2,.7,.25,1) both;
+  }
   .jukebox-page[data-reveal-phase="incoming"] .jb-track-heading h2 { animation:jb-press-in 720ms 375ms both; }
   .jukebox-page[data-reveal-phase="incoming"] .jb-track-heading .jb-artist { animation:jb-press-in 700ms 540ms both; }
 }
