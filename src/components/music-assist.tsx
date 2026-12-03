@@ -168,11 +168,13 @@ export function AlbumLookup({
           ? "Choisis explicitement l\u2019album Deezer correspondant."
           : "Aucun album pertinent trouv\u00e9.",
       );
-    } catch {
+    } catch (reason) {
       if (currentRequest !== requestId.current) return;
       setState("error");
       setCandidates([]);
-      setMessage("La recherche Deezer est temporairement indisponible.");
+      setMessage(reason instanceof Error && !(reason instanceof TypeError)
+        ? reason.message
+        : "La recherche Deezer est indisponible. Réessaie ou continue manuellement.");
     }
   }, [artist, canSearch, title]);
 

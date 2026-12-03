@@ -21,6 +21,6 @@ export async function POST(request: Request) {
       artistLength: artist.length,
     });
     if (failure === "deezer_network_unavailable") return error("La connexion à Deezer a expiré. Réessaie dans un instant.", 503);
-    return error("Le catalogue Deezer est momentanément indisponible. Tu peux continuer manuellement.", 503);
+    return error("Le catalogue Deezer est momentanément indisponible. Réessaie ou continue manuellement.", 503);
   }
 }

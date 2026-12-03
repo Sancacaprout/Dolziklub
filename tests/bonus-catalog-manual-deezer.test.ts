@@ -59,11 +59,11 @@ test("album lookup sends no Deezer request while typing and searches once per cl
   assert.match(lookup, /onClick=\{\(\) => void search\(\)\}/);
   assert.match(lookup, /\(result\.candidates \?\? \[\]\)\.slice\(0, 5\)/);
   assert.match(lookup, /Renseigne un titre ou un artiste avant de rechercher/);
-  assert.match(lookup, /La recherche Deezer est temporairement indisponible/);
+  assert.match(lookup, /La recherche Deezer est indisponible/);
 });
 
 test("Deezer returns only ranked albums with a human confirmation and catalogue id", () => {
-  assert.match(musicServer, /api\.deezer\.com\/search\/album/);
+  assert.match(musicServer, /searchDeezerWithFallback<DeezerAlbumItem, MusicCandidate>\(\s*"album"/);
   assert.match(musicServer, /item\.type && item\.type !== "album"/);
   assert.match(musicServer, /popularityBoost/);
   assert.match(musicServer, /\.sort\(\(left, right\) => right\.score - left\.score\)/);

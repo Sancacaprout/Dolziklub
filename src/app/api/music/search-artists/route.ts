@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { searchDeezerCatalog } from "@/lib/deezer-catalog";
 import {
   authenticatedUser,
   cleanText,
@@ -28,18 +29,9 @@ export async function POST(request: Request) {
     if (!(await consumeSearchQuota(user.id, "artist"))) {
       return error("Trop de recherches : réessaie dans quelques minutes.", 429);
     }
-    const url = new URL("https://api.deezer.com/search/artist");
-    url.searchParams.set("q", artist);
-    url.searchParams.set("limit", "8");
-    const response = await fetch(url, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(9_000),
-    });
-    if (!response.ok) throw new Error("deezer_http_error");
-
-    const payload = (await response.json()) as { data?: DeezerArtist[] };
-    const candidates = (payload.data ?? []).flatMap((item) => {
-      const name = item.name?.trim();
+    const items = await searchDeezerCatalog<DeezerArtist>("artist", artist, 8);
+    const candidates = items.flatMap((item) => {
+      const name = typeof item.name === "string" ? item.name.trim() : "";
       if (!item.id || !name) return [];
       return [{
         id: String(item.id),
@@ -56,6 +48,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ candidates });
   } catch {
-    return error("La recherche Deezer est momentanément indisponible.", 503);
+    return error("La recherche Deezer est momentanément indisponible. Réessaie dans un instant.", 503);
   }
 }

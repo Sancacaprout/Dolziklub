@@ -11,6 +11,7 @@ import {
   type MusicCandidate,
   type MusicResourceType,
 } from "@/lib/music-matching";
+import { deezerAlbumTerms, deezerName, searchDeezerWithFallback } from "@/lib/deezer-catalog";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
 type AuthenticatedUser = { id: string };
@@ -337,84 +338,68 @@ export async function searchYouTubeMusic(
 // needs no user credentials and lets the club choose a canonical album title,
 // artist, high-resolution cover and track count in one request.
 export async function searchDeezerAlbums(title: string, artist: string) {
-  const intent = albumIntent(title, artist);
-  const query = cacheKey("album", "deezer-v2", intent.title, intent.artist);
+  const terms = deezerAlbumTerms(title, artist);
+  const intent = { ...terms, title: cleanAlbumTitle(terms.title) || terms.title };
+  const query = JSON.stringify(["deezer-v3", deezerName(intent.title), deezerName(intent.artist)]);
   const cached = await fromCache("album", query);
-  if (cached) return { candidates: cached, cached: true };
+  if (cached?.length) return { candidates: cached, cached: true };
 
-  const quote = (value: string) => value.replace(/"/g, " ").trim();
-  const searchQuery = [
-    intent.artist && `artist:"${quote(intent.artist)}"`,
-    intent.title && `album:"${quote(intent.title)}"`,
-  ].filter(Boolean).join(" ");
-  const url = new URL("https://api.deezer.com/search/album");
-  url.search = new URLSearchParams({
-    q: searchQuery,
-    limit: "10",
-  }).toString();
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(9000),
-    });
-  } catch {
-    throw new Error("deezer_network_unavailable");
-  }
-  if (!response.ok) throw new Error(`deezer_api_http_${response.status}`);
-  const body = (await response.json()) as { data?: DeezerAlbumItem[] };
   const requestQuery = [intent.artist, intent.title].filter(Boolean).join(" ");
-  const candidates = (body.data ?? [])
-    .flatMap((item, index): MusicCandidate[] => {
-      const candidateTitle = item.title?.trim() ?? "";
-      const candidateArtist = item.artist?.name?.trim() ?? "";
-      if (!item.id || !candidateTitle || !candidateArtist) return [];
-      if (item.type && item.type !== "album") return [];
-      if (!isLikelyCatalogAlbumResult({
-        title: intent.title,
-        artist: intent.artist,
-        candidateTitle,
-        candidateArtist,
-      })) return [];
-      const thumbnailUrl = item.cover_xl ?? item.cover_big ?? null;
-      const score = scoreMusicCandidate({
-        title: intent.title,
-        artist: intent.artist,
-        candidateTitle,
-        candidateArtist,
-        channelTitle: "Deezer",
-        resourceType: "search",
-        thumbnailUrl,
-        itemCount: item.nb_tracks,
-      });
-      const popularityBoost = Math.min(8, Math.max(0, Math.log10((item.fans ?? 0) + 1) * 2));
-      const rankedScore = Math.min(100, Math.round(score + popularityBoost + Math.max(0, 5 - index)));
-      const minimumScore = intent.title && intent.artist ? 72 : intent.title ? 45 : 30;
-      if (rankedScore < minimumScore) return [];
-      const releaseYear = /^\d{4}/.test(item.release_date ?? "")
-        ? Number(item.release_date?.slice(0, 4))
-        : null;
-      return [{
-        id: `deezer:${item.id}`,
-        title: candidateTitle,
-        artist: candidateArtist,
-        channelTitle: "Deezer",
-        thumbnailUrl,
-        resourceType: "search",
-        resourceId: String(item.id),
-        ...musicUrls("search", null, requestQuery),
-        itemCount: item.nb_tracks ?? null,
-        score: rankedScore,
-        confidence: classifyConfidence(rankedScore),
-        source: "deezer_search",
-        externalUrl: item.link ?? `https://www.deezer.com/album/${item.id}`,
-        releaseYear,
-        resultType: "album",
-      }];
-    })
-    .sort((left, right) => right.score - left.score)
-    .slice(0, 5);
-  await storeCache("album", query, candidates);
+  const candidates = await searchDeezerWithFallback<DeezerAlbumItem, MusicCandidate>(
+    "album", intent.title, intent.artist, 10, (items, simple) => items
+      .flatMap((item, index): MusicCandidate[] => {
+        const candidateTitle = typeof item.title === "string" ? item.title.trim() : "";
+        const candidateArtist = typeof item.artist?.name === "string" ? item.artist.name.trim() : "";
+        if (!Number.isSafeInteger(item.id) || !item.id || item.id < 1 || !candidateTitle || !candidateArtist) return [];
+        if (item.type && item.type !== "album") return [];
+        if (simple && ((intent.title && deezerName(intent.title) !== deezerName(candidateTitle)) ||
+            (intent.artist && deezerName(intent.artist) !== deezerName(candidateArtist)))) return [];
+        if (!isLikelyCatalogAlbumResult({
+          title: intent.title,
+          artist: intent.artist,
+          candidateTitle,
+          candidateArtist,
+        })) return [];
+        const thumbnailUrl = item.cover_xl ?? item.cover_big ?? null;
+        const score = scoreMusicCandidate({
+          title: intent.title,
+          artist: intent.artist,
+          candidateTitle,
+          candidateArtist,
+          channelTitle: "Deezer",
+          resourceType: "search",
+          thumbnailUrl,
+          itemCount: item.nb_tracks,
+        });
+        const popularityBoost = Math.min(8, Math.max(0, Math.log10((item.fans ?? 0) + 1) * 2));
+        const rankedScore = Math.min(100, Math.round(score + popularityBoost + Math.max(0, 5 - index)));
+        const minimumScore = intent.title && intent.artist ? 72 : intent.title ? 45 : 30;
+        if (rankedScore < minimumScore) return [];
+        const releaseYear = /^\d{4}/.test(item.release_date ?? "")
+          ? Number(item.release_date?.slice(0, 4))
+          : null;
+        return [{
+          id: `deezer:${item.id}`,
+          title: candidateTitle,
+          artist: candidateArtist,
+          channelTitle: "Deezer",
+          thumbnailUrl,
+          resourceType: "search",
+          resourceId: String(item.id),
+          ...musicUrls("search", null, requestQuery),
+          itemCount: item.nb_tracks ?? null,
+          score: rankedScore,
+          confidence: classifyConfidence(rankedScore),
+          source: "deezer_search",
+          externalUrl: item.link ?? `https://www.deezer.com/album/${item.id}`,
+          releaseYear,
+          resultType: "album",
+        }];
+      })
+      .sort((left, right) => right.score - left.score)
+      .slice(0, 5),
+  );
+  if (candidates.length) await storeCache("album", query, candidates);
   return { candidates, cached: false };
 }
 
