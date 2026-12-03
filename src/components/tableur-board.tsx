@@ -114,8 +114,9 @@ function HistoricalReviewRow({ album, record, bonusReviews = [], editable, savin
   const renderedBestTrack = hasOverride ? record?.best_track : album.bestTrack.title;
   const renderedWorstTrack = hasOverride ? record?.worst_track : album.worstTrack.title;
   const save = () => onSave({ album_id: album.id, review: review.trim() || null, rating: rating === "" ? null : Number(rating), best_track: bestTrack.trim() || null, worst_track: worstTrack.trim() || null });
-  return <tr>
-    <td><span className="sheet-album-link"><AlbumTitlePreview href={`/albums/${album.slug}`} title={album.title} artist={album.artist} cover={album.cover} label={`Archive #${album.id.replace("archive-", "")}`} /><span>{album.artist}</span></span>{bonusReviews.length > 0 && <details open className="sheet-bonus-reviews"><summary>{"\u00c9coutes bonus"} ({bonusReviews.length}) · {bonusReviews.map((bonusReview) => bonusReview.member_display_name || bonusReview.member_username).join(", ")}</summary>{bonusReviews.map((bonusReview) => <article key={`${bonusReview.archive_album_id}:${bonusReview.member_username}`}><header className="sheet-bonus-reviews__meta"><MemberProfileLink name={bonusReview.member_display_name || bonusReview.member_username} /><RatingDisplay rating={bonusReview.rating} /></header><section className="sheet-bonus-reviews__content"><ReviewPreview title={bonusReview.review_title} review={bonusReview.review} /></section></article>)}</details>}</td>
+  const rowAnchor = `archive-entry-${album.slug}`;
+  return <tr id={rowAnchor}>
+    <td><span className="sheet-album-link"><AlbumTitlePreview href={`/albums/${album.slug}`} returnAnchor={rowAnchor} title={album.title} artist={album.artist} cover={album.cover} label={`Archive #${album.id.replace("archive-", "")}`} /><span>{album.artist}</span></span>{bonusReviews.length > 0 && <details open className="sheet-bonus-reviews"><summary>{"\u00c9coutes bonus"} ({bonusReviews.length}) · {bonusReviews.map((bonusReview) => bonusReview.member_display_name || bonusReview.member_username).join(", ")}</summary>{bonusReviews.map((bonusReview) => <article key={`${bonusReview.archive_album_id}:${bonusReview.member_username}`}><header className="sheet-bonus-reviews__meta"><MemberProfileLink name={bonusReview.member_display_name || bonusReview.member_username} /><RatingDisplay rating={bonusReview.rating} /></header><section className="sheet-bonus-reviews__content"><ReviewPreview title={bonusReview.review_title} review={bonusReview.review} /></section></article>)}</details>}</td>
     <td><MemberProfileLink name={album.proposedBy} /></td>
     <td><MemberProfileLink name={album.listenedBy} /></td>
     {editable ? <td className="sheet-review"><textarea className="sheet-inline-textarea" value={review} onChange={(event) => setReview(event.target.value)} maxLength={2000} aria-label={`Avis sur ${album.title}`} /></td> : <td className="sheet-review"><ReviewPreview review={renderedReview} /></td>}
@@ -496,6 +497,19 @@ export function TableurBoard({ albums }: { albums: Album[] }) {
     const timer = window.setTimeout(() => setArchiveFocusId(null), 3200);
     return () => window.clearTimeout(timer);
   }, [activeTab, archiveFocusId]);
+  const restoredAlbumRow = useRef("");
+  useEffect(() => {
+    if (activeTab !== "archive") return;
+    const id = window.location.hash.slice(1);
+    if (!/^(?:draw|archive)-entry-[\w-]+$/.test(id) || restoredAlbumRow.current === id) return;
+    const row = document.getElementById(id);
+    if (!row) return;
+    const frame = window.requestAnimationFrame(() => {
+      restoredAlbumRow.current = id;
+      row.scrollIntoView({ block: "center", inline: "nearest" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeTab, draws, entries]);
   const [offered, setOffered] = useState<{ memberId: string; editions: DrawOffer } | null>(null);
   const creatingGlobalDraw = useRef(false);
   const [rosterReload, setRosterReload] = useState(0);

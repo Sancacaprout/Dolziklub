@@ -391,6 +391,7 @@ function LiveDraw({
                         {archivedAlbum ? (
                           <AlbumTitlePreview
                             href={`/albums/${archivedAlbum.slug}`}
+                            returnAnchor={`draw-entry-${entry.id}`}
                             title={entry.album_title}
                             artist={entry.album_artist}
                             cover={previewCover}
@@ -399,6 +400,7 @@ function LiveDraw({
                         ) : (
                           <AlbumTitlePreview
                             href={`/albums/live-${entry.id}`}
+                            returnAnchor={`draw-entry-${entry.id}`}
                             title={entry.album_title}
                             artist={entry.album_artist}
                             cover={previewCover}

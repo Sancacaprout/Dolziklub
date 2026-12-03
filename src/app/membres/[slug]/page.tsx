@@ -100,6 +100,7 @@ export default async function MemberPage({
                   sourceLabel={album.drawNumber
                     ? `Tirage classique · Tirage ${String(album.drawNumber).padStart(2, "0")}`
                     : "Tirage classique"}
+                  returnAnchor={`ecoute-${album.slug}`}
                 />
               ))}
             </div>
@@ -132,6 +133,7 @@ export default async function MemberPage({
                   sourceLabel={album.drawNumber
                     ? `Tirage classique · Tirage ${String(album.drawNumber).padStart(2, "0")}`
                     : "Tirage classique"}
+                  returnAnchor={`proposition-${album.slug}`}
                 />
               ))}
             </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { AlbumContextLink } from "@/components/album-context-link";
 import { useState, type ReactNode } from "react";
 import { RatingDisplay } from "@/components/rating-display";
 import { getArchiveCoverFallback } from "@/data/archive-cover-fallbacks";
@@ -15,6 +15,7 @@ export function AlbumCard({
   list = false,
   sourceLabel,
   hrefOverride,
+  returnAnchor,
   external = false,
 }: {
   album: Album;
@@ -23,6 +24,7 @@ export function AlbumCard({
   currentDraw?: boolean;
   sourceLabel?: string;
   hrefOverride?: string;
+  returnAnchor?: string;
   external?: boolean;
 }) {
   const fallbackCover = getArchiveCoverFallback(album.id) ?? "/album-a-venir.png";
@@ -107,5 +109,5 @@ export function AlbumCard({
     );
   }
 
-  return <Link className={className} href={resolvedHref} data-profile-part="album-card">{content}</Link>;
+  return <AlbumContextLink className={className} href={resolvedHref} id={returnAnchor} returnAnchor={returnAnchor} data-profile-part="album-card">{content}</AlbumContextLink>;
 }

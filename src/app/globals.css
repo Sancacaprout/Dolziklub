@@ -1957,8 +1957,9 @@ body.profile-preview-embed .member-profile-page>.back { display:none; }
     repeating-radial-gradient(circle,#090a09 0 4px,#343631 5px 6px,#10110f 7px 12px);
   box-shadow:0 12px 24px #1717154a,inset 0 0 0 5px #050605;
   opacity:.96;
-  animation:wheely-profile-vinyl-spin 28s linear infinite;
-  will-change:transform;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .profile-theme--full-page[data-profile-theme="wheely"] .member-profile::after { animation:wheely-profile-vinyl-spin 28s linear infinite; }
 }
 @keyframes wheely-profile-vinyl-spin {
   to { transform:rotate(360deg); }

@@ -3,6 +3,7 @@ import { cache } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { albumReturn } from "@/lib/album-navigation";
 import { AlbumCard } from "@/components/album-card";
 import { RatingDisplay } from "@/components/rating-display";
 import { albums } from "@/data/albums";
@@ -47,9 +48,12 @@ const cleanDescription = (value: string | null) =>
 
 export default async function AlbumPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ retour?: string | string[] }>;
 }) {
+  const back = albumReturn((await searchParams).retour);
   let album = await resolveAlbum((await params).slug);
   if (!album) notFound();
 
@@ -94,8 +98,8 @@ export default async function AlbumPage({
   return (
     <main className="page album-page">
       <LiveClubRefresh />
-      <Link className="back" href="/albums">
-        ← Retour au bac
+      <Link className="back" href={back.href}>
+        ← {back.label}
       </Link>
       <section className="album-sheet">
         <div className="album-sheet__cover">

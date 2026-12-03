@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { AlbumContextLink } from "@/components/album-context-link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -23,6 +23,7 @@ export function AlbumTitlePreview({
   cover,
   label,
   thumbnail,
+  returnAnchor,
 }: {
   href: string;
   title: string;
@@ -30,6 +31,7 @@ export function AlbumTitlePreview({
   cover: string | null;
   label: string;
   thumbnail?: boolean;
+  returnAnchor?: string;
 }) {
   const [position,setPosition]=useState<PreviewPosition>(null);
   const anchor=useRef<HTMLAnchorElement>(null);
@@ -53,10 +55,12 @@ export function AlbumTitlePreview({
   },[open]);
 
   return (
-    <Link
+    <AlbumContextLink
       className="sheet-album-title-link sheet-album-title-link--preview"
       href={href}
+      returnAnchor={returnAnchor}
       ref={anchor}
+      onClick={event => event.stopPropagation()}
       onMouseEnter={event=>setPosition(previewPosition(event.currentTarget))}
       onMouseLeave={() => setPosition(null)}
       onFocus={event=>setPosition(previewPosition(event.currentTarget))}
@@ -81,6 +85,6 @@ export function AlbumTitlePreview({
           </span>
         </span>, document.body
       )}
-    </Link>
+    </AlbumContextLink>
   );
 }

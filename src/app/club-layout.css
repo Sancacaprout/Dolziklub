@@ -153,10 +153,71 @@ body:has(> .profile-theme--full-page) > .footer--site {
     border-bottom-color:var(--profile-nav-line);
   }
 }
-.profile-theme--full-page[data-profile-theme="archive"] { background:linear-gradient(155deg,#f5eddb 0,#efe5cf 24rem,#e8dfca 58rem) #e8dfca; }
 
 .sheet-cell-preview { position:fixed; inset:auto; margin:0; width:min(16.5rem,calc(100vw - 1.5rem)); max-height:min(22rem,calc(100dvh - 5rem)); overflow:auto; padding:.75rem; border:var(--line); background:var(--paper); color:var(--ink); box-shadow:5px 5px 0 var(--ink); }
 .sheet-cell-preview a { display:inline-block; text-decoration:underline; text-underline-offset:2px; }
 .sheet-cell-preview img { display:block; margin:0 0 .45rem; object-fit:cover; }
 .sheet-cell-preview small { display:block; margin:.25rem 0; }
 .sheet-cell-trigger { padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; text-decoration:underline; text-underline-offset:3px; }
+
+/* Classements et fiches */
+.ranking-albums__more summary {
+  display:flex;
+  align-items:center;
+  gap:.65rem;
+  width:fit-content;
+  min-height:44px;
+  margin:.25rem 0;
+  color:var(--blue);
+  cursor:pointer;
+  font:500 .78rem var(--font-mono),monospace;
+  list-style:none;
+}
+.ranking-albums__more summary::-webkit-details-marker { display:none; }
+.ranking-albums__more summary::before { content:"↓"; font-size:1.05rem; }
+.ranking-albums__more[open] summary::before { content:"↑"; }
+.ranking-albums__more summary:hover span { text-decoration:underline; text-underline-offset:.2em; }
+:is(#album-ranking-title,#styles-ranking-title,[id^="draw-entry-"],[id^="archive-entry-"],[id^="ecoute-"],[id^="proposition-"]) { scroll-margin-block-start:6.25rem; }
+
+.album-page .album-description li b { font-size:.8rem; letter-spacing:.075em; }
+.album-page .album-sheet__info dl {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,8.6rem),1fr));
+  gap:.85rem 1.15rem;
+}
+.album-page .album-sheet__info dl div { min-width:0; border-top:1px solid currentColor; padding-top:.55rem; }
+.album-page .album-sheet__info dt { font-size:.76rem; letter-spacing:.04em; }
+.album-page .album-sheet__info dd { margin:.35rem 0 0; font-size:clamp(1rem,1.8vw,1.22rem); font-weight:700; overflow-wrap:anywhere; }
+.album-page .album-sheet__info .rating { font-size:1rem; padding:.45rem .7rem; }
+.album-card__copy .album-card__credit,.album-card__list-credits p { font-size:.83rem; line-height:1.4; }
+
+/* Les métadonnées des mèmes forment un seul bloc. */
+.meme-tile__details { display:grid; border:var(--line); background:var(--paper); color:var(--ink); }
+.meme-tile__actions { display:flex; flex-wrap:wrap; align-items:center; gap:0 .55rem; padding:.25rem .55rem; }
+.meme-tile__actions .meme-comment-count { margin-inline-start:auto; padding:.35rem; }
+.meme-tile__actions .meme-reactions--compact { display:flex; flex-wrap:wrap; gap:.3rem; padding:0; border:0; background:none; }
+.meme-tile__actions .meme-reaction-button { min-height:44px; padding:.35rem .4rem; gap:.3rem; }
+.meme-tile__actions .meme-reaction-button b { font-variant-numeric:tabular-nums; }
+.meme-author { display:flex; flex-wrap:wrap; align-items:baseline; gap:.3rem .6rem; padding:.52rem .7rem; border:0; border-bottom:1px solid currentColor; letter-spacing:0; }
+.meme-author__label { text-transform:uppercase; letter-spacing:.05em; }
+.meme-author a { display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:.3rem .55rem; overflow-wrap:anywhere; }
+.meme-author strong { font:700 .88rem var(--font-display),sans-serif; }
+.meme-author small { font-size:.7rem; }
+.lightbox .meme-author { margin-top:.7rem; border:var(--line); }
+.meme-tile__details .meme-voter-list--compact { border:0; border-top:1px solid #17171535; padding:.45rem .65rem; }
+.meme-voter-list p { display:grid; grid-template-columns:1rem 3.2rem minmax(0,1fr); align-items:start; }
+.meme-comments { list-style:none; margin:.8rem 0 0; padding:0; }
+.meme-comment { border-width:1px; border-left:3px solid var(--blue); }
+.meme-comment > div { min-width:0; }
+.meme-comment > div > b { display:block; margin-bottom:.3rem; font:500 .72rem var(--font-mono),monospace; }
+.meme-comment p { white-space:pre-wrap; overflow-wrap:anywhere; }
+#meme-dialog-comments { margin-top:1rem; padding-top:.8rem; border-top:1px solid currentColor; }
+
+.member-wall .member-chip:is(:hover,:focus-visible) { background:#fff1; border-color:var(--acid); color:var(--paper); }
+.favorite-artist-card:has(> a:is(:hover,:focus-visible)) { border-color:var(--profile-accent); }
+.favorite-artist-card > a:focus-visible { outline:2px solid var(--profile-accent); outline-offset:4px; }
+@media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine) {
+  :is(.member-wall .member-chip,.favorite-artist-card:has(> a),.ranked-album-link) {
+    transition:translate .18s ease,background-color .18s ease,border-color .18s ease;
+  }
+  :is(.member-wall .member-chip,.favorite-artist-card:has(> a),.ranked-album-link):hover { translate:0 -2px; }
+}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import type { Meme } from "@/types/meme";
+import { getMemberDisplayName } from "@/data/members";
 import { ImageUploadField } from "@/components/image-upload-field";
 import { MemeCommentCount, notifyMemeChanged } from "@/components/meme-comment-count";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -39,16 +40,23 @@ function ThumbIcon({ down = false }: { down?: boolean }) {
 
 function ReactionButtons({ likes, dislikes, ownReaction, onReact, compact = false }: { likes: number; dislikes: number; ownReaction?: number; onReact: (value: 1 | -1) => void; compact?: boolean }) {
   return <div className={compact ? "meme-reactions meme-reactions--compact" : "meme-reactions"}>
-    <button className={`meme-reaction-button meme-reaction-button--like ${ownReaction === 1 ? "active" : ""}`} onClick={() => onReact(1)} aria-pressed={ownReaction === 1}><ThumbIcon />{compact ? <b>{likes}</b> : <>J&apos;aime <b>{likes}</b></>}</button>
-    <button className={`meme-reaction-button meme-reaction-button--dislike ${ownReaction === -1 ? "active" : ""}`} onClick={() => onReact(-1)} aria-pressed={ownReaction === -1}><ThumbIcon down />{compact ? <b>{dislikes}</b> : <>Bof <b>{dislikes}</b></>}</button>
+    <button className={`meme-reaction-button meme-reaction-button--like ${ownReaction === 1 ? "active" : ""}`} onClick={() => onReact(1)} aria-pressed={ownReaction === 1}><ThumbIcon /><span>J’aime</span><b>{likes}</b></button>
+    <button className={`meme-reaction-button meme-reaction-button--dislike ${ownReaction === -1 ? "active" : ""}`} onClick={() => onReact(-1)} aria-pressed={ownReaction === -1}><ThumbIcon down /><span>Bof</span><b>{dislikes}</b></button>
   </div>;
 }
 
 function VoterList({ likeVoters, dislikeVoters, compact = false }: { likeVoters: string[]; dislikeVoters: string[]; compact?: boolean }) {
+  if (!likeVoters.length && !dislikeVoters.length) return null;
   return <div className={`meme-voter-list ${compact ? "meme-voter-list--compact" : ""}`} aria-label="Votes enregistrés">
-    <p><ThumbIcon /><span>J&apos;aime</span><b>{likeVoters.length ? likeVoters.join(" · ") : "Personne pour l'instant"}</b></p>
-    <p><ThumbIcon down /><span>Bof</span><b>{dislikeVoters.length ? dislikeVoters.join(" · ") : "Personne pour l'instant"}</b></p>
+    {likeVoters.length > 0 && <p><ThumbIcon /><span>J’aime</span><b>{likeVoters.join(" · ")}</b></p>}
+    {dislikeVoters.length > 0 && <p><ThumbIcon down /><span>Bof</span><b>{dislikeVoters.join(" · ")}</b></p>}
   </div>;
+}
+
+function MemeAuthorCredit({ username }: { username: string }) {
+  return <p className="meme-author"><span className="meme-author__label">Créé par</span>
+    <Link href={`/membres/${encodeURIComponent(username)}`}><strong>{getMemberDisplayName(username)}</strong><small>@{username}</small></Link>
+  </p>;
 }
 
 export function MemeGallery({ memes, initialId, openComments }: { memes: Meme[]; initialId?: string; openComments?: boolean }) {
@@ -266,12 +274,16 @@ export function MemeGallery({ memes, initialId, openComments }: { memes: Meme[];
         const summary = reactionSummary(meme.id);
         return <div className="meme-tile" key={meme.id}>
           <button className="meme-tile__image" onClick={() => { setActiveId(meme.id); setMessage(""); }} aria-label={meme.title}><Image src={meme.src} alt={meme.alt} width={600} height={600} sizes="(max-width: 700px) 100vw, 33vw" /></button>
-          {meme.createdByName && <p className="meme-author">CRÉÉ PAR <b>{meme.createdByName}</b></p>}
-          <ReactionButtons compact likes={summary.likes} dislikes={summary.dislikes} ownReaction={summary.own} onReact={(value) => void reactToMeme(meme.id, value)} />
-          <button type="button" className="meme-comment-count" onClick={() => { setActiveId(meme.id); setFocusComments(true); setMessage(""); }}>
-            <MemeCommentCount count={commentCounts.get(meme.id) ?? 0} />
-          </button>
-          <VoterList compact likeVoters={summary.likeVoters} dislikeVoters={summary.dislikeVoters} />
+          <div className="meme-tile__details">
+            {meme.createdByName && <MemeAuthorCredit username={meme.createdByName} />}
+            <div className="meme-tile__actions">
+              <ReactionButtons compact likes={summary.likes} dislikes={summary.dislikes} ownReaction={summary.own} onReact={(value) => void reactToMeme(meme.id, value)} />
+              <button type="button" className="meme-comment-count" onClick={() => { setActiveId(meme.id); setFocusComments(true); setMessage(""); }}>
+                <MemeCommentCount count={commentCounts.get(meme.id) ?? 0} />
+              </button>
+            </div>
+            <VoterList compact likeVoters={summary.likeVoters} dislikeVoters={summary.dislikeVoters} />
+          </div>
         </div>;
       })}
     </div>
@@ -284,7 +296,7 @@ export function MemeGallery({ memes, initialId, openComments }: { memes: Meme[];
             <button className="lightbox__close" onClick={() => setActiveId(null)}>Fermer ×</button>
           </div>
           <Image src={activeMeme.src} alt={activeMeme.alt} width={1200} height={900} sizes="(max-width: 800px) 94vw, 900px" />
-          {activeMeme.createdByName && <p className="meme-author meme-author--modal">CRÉÉ PAR <b>{activeMeme.createdByName}</b></p>}
+          {activeMeme.createdByName && <MemeAuthorCredit username={activeMeme.createdByName} />}
           {activeMeme.caption && <p className="meme-caption">“ {activeMeme.caption} ”</p>}
           <div className="meme-social">
             <ReactionButtons likes={summary.likes} dislikes={summary.dislikes} ownReaction={summary.own} onReact={(value) => void reactToMeme(activeMeme.id, value)} />
@@ -296,12 +308,13 @@ export function MemeGallery({ memes, initialId, openComments }: { memes: Meme[];
               <label className="meme-anonymous-control"><input type="checkbox" checked={isAnonymous} onChange={(event) => setIsAnonymous(event.target.checked)} />Mode anonyme</label>
               <button className="button" type="submit">Publier</button>
             </form> : <p className="meme-login-prompt"><Link href="/connexion">Connecte-toi</Link> pour laisser un commentaire.</p>}
-            {activeComments.length > 0 && <div className="meme-comments">
-              {activeComments.map((comment) => <div className="meme-comment" key={comment.id}>
-                <p><span>{comment.is_anonymous ? "ANONYME" : comment.author_name}</span>“ {comment.body} ”</p>
+            {activeComments.length > 0 && <ul className="meme-comments">
+              {activeComments.map((comment) => <li className="meme-comment" key={comment.id}>
+                <div><b>{comment.is_anonymous ? "Anonyme" : comment.author_name ?? "Membre du club"}</b>
+                  <p>{comment.body}</p></div>
                 {comment.author_id === memberId && <button className="meme-comment__delete" onClick={() => void deleteComment(comment.id)} disabled={deletingId === comment.id}>{deletingId === comment.id ? "Suppression…" : "Supprimer"}</button>}
-              </div>)}
-            </div>}
+              </li>)}
+            </ul>}
             </section>
           </div>
         </div>

@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { AlbumContextLink } from "@/components/album-context-link";
+import type { Album } from "@/types/album";
 import Image from "next/image";
 import { ClubLiveMetrics } from "@/components/club-live-metrics";
 import { LiveClubRefresh } from "@/components/live-club-refresh";
@@ -17,7 +18,7 @@ export default async function RankingsPage() {
   const topAlbums = catalog
     .filter((album) => album.rating !== null && Number.isFinite(album.rating) && album.rating >= 0 && album.rating <= 5)
     .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.title.localeCompare(b.title, "fr"))
-    .slice(0, 5);
+    .slice(0, 20);
   const styles = stats.styles.map((style) => {
     const styleKey = style.name.trim().toLocaleLowerCase("fr");
     const styleAlbums = catalog
@@ -55,15 +56,11 @@ export default async function RankingsPage() {
           <div><p className="eyebrow">LE TOP DU CATALOGUE</p><h2 id="album-ranking-title">Les disques<br /><em>qui restent.</em></h2></div>
           <p>À égalité, l’ordre alphabétique tranche. Les notes sont sur cinq.</p>
         </div>
-        <ol>
-          {topAlbums.map((album, index) => (
-            <li key={album.id}>
-              <span>{String(index + 1).padStart(2, "0")}</span>
-              <Link href={`/albums/${album.slug}`} className="ranked-album-link">{album.cover && <Image src={album.cover} alt="" width={46} height={46} unoptimized />}<span><b>{album.title}</b><small>{album.artist} · proposé par {album.proposedBy ?? "le club"}</small></span></Link>
-              <strong>{album.rating?.toFixed(1)}<small>/ 5</small></strong>
-            </li>
-          ))}
-        </ol>
+        <AlbumRanks albums={topAlbums.slice(0, 5)} start={1} />
+        {topAlbums.length > 5 && <details className="ranking-albums__more">
+          <summary><span>Voir la suite jusqu’au rang {topAlbums.length}</span></summary>
+          <AlbumRanks albums={topAlbums.slice(5)} start={6} />
+        </details>}
       </section>
       <RankingsBoard
         members={rankingMembers}
@@ -77,4 +74,19 @@ export default async function RankingsPage() {
       />
     </main>
   );
+}
+
+function AlbumRanks({ albums, start }: { albums: Album[]; start: number }) {
+  return <ol start={start}>
+    {albums.map((album, index) => (
+      <li key={album.id}>
+        <span>{String(start + index).padStart(2, "0")}</span>
+        <AlbumContextLink href={`/albums/${album.slug}`} className="ranked-album-link" returnAnchor="album-ranking-title">
+          {album.cover && <Image src={album.cover} alt="" width={46} height={46} unoptimized />}
+          <span><b>{album.title}</b><small>{album.artist} · proposé par {album.proposedBy ?? "le club"}</small></span>
+        </AlbumContextLink>
+        <strong>{album.rating?.toFixed(1)}<small>/ 5</small></strong>
+      </li>
+    ))}
+  </ol>;
 }

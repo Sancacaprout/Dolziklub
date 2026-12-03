@@ -415,3 +415,126 @@
 [data-profile-theme="museum-white"] .stat-cards{gap:.7rem;border:0;background:transparent}
 [data-profile-theme="museum-white"] .stat-cards>div,[data-profile-theme="museum-white"] .stat-cards>div:last-child{border:1px solid #292929;min-height:170px;background:#fdfcf8!important}
 @media (max-width:700px){[data-profile-theme="museum-white"] .stat-cards>div,[data-profile-theme="museum-white"] .stat-cards>div:last-child{border:1px solid #292929;min-height:120px}}
+
+/* Fonds de profils et encadrements spécifiques. */
+:where(body:has(> .profile-theme--full-page[data-profile-theme="archive"])),
+[data-profile-theme="archive"] {
+  --profile-background:#d6c6a9;
+  --profile-surface:#f5e8cb;
+  --profile-surface-secondary:#e4d1aa;
+  --profile-border:#4c3b29;
+  --profile-shadow:#876843;
+  --profile-accent:#83372c;
+  --profile-accent-secondary:#29445a;
+  --profile-pattern:linear-gradient(90deg,transparent 11%,#83372c3a 11% calc(11% + 1px),transparent calc(11% + 1px));
+}
+.profile-theme--full-page[data-profile-theme="archive"] {
+  background:
+    url('/profile-themes/archive/paper-stamp.svg') right 2rem top 3rem / min(330px,44vw) auto no-repeat,
+    linear-gradient(90deg,transparent 9%,#83372c45 9% calc(9% + 1px),transparent calc(9% + 1px)),
+    repeating-linear-gradient(0deg,#4c3b2917 0 1px,transparent 1px 2rem),
+    linear-gradient(135deg,#f3e5c4,#ceb990 75%);
+}
+[data-profile-theme="archive"] :is(.member-profile,.member-archive) {
+  border-inline-start:6px solid #29445a;
+  background-color:#f5e8cb;
+}
+[data-profile-theme="archive"] :is(.member-profile,.member-archive)::before {
+  background:#29445a;
+  color:#fff5da;
+  border-color:#29445a;
+}
+
+[data-profile-theme="fanzine"] { --profile-pattern:linear-gradient(167deg,transparent 20%,#f1cf3a48 20% 27%,transparent 27%); }
+.profile-theme--full-page[data-profile-theme="fanzine"] {
+  background:
+    url('/profile-themes/fanzine/cutout-stars.svg') right 2% top 2rem / min(460px,48vw) auto no-repeat,
+    linear-gradient(167deg,transparent 18%,#f1cf3a75 18% 24%,transparent 24%) top left / 100% 34rem no-repeat,
+    linear-gradient(9deg,#fffdfa 0 26%,#ede3c9 26% 27%,transparent 27%) bottom left / 100% 44rem no-repeat,
+    #f3efdf;
+}
+
+.profile-theme--full-page[data-profile-theme="chrome-2000"] {
+  background:
+    repeating-linear-gradient(0deg,#305f8318 0 1px,transparent 1px 5px) right top / 24% 26rem no-repeat,
+    radial-gradient(ellipse at 87% 1%,#fdfff9 0 10%,#a7c7de 41%,transparent 66%) top / 100% 34rem no-repeat,
+    linear-gradient(145deg,#f9fcff,#d6e5f3 60%,#eef1fc);
+}
+[data-profile-theme="chrome-2000"] .member-profile {
+  box-shadow:inset 0 7px 0 #f7fbff,inset 0 10px 0 #b5cadd,var(--profile-card-shadow);
+}
+[data-profile-theme="chrome-2000"] :is(.member-archive__heading,.profile-favorites__grid) {
+  border-top:1px solid #93adbf;
+}
+
+:where(body:has(> .profile-theme--full-page[data-profile-theme="city-pop"])),
+[data-profile-theme="city-pop"] {
+  --profile-background:#f7d9bb;
+  --profile-surface:#fff2df;
+  --profile-surface-secondary:#c8e3dc;
+  --profile-surface-secondary-text:#213c3f;
+  --profile-text:#263846;
+  --profile-muted:#4f5261;
+  --profile-accent:#9e3f40;
+  --profile-accent-secondary:#267069;
+  --profile-border:#41696d;
+  --profile-shadow:#a97468;
+  --profile-stat-color:#c8e3dc;
+  --profile-stat-text:#213c3f;
+  --profile-button-background:#9e3f40;
+  --profile-button-text:#fff4e3;
+  --profile-card-shadow:4px 5px 0 #a9746880;
+  --profile-kouize:#ffecd5;
+  --profile-kouize-text:#263846;
+  --profile-pattern:linear-gradient(165deg,#efaa90,#f7d9bb 72%);
+}
+.profile-theme--full-page[data-profile-theme="city-pop"] {
+  background:
+    radial-gradient(circle at 81% 8rem,#ffebbd 0 5.2rem,transparent 5.3rem),
+    linear-gradient(168deg,transparent 47%,#26706936 47% 60%,transparent 60%) top right / 100% 34rem no-repeat,
+    linear-gradient(155deg,#efa88d 0,#f7d9bb 27rem,#e8eee1 57rem);
+}
+[data-profile-theme="city-pop"] .member-profile {
+  border-bottom:5px solid #267069;
+}
+
+.profile-theme--full-page[data-profile-theme="jazz-lounge"] {
+  background:
+    radial-gradient(ellipse at 14% 0,#b9914d38,transparent 62%) top / 100% 33rem no-repeat,
+    linear-gradient(145deg,#5d2932,#2b101a 52rem);
+}
+[data-profile-theme="jazz-lounge"] :is(.member-profile,.member-archive) {
+  box-shadow:inset 0 0 0 3px #3c101b,inset 0 0 0 4px #c9a35c88,var(--profile-card-shadow);
+}
+
+.profile-theme--full-page[data-profile-theme="manga-panel"] {
+  background:
+    repeating-conic-gradient(from 220deg at 100% 0,#09090913 0 1deg,transparent 1deg 13deg) top right / 36% 24rem no-repeat,
+    linear-gradient(148deg,transparent 62%,#f0cf364a 62% 69%,transparent 69%) top / 100% 32rem no-repeat,
+    #faf8f0;
+}
+[data-profile-theme="manga-panel"] .member-profile { background:linear-gradient(115deg,#fff 0 74%,#f7dd74 74%); }
+
+[data-profile-theme="museum-white"] :is([data-profile-part="favorite-albums"],[data-profile-part="favorite-tracks"]) {
+  border:1px solid #292929;
+  padding:clamp(.85rem,2.4vw,1.75rem);
+  background:#fcfaf4;
+}
+[data-profile-theme="museum-white"] :is([data-profile-part="favorite-albums"],[data-profile-part="favorite-tracks"]) .profile-favorite-card {
+  border:1px solid #827a6a;
+}
+[data-profile-theme="museum-white"] :is([data-profile-part="favorite-albums"],[data-profile-part="favorite-tracks"]) .profile-favorites__grid {
+  gap:clamp(.85rem,2.4vw,1.75rem);
+}
+
+.wheely-theme-art--profile .wheely-theme-art__vinyl {
+  background:
+    conic-gradient(from 120deg,transparent 18%,#f4efe41b 30%,transparent 40% 72%,#ffffff13 82%,transparent 93%),
+    radial-gradient(circle,#f4efe4 0 1.2%,#c94a32 1.4% 5%,#10110f 5.3% 15%,transparent 15.3%),
+    repeating-radial-gradient(circle,#090a09 0 5px,#2b2d29 6px 7px,#0d0e0d 8px 13px);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .wheely-theme-art--profile .wheely-theme-art__vinyl { animation:wheely-profile-vinyl-spin 48s linear infinite; }
+  .wheely-theme-art--profile .wheely-theme-art__character { animation:wheely-profile-drift 7s ease-in-out infinite alternate; }
+}
+@keyframes wheely-profile-drift { from { translate:-3px 1px; } to { translate:4px -3px; } }
