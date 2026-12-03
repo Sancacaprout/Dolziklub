@@ -58,9 +58,9 @@ const cachedCoverPalette = unstable_cache(async (url: string) => {
     chunks.push(value);
   }
   const pixels = await sharp(Buffer.concat(chunks), { limitInputPixels: 2_000_000 })
-    .resize(36, 36, { fit:"fill" }).toColourspace("srgb").removeAlpha().raw().toBuffer();
+    .resize(96, 96, { fit:"fill" }).toColourspace("srgb").removeAlpha().raw().toBuffer();
   return dominantJukeboxColors(pixels);
-}, ["jukebox-cover-palette-v2"], { revalidate:604_800 });
+}, ["jukebox-cover-palette-v3"], { revalidate:604_800 });
 
 function coverPalette(value: string | null) {
   const url = safeMedia(value, true);
@@ -77,7 +77,7 @@ const albumYear = unstable_cache(async (id: number) => {
   return deezerReleaseYear(raw.release_date);
 }, ["jukebox-deezer-album-year"], { revalidate:604_800 });
 
-const appearanceVersion = 2;
+const appearanceVersion = 3;
 
 export const resolveJukeboxTrack = unstable_cache(async (id: number) => {
   const response = await fetch(`https://api.deezer.com/track/${id}`, { cache: "no-store", signal: AbortSignal.timeout(4_000), redirect: "error" });
@@ -95,7 +95,7 @@ export const resolveJukeboxTrack = unstable_cache(async (id: number) => {
       ? albumYear(albumId).catch(() => null) : Promise.resolve(null),
   ]);
   return { ...result, year:result.year ?? sourceYear, palette, appearanceVersion };
-}, ["jukebox-deezer-track-v2"], { revalidate:21_600 });
+}, ["jukebox-deezer-track-v3"], { revalidate:21_600 });
 
 export async function enrichJukeboxAppearance(track: JukeboxTrack) {
   if (track.appearanceVersion === appearanceVersion) return track;

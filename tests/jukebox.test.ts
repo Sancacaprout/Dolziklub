@@ -95,7 +95,9 @@ test("dominant colors preserve neutrals and ignore a tiny saturated detail", () 
     ...Array.from({length:45},()=>[245,245,245]).flat(),
     0,255,255,
   ]);
-  assert.deepEqual(dominantJukeboxColors(pixels), ["#a21218", "#0c0c0c", "#f5f5f5"]);
+  const colors=dominantJukeboxColors(pixels);
+  assert.equal(colors[0],"#a21218");
+  assert.deepEqual(new Set(colors),new Set(["#a21218", "#0c0c0c", "#f5f5f5"]));
 });
 
 test("the generated palette keeps text readable on dark, light and neutral covers", () => {
@@ -109,12 +111,14 @@ test("the generated palette keeps text readable on dark, light and neutral cover
   const palettes=[dark,light,jukeboxTheme(["#777777"]),jukeboxTheme(["#ff0000","#00ff00","#0000ff"])];
   for (const theme of palettes) {
     assert.ok(theme);
-    for (const background of [theme.base,theme.edge,theme.glow,theme.surface]) {
+    for (const background of [theme.base,theme.edge,theme.glow,theme.halo,theme.flare,theme.surface,theme.reader,theme.shell]) {
       assert.ok(jukeboxContrast(theme.text,background)>=4.5);
       assert.ok(jukeboxContrast(theme.muted,background)>=4.5);
       assert.ok(jukeboxContrast(theme.accent,background)>=4.5);
     }
     assert.ok(jukeboxContrast(theme.onAccent,theme.accent)>=4.5);
+    assert.ok(jukeboxContrast(theme.title,theme.reader)>=4.5);
+    assert.ok(jukeboxContrast(theme.artist,theme.reader)>=4.5);
   }
 });
 
@@ -137,4 +141,28 @@ test("programme cards keep a future title private and show the owner's cover",()
   assert.equal(visibleJukeboxTrack({...reserved,entry:{...entry,own:true}},false),track);
   assert.equal(visibleJukeboxTrack(active,false),track);
   assert.equal(jukeboxDisc(deezerReleaseYear("2022-03-18")),"cd");
+});
+
+test("rich artwork keeps minority accents while grayscale art stays grayscale", () => {
+  const tones = [
+    { rgb:[40,40,40], pixels:600 }, { rgb:[235,235,235], pixels:150 },
+    { rgb:[192,192,192], pixels:70 }, { rgb:[230,50,80], pixels:55 },
+    { rgb:[59,138,201], pixels:45 }, { rgb:[223,178,51], pixels:35 },
+    { rgb:[132,70,169], pixels:30 }, { rgb:[62,171,126], pixels:15 },
+    { rgb:[255,0,255], pixels:1 },
+  ];
+  const image=new Uint8Array(tones.flatMap(({rgb,pixels})=>Array.from({length:pixels},()=>rgb).flat()));
+  const colors=dominantJukeboxColors(image);
+  assert.equal(colors.length,8);
+  assert.equal(colors[0],"#282828");
+  assert.ok(colors.includes("#3eab7e"));
+  assert.ok(!colors.includes("#ff00ff"));
+
+  const monochrome=jukeboxTheme(["#171717","#848484","#ebebeb"]);
+  assert.ok(monochrome);
+  for (const [role,value] of Object.entries(monochrome)) {
+    if (role==="dark" || typeof value!=="string") continue;
+    assert.match(value,/^#([a-f0-9]{2})\1\1$/);
+  }
+  assert.notEqual(monochrome.title,monochrome.artist);
 });

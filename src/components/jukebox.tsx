@@ -48,26 +48,77 @@ function Cover({ track,small=false }: {track:JukeboxTrack | null;small?:boolean}
     : <span className="jb-cover jb-cover--empty" aria-hidden="true">◉</span>;
 }
 
-const atmosphereColors = ["base","glow","edge","surface","text","muted","border","accent","onAccent"] as const;
+const atmosphereShell = ["surface","reader","shell","text","muted","border","accent","alternate","title","artist","shadow","focus","onAccent"] as const;
+const atmosphereBackdrop = ["base","glow","edge","halo","flare"] as const;
 
-function JukeboxAtmosphere({ theme }: { theme: ReturnType<typeof jukeboxTheme> }) {
+function JukeboxAtmosphere({ palette }: { palette?: string[] }) {
+  const stage=useRef<HTMLDivElement>(null);
+  const first=useRef<HTMLDivElement>(null);
+  const second=useRef<HTMLDivElement>(null);
+  const current=useRef<HTMLDivElement | null>(null);
+  const transition=useRef<Animation | null>(null);
+  const paletteSignature=useRef<string | null>(null);
+
   useLayoutEffect(() => {
-    const body = document.body;
+    const body=document.body;
     return () => {
+      transition.current?.cancel();
+      paletteSignature.current=null;
       body.removeAttribute("data-jb-atmosphere");
-      for (const color of atmosphereColors) body.style.removeProperty("--jb-scene-" + color);
+      for (const color of atmosphereShell) body.style.removeProperty("--jb-scene-" + color);
     };
   },[]);
+
   useLayoutEffect(() => {
-    const body = document.body;
+    const host=stage.current;
+    const body=document.body;
+    if (!host) return;
+    const signature=palette?.join(",") ?? "";
+    if (signature===paletteSignature.current) return;
+    paletteSignature.current=signature;
+    const theme=jukeboxTheme(palette);
     if (!theme) {
+      host.dataset.active="false";
       body.removeAttribute("data-jb-atmosphere");
+      for (const color of atmosphereShell) body.style.removeProperty("--jb-scene-" + color);
       return;
     }
-    for (const color of atmosphereColors) body.style.setProperty("--jb-scene-" + color, theme[color]);
-    body.dataset.jbAtmosphere = theme.dark ? "dark" : "light";
-  },[theme]);
-  return null;
+
+    const outgoing=current.current;
+    const incoming=outgoing===first.current ? second.current : first.current;
+    if (!incoming) return;
+    const visible=host.dataset.active==="true";
+    transition.current?.cancel();
+    for (const color of atmosphereBackdrop) incoming.style.setProperty("--jb-decor-" + color,theme[color]);
+    for (const color of atmosphereShell) body.style.setProperty("--jb-scene-" + color,theme[color]);
+
+    incoming.dataset.current="true";
+    if (outgoing) {
+      outgoing.dataset.current="false";
+      outgoing.dataset.visible="true";
+    }
+    incoming.dataset.visible="true";
+    current.current=incoming;
+    body.dataset.jbAtmosphere=theme.dark ? "dark" : "light";
+    host.dataset.active="true";
+
+    if (visible && outgoing && typeof incoming.animate==="function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const fade=incoming.animate([{opacity:0},{opacity:1}],{duration:860,easing:"cubic-bezier(.25,.55,.3,1)"});
+      transition.current=fade;
+      fade.onfinish=()=>{
+        if (transition.current!==fade) return;
+        outgoing.dataset.visible="false";
+        transition.current=null;
+      };
+    } else if (outgoing) {
+      outgoing.dataset.visible="false";
+    }
+  },[palette]);
+
+  return <div ref={stage} className="jb-atmosphere" aria-hidden="true">
+    <div ref={first} className="jb-atmosphere__layer" />
+    <div ref={second} className="jb-atmosphere__layer" />
+  </div>;
 }
 
 function TrackPlayer({ track, onPlayingChange }: {track:JukeboxTrack; onPlayingChange:(playing:boolean)=>void}) {
@@ -91,17 +142,24 @@ function TrackPlayer({ track, onPlayingChange }: {track:JukeboxTrack; onPlayingC
   </>;
 }
 
-function TrackFeature({ entry, now, result, avatarBase, onCopyLink }: {
+function TrackFeature({ entry, now, result, avatarBase, onCopyLink, claimReveal }: {
   entry:JukeboxEntry; now:string; result?:JukeboxResult; avatarBase:string; onCopyLink?: boolean;
+  claimReveal:(id:number)=>boolean;
 }) {
   const track=entry.track;
+  const feature=useRef<HTMLElement>(null);
+  const trackId=track?.id;
+  useLayoutEffect(()=>{
+    const section=feature.current;
+    if (section && trackId) section.dataset.reveal=String(claimReveal(trackId));
+  },[trackId,claimReveal]);
   const [playing,setPlaying]=useState(false);
   const label=useMemo(()=>jukeboxTheme(track?.palette)?.label,[track?.palette]);
   if (!track) return <section className="jb-panel"><h2>Morceau retiré</h2><p>{formatJukeboxDate(entry.slot)}</p></section>;
   const active = Date.parse(now)>=Date.parse(entry.start) && Date.parse(now)<Date.parse(entry.end);
   const disc=jukeboxDisc(track.year);
   const discStyle={ "--jb-disc-label":label } as CSSProperties;
-  return <section className="jb-feature">
+  return <section ref={feature} className="jb-feature">
     <div className={disc ? "jb-sleeve" : "jb-sleeve jb-sleeve--cover-only"}>
       {disc && <div className="jb-disc" data-disc={disc} data-playing={playing} style={discStyle} aria-hidden="true">
         <div className="jb-disc__face" />
@@ -476,7 +534,12 @@ export function Jukebox({ avatarBase,initialTrack,admin=false,canTest=false,test
     : detail?.id===viewId?detail:null;
   const displayed=selectedId?shown:tab==="air"?active:null;
   const atmospherePalette=admin || data?.sunday ? undefined : active?.track?.palette;
-  const atmosphere=useMemo(()=>jukeboxTheme(atmospherePalette),[atmospherePalette]);
+  const lastRevealed=useRef<number | null>(null);
+  const claimReveal=useCallback((id:number)=>{
+    if (lastRevealed.current===id) return false;
+    lastRevealed.current=id;
+    return true;
+  },[]);
   const open=(id:string)=>{setSelectedId(id);setDetailError("");};
   const go=(target:Tab)=>{setTab(target);setSelectedId(null);setDetailError("");};
   const refreshCurrent=refresh;
@@ -523,7 +586,7 @@ export function Jukebox({ avatarBase,initialTrack,admin=false,canTest=false,test
   };
 
   return <main className="page jukebox-page">
-      <JukeboxAtmosphere theme={atmosphere} />
+      <JukeboxAtmosphere palette={atmospherePalette} />
       {testExit && <div className="jb-test-banner">
         <strong>MODE TEST — ADMINISTRATEUR</strong>
         <Link className="button button--dark" href={testExit} replace onNavigate={()=>{
@@ -533,7 +596,7 @@ export function Jukebox({ avatarBase,initialTrack,admin=false,canTest=false,test
           changeTestScenario("empty");
         }}>Quitter le mode test</Link>
       </div>}
-      <header>
+      <header className="jb-page-heading">
         <p className="eyebrow">{admin?"ADMINISTRATION":"DOL ZIKLUB"}</p>
         <h1>Le Jukebox</h1>
         {admin?<Link className="text-link" href="/admin">← Administration</Link>:<p className="page-lede">Un morceau à partager. Deux jours pour en parler.</p>}
@@ -558,7 +621,7 @@ export function Jukebox({ avatarBase,initialTrack,admin=false,canTest=false,test
       {!data && <p>{message?<button className="button button--dark" type="button" onClick={()=>void refresh()}>Réessayer</button>:"Ouverture du Jukebox…"}</p>}
 
       {data && displayed && <TrackFeature key={`${displayed.id}-${displayed.track?.id}-${test ? replay : ""}`} entry={displayed} now={data.now} result={activeResult}
-        avatarBase={avatarBase} onCopyLink={!admin&&!test}/>}
+        avatarBase={avatarBase} onCopyLink={!admin&&!test} claimReveal={claimReveal}/>}
       {data && shown && (admin || (Date.parse(shown.start)<=Date.parse(data.now) && shown.state==="booked")) && <>
         <Verdicts key={shown.id} detail={shown} avatarBase={avatarBase} admin={admin} onChange={refreshCurrent}
           onTestReview={test && shown.track ? (action,fields)=>changeTestReview(shown.track!.id,action,fields) : undefined} />
