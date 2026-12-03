@@ -80,6 +80,9 @@ html { scroll-padding-top: var(--site-nav-offset, 84px); }
 .next-draw-dialog .next-draw-card:only-child { grid-column:1/-1; }
 @media (max-width:620px) { .next-draw-grid { grid-template-columns:minmax(0,1fr); } }
 
+.draw-source-archive { margin:.75rem 0 0; }
+.draw-source-archive > summary { width:fit-content; padding:.45rem .7rem; border:1px solid currentColor; cursor:pointer; font:500 .75rem var(--font-mono),monospace; }
+
 .classic-draw-setup { display:grid; justify-items:start; gap:.65rem; min-width:0; }
 .classic-draw-setup p,.classic-draw-setup h4 { margin:0; }
 .classic-draw-setup label small { display:block; }

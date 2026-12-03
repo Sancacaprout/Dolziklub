@@ -465,6 +465,8 @@ function LiveDraw({
   );
 }
 
+export type LiveDrawSection = { draw_number: number; content: ReactNode; hasEntries: boolean };
+
 export function LiveDraws({
   entries,
   reviews,
@@ -478,6 +480,7 @@ export function LiveDraws({
   onOpenExtra,
   onDeleteExtra,
   focusEntryId = null,
+  renderSections,
 }: {
   entries: Entry[];
   reviews: Review[];
@@ -491,34 +494,21 @@ export function LiveDraws({
   onOpenExtra: (requestId: string, mode: "propose" | "listen" | "view") => void;
   onDeleteExtra: (requestId: string) => void;
   focusEntryId?: string | null;
+  renderSections: (sections: LiveDrawSection[]) => ReactNode;
 }) {
   const reviewMap = new Map(reviews.map((review) => [review.album_id, review]));
   const bonusReviewMap = new Map<string, BonusReview[]>();
   for (const review of bonusReviews) { if (review.entry_id) bonusReviewMap.set(review.entry_id, [...(bonusReviewMap.get(review.entry_id) ?? []), review]); }
-  return (
-    <>
-      {draws
-        .filter((draw) => draw.status !== "draft")
-        .sort(recentDrawFirst)
-        .map((draw) => (
-          <LiveDraw
-            draw={draw}
-            key={draw.draw_number}
-            member={member}
-            isAdmin={isAdmin}
-            onOpenProposal={onOpenProposal}
-            onOpenReview={onOpenReview}
-            extraRequests={extraRequests}
-            onOpenExtra={onOpenExtra}
-            onDeleteExtra={onDeleteExtra}
-            focusEntryId={focusEntryId}
-            reviews={reviewMap}
-            bonusReviews={bonusReviewMap}
-            rows={entries
-              .filter((entry) => entry.draw_number === draw.draw_number)
-              .sort((a, b) => a.position - b.position)}
-          />
-        ))}
-    </>
-  );
+  return renderSections(draws.filter(draw => draw.status !== "draft").sort(recentDrawFirst).map(draw => {
+    const rows = entries.filter(entry => entry.draw_number === draw.draw_number).sort((a, b) => a.position - b.position);
+    return {
+      draw_number: draw.draw_number,
+      hasEntries: rows.length > 0,
+      content: <LiveDraw draw={draw} member={member} isAdmin={isAdmin}
+        onOpenProposal={onOpenProposal} onOpenReview={onOpenReview}
+        onOpenExtra={onOpenExtra} onDeleteExtra={onDeleteExtra}
+        extraRequests={extraRequests} focusEntryId={focusEntryId}
+        reviews={reviewMap} bonusReviews={bonusReviewMap} rows={rows} />,
+    };
+  }));
 }
