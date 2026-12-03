@@ -6,12 +6,29 @@ export const testScenarios = {
   ending: "Fin dans 15 secondes",
   ended: "Diffusion terminée",
   sunday: "Bilan du dimanche",
+  sundayThree: "Bilan du dimanche — 3 morceaux",
   empty: "Programmation vide",
   full: "Programmation complète",
 };
 
 export type TestScenario = keyof typeof testScenarios;
 export type TestReviews = Record<number, JukeboxReview[]>;
+
+export const sundaySlots = ["Lundi / mardi", "Mercredi / jeudi", "Vendredi / samedi"] as const;
+
+export function generateSundayReviews(tracks: JukeboxTrack[], alternate: boolean): TestReviews {
+  const notes = alternate ? [[4, 4, 4], [1.5, 5, 2.5, 4], [5, 5]] : [[5, 5], [1, 2.5, 4.5, 3], [3.5, 3.5, 3.5]];
+  const comments = ["Le refrain m’est resté en tête.", "La production donne envie de le réécouter.", "Le rythme m’a surpris.", "Une écoute qui divise autour de la table."];
+  return Object.fromEntries(tracks.map((track, slot) => [
+    track.id,
+    notes[slot].map((rating, index) => ({
+      id: `sunday-${track.id}-${index}`, rating,
+      comment: "Verdict fictif · " + comments[(slot + index + Number(alternate)) % comments.length],
+      author: { name: "Membre fictif " + (index + 1), username: null, avatarPath: null },
+      own: false, hidden: false,
+    })),
+  ]));
+}
 
 // Fixed winter week keeps the simulated calendar and countdown deterministic.
 const week = "2026-01-05";
@@ -53,17 +70,19 @@ export function simulateJukebox(scenario: TestScenario, tracks: JukeboxTrack[], 
     ending: "2026-01-06T23:59:45+01:00",
     ended: "2026-01-07T00:00:00+01:00",
     sunday: "2026-01-11T00:00:00+01:00",
+    sundayThree: "2026-01-11T00:00:00+01:00",
     empty: "2026-01-05T12:00:00+01:00",
     full: "2026-01-05T00:00:00+01:00",
   };
   const now = new Date(clock[scenario]).toISOString();
-  const weeklyTracks = scenario === "sunday" ? tracks.slice(0, 3).reverse() : [];
+  const sunday = scenario === "sunday" || scenario === "sundayThree";
+  const weeklyTracks = scenario === "sunday" ? tracks.slice(0, 3).reverse() : tracks.slice(0, 3);
   const schedule: JukeboxSlot[] = days.map((slot, index) => {
     const slotWeek = index < 3 ? week : days[3];
     const start = atMidnight(slot);
     const end = atMidnight(ends[index]);
-    const track = scenario === "sunday"
-      ? weeklyTracks[index - (3 - weeklyTracks.length)]
+    const track = sunday
+      ? weeklyTracks[scenario === "sundayThree" ? index : index - (3 - weeklyTracks.length)]
       : scenario !== "empty" && index === 0 ? tracks[0] : undefined;
     const owner = { name: "Proposeur fictif " + (index + 1), username: null, avatarPath: null };
     const entry: JukeboxEntry | null = track ? {
@@ -79,7 +98,7 @@ export function simulateJukebox(scenario: TestScenario, tracks: JukeboxTrack[], 
   const archive = schedule.flatMap(({ entry }) => entry?.track
     ? [summarize(entry, reviews[entry.track.id] ?? [])] : []).reverse();
   const data: JukeboxData = {
-    now, week, sunday: scenario === "sunday", nextChange: "", nextSlot,
+    now, week, sunday, nextChange: "", nextSlot,
     unavailable: nextSlot ? null : "full", nextOpening: atMidnight(days[3]), schedule, archive,
   };
   return data;

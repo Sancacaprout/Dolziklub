@@ -5,10 +5,11 @@ import Link from "next/link";
 import { useCallback,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,type CSSProperties } from "react";
 import { awardKeys,awards,durationLabel,formatJukeboxDate,formatJukeboxTime,formatJukeboxWeek,jukeboxCalendarDay,jukeboxDistinctions,visibleJukeboxTrack,
   type Award,type JukeboxData,type JukeboxDetail,type JukeboxEntry,type JukeboxPerson,type JukeboxResult,type JukeboxTrack } from "@/lib/jukebox";
-import { editTestReview, simulateJukebox, testJukeboxDetail, testScenarios, type TestReviews, type TestScenario } from "@/lib/jukebox-simulation";
+import { editTestReview, generateSundayReviews, simulateJukebox, sundaySlots, testJukeboxDetail, testScenarios, type TestReviews, type TestScenario } from "@/lib/jukebox-simulation";
 import { jukeboxDisc, jukeboxTheme } from "@/lib/jukebox-appearance";
+import { JukeboxSundayTest } from "@/components/jukebox-sunday-test";
 import { JukeboxPreview } from "@/components/jukebox-preview";
-import { jukeboxOutgoingMs, useJukeboxReveal } from "@/components/jukebox-reveal";
+import { jukeboxOutgoingMs, useJukeboxDetailAppearance, useJukeboxReveal } from "@/components/jukebox-reveal";
 import { JukeboxAwardArt } from "@/components/jukebox-award-art";
 import { RatingDisplay } from "@/components/rating-display";
 import { JukeboxProposal,jukeboxRequest } from "@/components/jukebox-proposal";
@@ -53,7 +54,7 @@ function Cover({ track,small=false }: {track:JukeboxTrack | null;small?:boolean}
 const atmosphereShell = ["surface","reader","shell","text","muted","border","accent","alternate","title","artist","shadow","focus","onAccent","signature"] as const;
 const atmosphereBackdrop = ["base","glow","edge","halo","flare"] as const;
 
-function JukeboxAtmosphere({ palette }: { palette?: string[] }) {
+function JukeboxAtmosphere({ palette, fadeDuration }: { palette?: string[]; fadeDuration: number }) {
   const stage=useRef<HTMLDivElement>(null);
   const first=useRef<HTMLDivElement>(null);
   const second=useRef<HTMLDivElement>(null);
@@ -107,7 +108,7 @@ function JukeboxAtmosphere({ palette }: { palette?: string[] }) {
     host.dataset.active="true";
 
     if (visible && outgoing && typeof incoming.animate==="function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const fade=incoming.animate([{opacity:0},{opacity:1}],{duration:1450,easing:"cubic-bezier(.25,.55,.3,1)"});
+      const fade=incoming.animate([{opacity:0},{opacity:1}],{duration:fadeDuration,easing:"cubic-bezier(.25,.55,.3,1)"});
       transition.current=fade;
       fade.onfinish=()=>{
         if (transition.current!==fade) return;
@@ -117,7 +118,7 @@ function JukeboxAtmosphere({ palette }: { palette?: string[] }) {
     } else if (outgoing) {
       outgoing.dataset.visible="false";
     }
-  },[palette]);
+  },[palette,fadeDuration]);
 
   return <div ref={stage} className="jb-atmosphere" aria-hidden="true">
     <div ref={first} className="jb-atmosphere__layer" />
@@ -137,9 +138,9 @@ function TrackPlayer({ track, enabled, onPlayingChange }: {track:JukeboxTrack; e
   </>;
 }
 
-function TrackFeature({ entry, now, result, avatarBase, onCopyLink, visualOnly }: {
+function TrackFeature({ entry, now, result, avatarBase, onCopyLink, visualOnly, distinctions }: {
   entry:JukeboxEntry; now:string; result?:JukeboxResult; avatarBase:string; onCopyLink?: boolean;
-  visualOnly?:boolean;
+  visualOnly?:boolean; distinctions?:string[];
 }) {
   const track=entry.track;
   const [playing,setPlaying]=useState(false);
@@ -166,6 +167,7 @@ function TrackFeature({ entry, now, result, avatarBase, onCopyLink, visualOnly }
         </ul>
       </header>
       <p className="jb-credit">Proposé par <Avatar person={entry.owner} base={avatarBase} handle /></p>
+      {!!distinctions?.length && <p className="jb-muted jb-distinctions">{distinctions.join(" · ")}</p>}
       {entry.note && <blockquote>{entry.note}</blockquote>}
       <div className="jb-track-status">
         <span className={result?.count ? "rating" : "rating rating--pending"}>{ratingText(result?.average ?? null,result?.count ?? 0)}</span>
@@ -237,7 +239,7 @@ function Verdicts({ detail, avatarBase, admin, onChange, onTestReview }: {
   </section>;
 }
 
-function TrackList({ results,onOpen,winners }: {results:JukeboxResult[];onOpen:(id:string)=>void;winners?:Map<string,string[]>}) {
+function TrackList({ results,onOpen,winners,showOwner }: {results:JukeboxResult[];onOpen:(id:string)=>void;winners?:Map<string,string[]>;showOwner?:boolean}) {
   return <div className="jb-gallery">
     {results.map(entry=><article className="jb-tile" key={entry.id}>
       <button type="button" onClick={()=>onOpen(entry.id)}>
@@ -245,6 +247,7 @@ function TrackList({ results,onOpen,winners }: {results:JukeboxResult[];onOpen:(
         <span className="eyebrow">{formatJukeboxDate(entry.slot)}</span>
         <b>{entry.track?.title ?? "Morceau retiré"}</b>
         <span>{entry.track?.artist}</span>
+        {showOwner && <small>Proposé par {entry.owner.name}</small>}
         <small>{ratingText(entry.average,entry.count)}</small>
         {!!winners?.get(entry.id)?.length && <small>{winners.get(entry.id)?.join(" · ")}</small>}
       </button>
@@ -406,6 +409,24 @@ function AwardCard({ award, title, results, total, votes, avatarBase, onOpen }: 
   </section>;
 }
 
+function SundayRecap({ results, winners, avatarBase, onOpen }: {
+  results: JukeboxResult[]; winners: Map<string, string[]>; avatarBase: string; onOpen: (id: string) => void;
+}) {
+  const awardsForWeek = jukeboxDistinctions(results);
+  const votes = results.reduce((sum, entry) => sum + entry.count, 0);
+  const hasTie = results.some((row, index) => row.average !== null && row.average === results[index+1]?.average);
+  return <section className="jb-panel jb-sunday" aria-labelledby="jb-sunday-title">
+    <h2 id="jb-sunday-title">Bilan du dimanche</h2>
+    {results.length ? <>
+      {hasTie && <p>Les moyennes identiques sont ex æquo.</p>}
+      <TrackList results={results} onOpen={onOpen} winners={winners} showOwner />
+      <div className="jb-awards">{awardKeys.map(award => <AwardCard key={award} award={award}
+        title={award === "weekly" ? "Meilleure moyenne" : awards[award]} results={awardsForWeek[award]}
+        total={results.length} votes={votes} avatarBase={avatarBase} onOpen={onOpen} />)}</div>
+    </> : <p>Aucun morceau diffusé cette semaine.</p>}
+  </section>;
+}
+
 export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=false,testExit }: {
   memberId?: string; avatarBase: string; initialTrack?: string; admin?: boolean; canTest?: boolean; testExit?: "/jukebox" | "/admin/jukebox";
 }) {
@@ -421,6 +442,14 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
   const [pickSide, setPickSide] = useState<"previous" | "next" | null>(null);
   const [transitionRun, setTransitionRun] = useState<number | null>(null);
   const testTransition = test && scenario === "transition";
+  const testSunday = test && scenario === "sundayThree";
+  const [sundayStarted, setSundayStarted] = useState(false);
+  const [weekTracks, setWeekTracks] = useState<(JukeboxTrack | null)[]>([null, null, null]);
+  const [weekReviews, setWeekReviews] = useState<TestReviews>({});
+  const [pickSundaySlot, setPickSundaySlot] = useState<number | null>(null);
+  const [sundayMessage, setSundayMessage] = useState("");
+  const alternateWeek = useRef(false);
+  const returnScroll = useRef<number | null>(null);
 
   const [selectedId,setSelectedId]=useState<string | null>(initialTrack ?? null);
   const [detail,setDetail]=useState<JukeboxDetail | null>(null);
@@ -441,12 +470,18 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
   const [awardFilter,setAwardFilter]=useState<Award | "">("");
   const [chartWeek,setChartWeek]=useState("");
 
+  const publishedTestReviews = testSunday ? weekReviews : testReviews;
   const selectedTestTrack = transitionRun !== null ? pair.next : pair.previous;
   const data=useMemo(() => {
     if (!test) return liveData;
+    if (testSunday) {
+      return sundayStarted
+        ? simulateJukebox(scenario, weekTracks.filter(track => track !== null), weekReviews)
+        : null;
+    }
     const tracks = testTransition ? selectedTestTrack ? [selectedTestTrack] : [] : testTracks;
     return simulateJukebox(scenario, tracks, testReviews);
-  }, [test, scenario, testTracks, testReviews, liveData, testTransition, selectedTestTrack]);
+  }, [test, scenario, testTracks, testReviews, liveData, testTransition, selectedTestTrack, testSunday, sundayStarted, weekTracks, weekReviews]);
   const chooseTestTrack=useCallback((track: JukeboxTrack) => {
     setTestTracks(tracks => [track,...tracks.filter(item => item.id !== track.id)].slice(0,3));
     setScenario("playing");
@@ -532,9 +567,9 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
   },[finished,data]);
 
   const shown=test && data
-    ? testJukeboxDetail(rows.find(row => row.id === viewId),data.now,testReviews)
+    ? testJukeboxDetail(rows.find(row => row.id === viewId),data.now,publishedTestReviews)
     : detail?.id===viewId?detail:null;
-  const onAir = !data?.sunday && (selectedId ? selectedId === active?.id : tab === "air");
+  const onAir = !data?.sunday && !selectedId && tab === "air";
   const rehearsal = testTransition ? transitionRun ?? undefined : test && scenario === "playing" ? replay : undefined;
   const revealTarget = onAir && active?.track && (!test || rehearsal !== undefined) ? active : null;
   const publishedHistory = rows.filter(row => row.track && row.state === "booked" && active && Date.parse(row.start) < Date.parse(active.start));
@@ -551,11 +586,28 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
     sceneStage.current?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
   }, [reveal.phase]);
   const presenting = reveal.phase === "preparing" || reveal.phase === "outgoing" || reveal.phase === "incoming";
-  const displayed = revealTarget ? reveal.entry : selectedId ? shown : tab === "air" ? active : null;
-  const atmospherePalette = admin || data?.sunday ? undefined
-    : (revealTarget ? reveal.entry : active)?.track?.palette;
-  const open=(id:string)=>{setSelectedId(id);setDetailError("");if (id !== selectedId) setAirRevision(value=>value+1);};
-  const go=(target:Tab)=>{setTab(target);setSelectedId(null);setDetailError("");if (target !== tab || selectedId) setAirRevision(value=>value+1);};
+  const detailAppearance = useJukeboxDetailAppearance(selectedId ? shown : null);
+  const detailReady = Boolean(selectedId && shown && detailAppearance.ready);
+  const displayed = revealTarget ? reveal.entry : selectedId ? detailReady ? shown : null : tab === "air" ? active : null;
+  const originPalette = tab === "air" && !data?.sunday ? (revealTarget ? reveal.entry : active)?.track?.palette : undefined;
+  const atmospherePalette = admin ? undefined : detailReady ? detailAppearance.palette : originPalette;
+  useLayoutEffect(() => {
+    if (selectedId) window.scrollTo({ top: 0, behavior: "instant" });
+    else if (returnScroll.current !== null) {
+      window.scrollTo({ top: returnScroll.current, behavior: "instant" });
+      returnScroll.current = null;
+    }
+  }, [selectedId]);
+  const open=(id:string)=>{
+    if (id === selectedId) return;
+    if (!selectedId) returnScroll.current = window.scrollY;
+    setSelectedId(id);setDetailError("");setAirRevision(value=>value+1);
+  };
+  const go=(target:Tab)=>{
+    if (target !== tab) returnScroll.current = null;
+    setTab(target);setSelectedId(null);setDetailError("");
+    if (target !== tab || selectedId) setAirRevision(value=>value+1);
+  };
   const refreshCurrent=refresh;
   const propose = async (entry: JukeboxEntry | "new") => {
     editRequest.current?.abort();
@@ -598,7 +650,7 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
   const activeResult=displayed?rows.find(row=>row.id===displayed.id):undefined;
   const sundayRank=finished.filter(row=>row.week===data?.week)
     .sort((a,b)=>(b.average??-1)-(a.average??-1)||b.slot.localeCompare(a.slot));
-  const sundayHasTie=sundayRank.some((row,index)=>row.average!==null && row.average===sundayRank[index+1]?.average);
+
 
   const choosePairTrack = useCallback((track: JukeboxTrack) => {
     if (!pickSide) return;
@@ -611,8 +663,32 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
     setTransitionRun(replay + 1);
     go("air");
   };
+  const chooseSundayTrack = useCallback((track: JukeboxTrack) => {
+    if (pickSundaySlot === null) return;
+    const duplicate = weekTracks.some((existing, index) => index !== pickSundaySlot && existing
+      && (existing.id === track.id || Boolean(track.album && existing.album
+        && existing.album.toLocaleLowerCase("fr") === track.album.toLocaleLowerCase("fr")
+        && existing.artist.toLocaleLowerCase("fr") === track.artist.toLocaleLowerCase("fr"))));
+    if (duplicate) setSundayMessage("Choisis un morceau d’un autre album ou single.");
+    else {
+      const replacedId = weekTracks[pickSundaySlot]?.id;
+      setWeekTracks(current => current.map((item, index) => index === pickSundaySlot ? track : item));
+      if (replacedId !== undefined && replacedId !== track.id) {
+        setWeekReviews(current => {
+          const next = { ...current };
+          delete next[replacedId];
+          return next;
+        });
+      }
+      setSundayMessage("");
+    }
+    setPickSundaySlot(null);
+  }, [pickSundaySlot, weekTracks]);
+
   const changeTestScenario=(value: TestScenario)=>{
     setScenario(value);
+    setSundayStarted(false);
+    setPickSundaySlot(null);
     setPickSide(null);
     setTransitionRun(null);
     setReplay(count => count + 1);
@@ -627,7 +703,7 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
 
   return <main className="page jukebox-page" data-reveal-phase={reveal.phase}
     style={{ "--jb-outgoing-duration": `${jukeboxOutgoingMs}ms` } as CSSProperties}>
-      <JukeboxAtmosphere palette={atmospherePalette} />
+      <JukeboxAtmosphere palette={atmospherePalette} fadeDuration={selectedId ? 740 : 1450} />
       {testExit && <div className="jb-test-banner">
         <strong>MODE TEST — ADMINISTRATEUR</strong>
         <Link className="button button--dark" href={testExit} replace onNavigate={()=>{
@@ -645,7 +721,7 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
         {!test && (admin || canTest) && <p><Link className="text-link" href={admin ? "/admin/jukebox/test" : "/admin/jukebox/test?depuis=jukebox"}>Ouvrir le mode test</Link></p>}
       </header>
       {test && <div className="jb-test-controls">
-        {!testTransition && <button className="button" type="button" onClick={()=>setProposal("new")}>
+        {!testTransition && !testSunday && <button className="button" type="button" onClick={()=>setProposal("new")}>
           {testTracks.length ? "Changer de morceau" : "Choisir un morceau Deezer"}
         </button>}
         <label>Scénario simulé
@@ -679,11 +755,28 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
             onClick={() => {setPair({ previous: pair.next, next: pair.previous });setTransitionRun(null);}}>Inverser</button>
         </div>
       </div>}
-      <nav className="sheet-tabs" aria-label="Le Jukebox">
+      {testSunday && (sundayStarted
+        ? <p><button className="button button--dark" type="button" onClick={() => {
+            returnScroll.current = null; go("air"); setSundayStarted(false);
+          }}>Retour à la semaine simulée</button></p>
+        : <JukeboxSundayTest tracks={weekTracks} reviews={weekReviews} message={sundayMessage}
+          onPick={setPickSundaySlot}
+          onRate={(trackId, reviewId, rating) => setWeekReviews(current => ({
+            ...current, [trackId]: current[trackId].map(review => review.id === reviewId ? { ...review, rating } : review),
+          }))}
+          onGenerate={() => {
+            setWeekReviews(generateSundayReviews(weekTracks.filter(track => track !== null), alternateWeek.current));
+            alternateWeek.current = !alternateWeek.current;
+          }}
+          onClear={() => setWeekReviews({})}
+          onStart={() => {go("air");setSundayStarted(true);}}
+          onReset={() => {setWeekTracks([null, null, null]);setWeekReviews({});setSundayMessage("");alternateWeek.current = false;}}
+        />)}
+      {(!testSunday || sundayStarted) && <nav className="sheet-tabs" aria-label="Le Jukebox">
         {tabs.map(item=><button type="button" key={item.id} className={tab===item.id?"active":undefined} aria-pressed={tab===item.id} onClick={()=>go(item.id)}>{item.label}</button>)}
-      </nav>
+      </nav>}
       {message && <p className="note jb-message" role="status">{message}</p>}
-      {!data && <p>{message?<button className="button button--dark" type="button" onClick={()=>void refresh()}>Réessayer</button>:"Ouverture du Jukebox…"}</p>}
+      {!data && !testSunday && <p>{message?<button className="button button--dark" type="button" onClick={()=>void refresh()}>Réessayer</button>:"Ouverture du Jukebox…"}</p>}
 
       {presenting && <div className="jb-reveal-controls">
         <p role="status">{reveal.phase === "preparing" ? "Préparation du morceau…" : "Révélation du morceau en cours…"}</p>
@@ -696,9 +789,10 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
           else void refresh().then(reveal.retry);
         }}>Réessayer la révélation</button>
       </p>}
+      {selectedId && !detailReady && !detailError && <p className="note" role="status">Ouverture de la fiche du morceau…</p>}
       {data && displayed && <div ref={sceneStage}><TrackFeature key={`${displayed.id}-${displayed.track?.id}-${test ? replay : ""}`} entry={displayed} now={data.now} result={activeResult}
-        avatarBase={avatarBase} onCopyLink={!admin&&!test} visualOnly={presenting}/></div>}
-      {data && shown && !presenting && (admin || (Date.parse(shown.start)<=Date.parse(data.now) && shown.state==="booked")) && <>
+        avatarBase={avatarBase} onCopyLink={!admin&&!test} visualOnly={presenting} distinctions={winning.get(displayed.id)}/></div>}
+      {data && shown && (!selectedId || detailReady) && !presenting && (admin || (Date.parse(shown.start)<=Date.parse(data.now) && shown.state==="booked")) && <>
         <Verdicts key={shown.id} detail={shown} avatarBase={avatarBase} admin={admin} onChange={refreshCurrent}
           onTestReview={test && shown.track ? (action,fields)=>changeTestReview(shown.track!.id,action,fields) : undefined} />
         {admin && <section className="jb-panel"><h3>Envois et journal</h3>
@@ -709,21 +803,19 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
         </section>}
       </>}
       {detailError && viewId && <p role="status">{detailError} <button type="button" className="button button--dark" onClick={()=>void refreshDetail(viewId)}>Réessayer</button></p>}
-      {selectedId && <button className="button button--dark jb-back" type="button" onClick={()=>{setSelectedId(null);setDetailError("");}}>Revenir à la liste</button>}
+      {selectedId && <button className="button button--dark jb-back" type="button" onClick={()=>{setSelectedId(null);setDetailError("");}}>
+        {tab === "air" && data?.sunday ? "Revenir au bilan du dimanche" : "Revenir à la liste"}
+      </button>}
 
       {data && !selectedId && tab==="air" && <>
-        {!active && <section className="jb-idle jb-panel">
-          <div className="jb-idle__record" data-morph={!data.sunday} aria-hidden="true">
+        {data.sunday && <SundayRecap results={sundayRank} winners={winning} avatarBase={avatarBase} onOpen={open}/>}
+        {!active && !data.sunday && <section className="jb-idle jb-panel">
+          <div className="jb-idle__record" data-morph="true" aria-hidden="true">
             <span className="jb-disc__face" data-disc="vinyl" />
             <span className="jb-disc__face" data-disc="cd" />
           </div>
-          <div><h2>{data.sunday?"La pause du dimanche":"Le plateau est libre"}</h2>
-            <p>{data.sunday?"Le bilan reprend les titres diffusés cette semaine.":"Les morceaux se révèlent au début de leur créneau."}</p>
-            {data.sunday && (sundayRank.length
-              ? <>{sundayHasTie && <p>Les moyennes identiques sont ex æquo.</p>}
-                {!sundayRank.some(row=>winning.has(row.id)) && <p>Aucune distinction cette semaine.</p>}
-                <TrackList results={sundayRank} onOpen={open} winners={winning}/></>
-              : <p>Aucun morceau diffusé cette semaine.</p>)}
+          <div><h2>Le plateau est libre</h2>
+            <p>Les morceaux se révèlent au début de leur créneau.</p>
           </div>
         </section>}
         {!presenting && <Programme data={data} admin={admin} test={test} avatarBase={avatarBase} actionBusy={actionBusy}
@@ -771,6 +863,9 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
           title={!chartWeek&&award==="weekly"?"Meilleure moyenne":awards[award]} results={leaders[award]}
           total={scoped.length} votes={voteTotal} avatarBase={avatarBase} onOpen={open}/>)}</div>
       </section>}
+      {pickSundaySlot !== null && <JukeboxProposal key={pickSundaySlot} nextSlot={null} admin={false}
+        onClose={() => setPickSundaySlot(null)} onSaved={refreshCurrent} onPreview={chooseSundayTrack}
+        previewTitle={sundaySlots[pickSundaySlot]}/>}
       {pickSide && <JukeboxProposal key={pickSide} nextSlot={null} admin={false}
         onClose={() => setPickSide(null)} onSaved={refreshCurrent} onPreview={choosePairTrack}
         previewTitle={pickSide === "previous" ? "Morceau précédent" : "Nouveau morceau"}/>}

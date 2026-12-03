@@ -10,8 +10,7 @@ type Scene = { key: string; phase: Phase; entry: JukeboxEntry | null };
 const prepared = new Map<string, Promise<void>>();
 const decoded = new Set<string>();
 
-function prepareCover(entry: JukeboxEntry | null) {
-  const url = entry?.track?.cover;
+function prepareCover(url: string | null | undefined) {
   if (!url) return Promise.resolve();
   const cached = prepared.get(url);
   if (cached) return cached;
@@ -128,9 +127,9 @@ export function useJukeboxReveal({ target, previous, memberId, seen, rehearsal, 
       render("preparing", old?.track?.cover && decoded.has(old.track.cover) ? old : null);
       try {
         const ready = Promise.all([
-          prepareCover(next),
+          prepareCover(next.track?.cover),
           Promise.race([
-            prepareCover(old).then(() => old, () => null),
+            prepareCover(old?.track?.cover).then(() => old, () => null),
             new Promise<null>(resolve => { oldLimit = window.setTimeout(() => resolve(null), 1_200); }),
           ]),
           ...["--font-display", "--font-mono"].map(name =>
@@ -185,4 +184,28 @@ export function useJukeboxReveal({ target, previous, memberId, seen, rehearsal, 
     skip: () => skipAction.current?.(),
     retry: () => { setScene(null); setAttempt(value => value + 1); },
   };
+}
+
+
+export function useJukeboxDetailAppearance(entry: JukeboxEntry | null) {
+  const cover = entry?.track?.cover;
+  const key = entry ? `${entry.id}:${entry.track?.id ?? ""}:${cover ?? ""}` : null;
+  const [prepared, setPrepared] = useState<{ key: string; artwork: boolean } | null>(null);
+
+  useEffect(() => {
+    if (!key || !cover) return;
+    let cancelled = false;
+    const complete = (artwork: boolean) => {
+      if (cancelled) return;
+      cancelled = true;
+      window.clearTimeout(timeout);
+      setPrepared({ key, artwork });
+    };
+    const timeout = window.setTimeout(() => complete(false), 3_000);
+    void prepareCover(cover).then(() => complete(true), () => complete(false));
+    return () => { cancelled = true; window.clearTimeout(timeout); };
+  }, [key, cover]);
+
+  const result = prepared?.key === key ? prepared : null;
+  return { ready: !cover || Boolean(result), palette: result?.artwork ? entry?.track?.palette : undefined };
 }

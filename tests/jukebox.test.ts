@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { deezerTrackId, formatJukeboxTime, formatJukeboxWeek, jukeboxCalendarDay, jukeboxDistinctions, visibleJukeboxTrack, type JukeboxResult, type JukeboxTrack } from "../src/lib/jukebox";
-import { editTestReview, simulateJukebox, testJukeboxDetail } from "../src/lib/jukebox-simulation";
+import { editTestReview, generateSundayReviews, simulateJukebox, testJukeboxDetail } from "../src/lib/jukebox-simulation";
 import { deezerReleaseYear, dominantJukeboxColors, jukeboxContrast, jukeboxDisc, jukeboxTheme } from "../src/lib/jukebox-appearance";
 import { renderClubMail } from "../src/lib/club-email/templates";
 
@@ -77,6 +77,20 @@ test("test verdict edits stay per track and produce the actual Sunday distinctio
   assert.deepEqual(jukeboxDistinctions(sunday.archive).weekly.map(row => row.track?.id), [1]);
 });
 
+
+test("the three-track Sunday uses its selected slots and real distinctions", () => {
+  const tracks = [testTrack(1), testTrack(2), testTrack(3)];
+  const verdicts = generateSundayReviews(tracks, false);
+  const sunday = simulateJukebox("sundayThree", tracks, verdicts);
+  assert.deepEqual(sunday.schedule.slice(0, 3).map(slot => slot.entry?.track?.id), [1, 2, 3]);
+  assert.ok(sunday.schedule.slice(0, 3).every(slot => slot.status === "ended"));
+  assert.deepEqual(jukeboxDistinctions(sunday.archive).perfect.map(entry => entry.track?.id), [1]);
+  assert.deepEqual(jukeboxDistinctions(sunday.archive).favorite.map(entry => entry.track?.id), [2]);
+  assert.ok(sunday.archive.every(entry => !testJukeboxDetail(entry, sunday.now, verdicts)?.canReview));
+  const empty = simulateJukebox("sundayThree", tracks, {});
+  assert.ok(empty.archive.every(entry => entry.count === 0 && entry.average === null));
+  assert.deepEqual(jukeboxDistinctions(empty.archive).weekly, []);
+});
 
 test("the medium follows the selected Deezer edition date and has no invented fallback", () => {
   assert.equal(jukeboxDisc(deezerReleaseYear("1999-12-31")), "vinyl");
