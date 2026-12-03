@@ -27,7 +27,7 @@ import finishStyles from "./hero-vinyl-game.module.css";
 
 type GamePhase = "entering" | "playing" | "paused" | "resuming" | "finishing" | "game-over" | "victory";
 type WheelyClubResults = {
-  leaders: Array<{ name: string; score: number; rank: number }>;
+  leaders: Array<{ name: string; username: string; score: number; rank: number; isCurrent: boolean }>;
   personal: { score: number; rank: number; recordAt: string } | null;
   successes: Array<{ name: string; completedAt: string; score: number | null }>;
   rider: boolean | null;
@@ -354,6 +354,7 @@ export function HeroVinylGame({ wallAlbums }: { wallAlbums: WallAlbum[] }) {
   const [muted, setMuted] = useState(false);
   const [soundNeedsGesture, setSoundNeedsGesture] = useState(false);
   const [clubResults, setClubResults] = useState<WheelyClubResults | null>(null);
+  const [localRecord, setLocalRecord] = useState<number | null>(null);
   const [resultsMessage, setResultsMessage] = useState("");
   const [resultsPending, setResultsPending] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -448,11 +449,9 @@ export function HeroVinylGame({ wallAlbums }: { wallAlbums: WallAlbum[] }) {
       try {
         const supabase = getSupabaseBrowserClient();
         if (session.kind === "member") {
-          const submit = () => supabase.rpc("finish_wheely_ranked_run", {
+          const response = await supabase.rpc("finish_wheely_ranked_run", {
             p_run_id: session.token, p_distance: distance, p_avoided: avoided, p_completed: completed,
           }).abortSignal(AbortSignal.timeout(8000));
-          let response = await submit();
-          if (response.status === 0 || response.status >= 500) response = await submit();
           if (!response.error && response.data) {
             results = response.data as WheelyClubResults;
             saved = true;
@@ -464,15 +463,21 @@ export function HeroVinylGame({ wallAlbums }: { wallAlbums: WallAlbum[] }) {
         }
       } catch {}
     }
-    const deviceBest = session.kind === "guest" ? persistBestScore(score) : score;
+    const deviceBest = session.kind === "guest" ? persistBestScore(score) : null;
     if (rankedRun.current !== run) return;
     setClubResults(results);
+    setLocalRecord(deviceBest);
     setResultsPending(false);
-    setHud((current) => ({ ...current, best: results?.personal?.score ?? deviceBest }));
-    setResultsMessage(session.kind === "guest"
-      ? "Record sur cet appareil. Connecte-toi pour rejoindre le classement."
-      : saved ? completed ? "FACE TERMINÉE · THÈME WHEELY DÉBLOQUÉ" : ""
-      : "Le score de cette partie n’a pas pu être enregistré dans le classement.");
+    setHud((current) => ({ ...current, best: results?.personal?.score ?? deviceBest ?? current.best }));
+    if (!results) {
+      setResultsMessage("Le classement du club est indisponible.");
+    } else if (session.kind === "guest") {
+      setResultsMessage("Record sur cet appareil. Connecte-toi pour rejoindre le classement.");
+    } else if (!saved) {
+      setResultsMessage("Impossible de confirmer l’enregistrement du score.");
+    } else {
+      setResultsMessage(completed ? "FACE TERMINÉE · THÈME WHEELY DÉBLOQUÉ" : "");
+    }
     if (saved && completed) window.dispatchEvent(new CustomEvent("wheely-theme-unlocked"));
   }, []);
 
@@ -481,6 +486,7 @@ export function HeroVinylGame({ wallAlbums }: { wallAlbums: WallAlbum[] }) {
     const run = startRankedRun();
     rankedRun.current = run;
     setClubResults(null);
+    setLocalRecord(null);
     setResultsPending(false);
     setResultsMessage("");
     setLaunching(true);
@@ -756,17 +762,19 @@ export function HeroVinylGame({ wallAlbums }: { wallAlbums: WallAlbum[] }) {
         <h2>{phase === "victory" ? "Tu as bouclé la face entière." : "Le disque t’a rayé."}</h2>
         <div className="vinyl-runner__summary">
           <div><span>SCORE</span><b>{hud.score}</b></div>
-          <div><span>RECORD PERSONNEL</span><b>{resultsPending ? "…" : clubResults?.personal?.score ?? hud.best}</b></div>
-          <div><span>RANG CLUB</span><b>{clubResults?.personal?.rank ?? "—"}</b></div>
+          <div><span>RECORD PERSONNEL</span><b>{resultsPending ? "…" : clubResults?.personal?.score ?? localRecord ?? "—"}</b></div>
+          <div><span>RANG CLUB</span><b>{resultsPending ? "…" : clubResults?.personal?.rank ?? "—"}</b></div>
         </div>
         {resultsMessage ? <p className="vinyl-runner__unlock-status" role="status">{resultsMessage}</p> : null}
         {clubResults?.rider != null ? <p className="vinyl-runner__rider">Wheely Rider · {clubResults.rider ? "1 / 1 · débloqué" : "0 / 1 · termine la face"}</p> : null}
         {clubResults ? <div className="vinyl-runner__club-results">
-          <section><h3>Meilleurs scores du club</h3>{clubResults.leaders.length ? <ol>{clubResults.leaders.map((leader) => <li key={`${leader.name}:${leader.rank}`}><span>{leader.rank}. {leader.name}</span><b>{leader.score} pts</b></li>)}</ol> : <p>Aucun score enregistré.</p>}</section>
+          <section><h3>Meilleurs scores du club</h3>{clubResults.leaders.length ? <ol>{clubResults.leaders.map((leader) => <li key={leader.username} aria-current={leader.isCurrent ? "true" : undefined}><span>{leader.rank}.</span><span>{leader.name}{leader.isCurrent ? " (toi)" : ""}</span><b>{leader.score} pts</b></li>)}</ol> : <p>Aucun score enregistré.</p>}</section>
           <section><h3>Face terminée</h3>{clubResults.successes.length ? <ul>{clubResults.successes.map((success) => <li key={`${success.name}:${success.completedAt}`}><span>{success.name} · {new Date(success.completedAt).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}</span><b>{success.score == null ? "Réussi" : `${success.score} pts`}</b></li>)}</ul> : <p>Aucune réussite enregistrée.</p>}</section>
         </div> : null}
-        <button type="button" className="vinyl-runner__primary" disabled={resultsPending} onClick={() => void startRun()}>Rejouer →</button>
-        <button type="button" className="vinyl-runner__return" onClick={close}>Quitter</button>
+        <div className="vinyl-runner__result-actions">
+          <button type="button" className="vinyl-runner__primary" disabled={resultsPending} onClick={() => void startRun()}>Rejouer →</button>
+          <button type="button" className="vinyl-runner__return" onClick={close}>Quitter</button>
+        </div>
       </div> : null}
     </section> : null}
   </>;

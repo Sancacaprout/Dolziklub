@@ -112,7 +112,7 @@ function ExtraRequestCard({ request, memberId, focused, action, summary, childre
   useEffect(() => { if (focused) setOpen(true); }, [focused, setOpen]);
   const cover = publicCoverUrl(request);
   return <article id={`extra-request-${request.id}`} className={styles.taskCard} tabIndex={-1}>
-    <div className={collapseStyles.headingRow}>
+    <div className={styles.taskHeader} data-expanded={open}>
       <div className={styles.taskMeta}>
         <div className={styles.requestAlbum}>
           {cover && request.album_title ? <a href={extraAlbumHref(request)} aria-label={`Fiche de ${request.album_title}`}><Image unoptimized src={cover} alt="" width={68} height={68} /></a> : null}

@@ -51,7 +51,7 @@ test("seeds the sixteen requested questions in exact order and with matching ans
 });
 
 test("supports progress, immediate persistence, resuming and editing answers", () => {
-  assert.match(boardSource, /16 questions\. Aucun goût musical ne sortira intact\./);
+  assert.match(boardSource, /questionCount.*Aucun goût musical ne sortira intact\./);
   assert.match(boardSource, /questionIndex \+ 1} \/ \{questions\.length/);
   assert.match(boardSource, /save_my_tribunal_response/);
   assert.match(boardSource, /setTimeout\(resolve, 1200\)/);

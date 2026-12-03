@@ -113,6 +113,11 @@ export type TribunalQuestionResult = {
   type: TribunalQuestionType;
   totalVotes: number;
   ranking: TribunalRankingItem[];
+  textResults?: {
+    template: string | null;
+    answers: Array<{ targetName: string | null; text: string; votes: number }>;
+    unavailable: number;
+  };
 };
 
 export type TribunalResults = {

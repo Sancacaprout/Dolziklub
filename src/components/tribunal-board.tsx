@@ -148,6 +148,7 @@ export function TribunalBoard() {
     [context?.questions],
   );
   const question = questions[questionIndex] ?? null;
+  const questionCount = context?.session?.questionCount ?? questions.length;
   const completedCount = questions.filter((item) => item.answer).length;
   const jokerUsed = questions.some((item) => isJokerAnswer(item.answer));
   const currentIsJoker = isJokerAnswer(question?.answer ?? null);
@@ -359,7 +360,7 @@ export function TribunalBoard() {
         <p className={styles.kicker}>DOSSIER CONFIDENTIEL · MEMBRES MAJEURS ET CONSENTANTS</p>
         <h1 id="tribunal-title">LE<br /><em>TRIBUNAL</em></h1>
         <p className={styles.subtitle}>Balance tes pires vérités sur les goûts du club.</p>
-        <p className={styles.lede}>16 questions. Aucun goût musical ne sortira intact.</p>
+        <p className={styles.lede}>{questionCount > 0 ? `${questionCount} question${questionCount === 1 ? "" : "s"}. ` : ""}Aucun goût musical ne sortira intact.</p>
         {context?.session ? <div className={styles.sessionLine}><span className={`${styles.status} ${styles[`status_${context.session.status}`]}`}>{tribunalStatusLabels[context.session.status]}</span><b>{context.session.title}</b></div> : null}
         {signedOut ? <Link href="/connexion" className={styles.primaryAction}>SE CONNECTER POUR ENTRER</Link> : null}
         {context?.session && viewerCompleted && context.session.status !== "draft" ? <button type="button" className={styles.primaryAction} disabled={loading} onClick={() => void loadResults(true)}>VOIR LES RÉSULTATS</button> : null}
@@ -369,7 +370,7 @@ export function TribunalBoard() {
         {!signedOut && !context?.session ? <p className={styles.waiting}>Aucune édition n’est disponible pour le moment.</p> : null}
         {message ? <p className={styles.error} role="alert">{message}</p> : null}
       </div>
-      <div className={styles.evidenceStack} aria-hidden="true"><span>PIÈCE À CONVICTION</span><b>16</b><i>QUESTIONS</i><strong>ANONYME</strong></div>
+      <div className={styles.evidenceStack} aria-hidden="true"><span>PIÈCE À CONVICTION</span><b>{questionCount || "—"}</b><i>QUESTIONS</i><strong>ANONYME</strong></div>
     </section>
   );
 
@@ -451,9 +452,29 @@ function ResultsView({ results, refreshing, error, onRefresh, onBack }: { result
     </section>
     {error ? <p className={styles.error} role="alert">{error}</p> : null}
     {results.globalRanking.length ? <section className={styles.globalRanking}><span>CLASSEMENT GLOBAL</span><h2>LA PLUS GROSSE VICTIME DU TRIBUNAL</h2><ol>{results.globalRanking.slice(0, 5).map((item) => <li key={item.id}><b>{results.globalRanking.findIndex((entry) => entry.citations === item.citations) + 1}</b><span>{item.label}<small>@{item.username}</small></span><strong>{item.citations} citations</strong></li>)}</ol></section> : null}
-    <div className={styles.resultList}>{results.questions.map((result) => <article key={result.id} className={styles.resultCard}><header><span>{resultHeading(result)}</span><b>{result.totalVotes} VOTE{result.totalVotes > 1 ? "S" : ""}</b></header><h2>{result.prompt}</h2>{result.ranking.length ? <ol>{result.ranking.map((item) => <li key={item.id}><strong>{result.ranking.findIndex((entry) => entry.votes === item.votes) + 1}</strong><div><b>{item.label}</b>{item.artist ? <small>{item.artist}</small> : null}{item.memberName ? <small>{item.memberName} · {String(item.rating).replace(".", ",")} / 5</small> : null}</div><span>{item.votes} · {item.percentage}%</span></li>)}</ol> : <p className={styles.empty}>Aucune preuve déposée.</p>}</article>)}</div>
+    <div className={styles.resultList}>{results.questions.map((result) => <article key={result.id} className={styles.resultCard}><header><span>{resultHeading(result)}</span><b>{result.totalVotes} VOTE{result.totalVotes > 1 ? "S" : ""}</b></header><h2>{result.prompt}</h2>{result.ranking.length ? <ol>{result.ranking.map((item) => <li key={item.id}><strong>{result.ranking.findIndex((entry) => entry.votes === item.votes) + 1}</strong><div><b>{item.label}</b>{item.artist ? <small>{item.artist}</small> : null}{item.memberName ? <small>{item.memberName} · {String(item.rating).replace(".", ",")} / 5</small> : null}</div><span>{item.votes} · {item.percentage}%</span></li>)}</ol> : !result.textResults?.answers.length ? <p className={styles.empty}>Aucune preuve déposée.</p> : null}
+      {result.textResults ? <TextResultAnswers data={result.textResults} /> : null}
+    </article>)}</div>
     <button type="button" className={styles.textAction} onClick={onBack}>REVENIR À L’ACCUEIL DU TRIBUNAL</button>
   </section>;
+}
+
+function TextResultAnswers({ data }: { data: NonNullable<TribunalQuestionResult["textResults"]> }) {
+  return <>
+    {data.answers.length ? <div className={styles.freeAnswers}>
+      {data.answers.map(({ targetName, text, votes }) => {
+        const phrase = targetName && data.template
+          ? data.template.replace(/\{(member|text)\}/g, (_token, field) => field === "member" ? targetName : text)
+          : targetName ? `${targetName} · ${text}` : text;
+        return <blockquote key={JSON.stringify([targetName, text])}>{phrase}
+          {votes > 1 ? <small>{votes} occurrences</small> : null}
+        </blockquote>;
+      })}
+    </div> : null}
+    {data.unavailable > 0 ? <p className={styles.empty}>
+      {data.unavailable === 1 ? "1 réponse sans texte disponible." : `${data.unavailable} réponses sans texte disponible.`}
+    </p> : null}
+  </>;
 }
 
 function AdminPanel({ context, open, saving, editionTitle, onOpen, onEditionTitle, onCreate, onSelectSession, onSetStatus, onToggleQuestion, onToggleResponse, onPreview }: { context: TribunalContext; open: boolean; saving: boolean; editionTitle: string; onOpen: () => void; onEditionTitle: (value: string) => void; onCreate: (event: FormEvent) => void; onSelectSession: (id: number) => void; onSetStatus: (status: "open" | "closed") => void; onToggleQuestion: (question: TribunalQuestion) => void; onToggleResponse: (id: number, hidden: boolean) => void; onPreview: () => void }) {
