@@ -8,7 +8,7 @@ const board = readFileSync(new URL("../src/components/updates-board.tsx", import
 const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
 
 test("updates are a first-class destination in the main navigation", () => {
-  assert.match(header, /\["Mises \\u\{00E0\} jour", "\/mises-a-jour"\]/);
+  assert.match(header, /\["Mises à jour", "\/mises-a-jour"\]/);
   assert.match(page, /className="updates-page__vinyl" aria-hidden="true"/);
 });
 

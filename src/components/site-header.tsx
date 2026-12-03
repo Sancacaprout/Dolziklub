@@ -2,13 +2,19 @@
 
 import type { AuthChangeEvent } from "@supabase/supabase-js";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { createDeferredAuthSync } from "@/lib/supabase/deferred-auth-sync";
 
-const links = [["Accueil", "/"], ["Albums", "/albums"], ["Membres", "/membres"], ["Classements", "/classements"], ["Le Tribunal", "/tribunal"], ["Mises \u{00E0} jour", "/mises-a-jour"], ["Idées", "/idees"], ["Mèmes", "/memes"]] as const;
+const links = [
+  ["Accueil", "/"], ["Tableur", "/tableur"], ["Albums", "/albums"], ["Membres", "/membres"],
+  ["Classements", "/classements"], ["Mèmes", "/memes"], ["Le Tribunal", "/tribunal"],
+  ["Mises à jour", "/mises-a-jour"], ["Idées", "/idees"],
+] as const;
 
 export function SiteHeader() {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [accountLabel, setAccountLabel] = useState("Connexion");
   const [isAdmin, setIsAdmin] = useState(false);
@@ -60,5 +66,19 @@ export function SiteHeader() {
 
   const accountHref = accountLabel === "Connexion" ? "/connexion" : "/compte";
 
-  return <header className="site-header"><Link href="/" className="logo" onClick={() => setOpen(false)}>DOL <i>ZIKLUB</i></Link><button className="menu-toggle" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="main-nav">Menu</button><nav id="main-nav" className={open ? "open" : ""}>{links.map(([label, href]) => <Link key={href} href={href} onClick={() => setOpen(false)}>{label}</Link>)}{isAdmin ? <Link className="admin-nav-link" href="/admin" prefetch={false} onClick={() => setOpen(false)}>ADMIN</Link> : null}<Link href="/tableur" onClick={() => setOpen(false)}>Tableur</Link><Link href={accountHref} onClick={() => setOpen(false)}>{accountLabel}</Link><Link className="random-link" href="/hasard" onClick={() => setOpen(false)}>Album au hasard ↗</Link></nav></header>;
+  const currentPage = (href: string) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)) ? "page" : undefined;
+  const closeMenu = () => setOpen(false);
+
+  return (
+    <header className="site-header">
+      <Link href="/" className="logo" onClick={closeMenu}>DOL <i>ZIKLUB</i></Link>
+      <button type="button" className="menu-toggle" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="main-nav">Menu</button>
+      <nav id="main-nav" className={open ? "open" : ""} aria-label="Navigation principale">
+        {links.map(([label, href]) => <Link key={href} href={href} aria-current={currentPage(href)} onClick={closeMenu}>{label}</Link>)}
+        {isAdmin && <Link className="admin-nav-link" href="/admin" prefetch={false} aria-current={currentPage("/admin")} onClick={closeMenu}>ADMIN</Link>}
+        <Link href={accountHref} aria-current={currentPage(accountHref)} onClick={closeMenu}>{accountLabel}</Link>
+        <Link className="random-link" href="/hasard" aria-current={currentPage("/hasard")} onClick={closeMenu}>Album au hasard ↗</Link>
+      </nav>
+    </header>
+  );
 }

@@ -8,7 +8,7 @@ const styles = readFileSync("src/app/globals.css", "utf8");
 
 test("the global draw wheel records one selected proposer before the draw is created", () => {
   assert.match(tableur, /Math\.random\(\) \* globalOptions\.length/);
-  assert.match(tableur, /setPendingGlobalDraw\(config\)/);
+  assert.match(tableur, /setPendingGlobalDraw\(\{ \.\.\.selection, globalProposer \}\)/);
   assert.match(tableur, /p_global_proposer_username: globalProposer/);
 });
 

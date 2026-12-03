@@ -458,7 +458,7 @@ body.profile-theme-page .account-kouize-editor .button,body.profile-theme-page .
 html,body { max-width:100%; overflow-x:clip; }
 img,svg,video,canvas { max-width:100%; }
 .page>*,.section>*,.feature>*,.split-section>*,.review-sheet>*,.footer--site>* { min-width:0; }
-@media (max-width:980px) {
+@media (max-width:1180px) {
   .site-header { min-height:68px; position:relative; }
   .menu-toggle { display:block; min-height:44px; padding:0; cursor:pointer; }
   .site-header nav { display:none; position:absolute; z-index:70; top:67px; left:0; right:0; max-height:calc(100vh - 80px); overflow:auto; padding:.8rem; border:var(--line); background:var(--paper); box-shadow:5px 5px 0 var(--ink); flex-direction:column; align-items:stretch; gap:0; }
@@ -466,6 +466,8 @@ img,svg,video,canvas { max-width:100%; }
   .site-header nav a { min-height:42px; display:flex; align-items:center; padding:.4rem .55rem; border-bottom:1px solid #1113; }
   .site-header nav a:last-child { border-bottom:0; }
   .site-header .random-link { margin-top:.45rem; justify-content:center; text-align:center; }
+}
+@media (max-width:980px) {
   .feature { gap:2rem; padding:clamp(2.5rem,6vw,4rem) max(1rem,calc((100% - 1240px)/2)); }
   .album-grid { gap:clamp(1rem,2.5vw,1.5rem); }
   .footer.footer--site { grid-template-columns:minmax(0,1.2fr) 1fr 1fr; }

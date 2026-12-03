@@ -1,5 +1,6 @@
 "use client";
 
+import { recentDrawFirst } from "@/lib/draw-participation";
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { RatingDisplay } from "@/components/rating-display";
@@ -498,7 +499,7 @@ export function LiveDraws({
     <>
       {draws
         .filter((draw) => draw.status !== "draft")
-        .sort((a, b) => b.draw_number - a.draw_number)
+        .sort(recentDrawFirst)
         .map((draw) => (
           <LiveDraw
             draw={draw}
