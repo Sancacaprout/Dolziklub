@@ -21,7 +21,7 @@ test("album fallback encodes the original text and validates the simple results"
       return Response.json({ data: query.startsWith("artist:") ? [] : [{ title: "L'École du micro d'argent" }, { title: "Autre album" }] });
     },
   );
-  assert.deepEqual(calls, ['artist:"IAM" album:"L’École du micro d’argent"', "L’École du micro d’argent IAM"]);
+  assert.deepEqual(calls, ['artist:"IAM" album:"L’École du micro d’argent"', "IAM L’École du micro d’argent"]);
   assert.deepEqual(found, ["L'École du micro d'argent"]);
 });
 

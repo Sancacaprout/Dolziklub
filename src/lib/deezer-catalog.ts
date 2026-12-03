@@ -49,7 +49,7 @@ export async function searchDeezerWithFallback<T, Result>(
   ].filter(Boolean).join(" ");
   const exact = select(await searchDeezerCatalog<T>(type, advanced, limit, request), false);
   if (exact.length) return exact;
-  const simple = [title, artist, album].filter(Boolean).join(" ");
+  const simple = (type === "album" ? [artist, title] : [title, artist, album]).filter(Boolean).join(" ");
   return select(await searchDeezerCatalog<T>(type, simple, limit, request), true);
 }
 
