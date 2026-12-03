@@ -2,35 +2,43 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { drawAnswerLabel, drawVoteLabels, drawVoteTypes, type DrawOffer, type DrawVote, type DrawVotes, type DrawVoteType } from "@/lib/draw-participation";
+import { drawParticipationLabels, drawVoteTypes, type DrawOffer, type DrawParticipation } from "@/lib/draw-participation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
-function VoteCard({ kind, vote, disabled, onAnswer }: {
-  kind: DrawVoteType;
-  vote: DrawVote;
+function VoteCard({ vote, disabled, onAnswer }: {
+  vote: DrawParticipation;
   disabled: boolean;
   onAnswer: (answer: boolean) => void;
 }) {
-  return (
-    <article className="next-draw-card" data-draw-type={kind}>
-      <div className="next-draw-card__heading">
-        <div>
-          <Image src={kind === "standard" ? "/notifications/nouveau_tirage_disponible.png" : "/notifications/nouvel_album_global_a_ecouter.png"}
-            alt="" width={32} height={32} />
-          <h3>{drawVoteLabels[kind]}</h3>
-        </div>
-        <span className="next-draw-card__answer">Ma réponse · {drawAnswerLabel(vote.answer)}</span>
+  const standard=vote.editions.standard!==null;
+  const global=vote.editions.global!==null;
+
+  return <article className="next-draw-card">
+    <div className="next-draw-card__heading">
+      <div>
+        <Image src="/notifications/nouveau_tirage_disponible.png" alt="" width={32} height={32} />
+        <h3>Participes-tu au prochain tirage ?</h3>
       </div>
-      <div className="next-draw-actions" role="group" aria-label={`Participation au tirage ${drawVoteLabels[kind]}`}>
-        <button type="button" aria-pressed={vote.answer === true} disabled={disabled} onClick={() => onAnswer(true)}>
-          {vote.answer === true && <span aria-hidden="true">✓ </span>}Oui, je participe
-        </button>
-        <button type="button" aria-pressed={vote.answer === false} disabled={disabled} onClick={() => onAnswer(false)}>
-          {vote.answer === false && <span aria-hidden="true">✓ </span>}Non, je passe
-        </button>
-      </div>
-    </article>
-  );
+      <span className="next-draw-card__answer" data-state={vote.state}>Ma réponse · {drawParticipationLabels[vote.state]}</span>
+    </div>
+    <p className="next-draw-card__detail">
+      {standard && global
+        ? "Ton choix vaut pour le prochain tirage classique et le prochain tirage global."
+        : standard ? "Le tirage global a été créé. Ton choix s’applique au tirage classique restant."
+          : "Le tirage classique a été créé. Ton choix s’applique au tirage global restant."}
+    </p>
+    {vote.state==="confirm" && <p className="next-draw-card__detail">
+      Confirme ton choix commun. Une réponse antérieure donnée pour un seul type reste valable pour ce type.
+    </p>}
+    <div className="next-draw-actions next-draw-actions--common" role="group" aria-label="Participation au prochain tirage">
+      <button type="button" aria-pressed={vote.answer === true} disabled={disabled} onClick={() => onAnswer(true)}>
+        {vote.answer === true && <span aria-hidden="true">✓ </span>}Oui, je participe
+      </button>
+      <button type="button" aria-pressed={vote.answer === false} disabled={disabled} onClick={() => onAnswer(false)}>
+        {vote.answer === false && <span aria-hidden="true">✓ </span>}Non, je passe
+      </button>
+    </div>
+  </article>;
 }
 
 export function NextDrawParticipation({ offer, onDismiss, refreshKey, showCards }: {
@@ -39,85 +47,71 @@ export function NextDrawParticipation({ offer, onDismiss, refreshKey, showCards 
   refreshKey: string;
   showCards: boolean;
 }) {
-  const [votes, setVotes] = useState<DrawVotes | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  const [refresh, setRefresh] = useState(0);
-  const request = useRef(0);
-  const submitting = useRef(false);
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [vote,setVote]=useState<DrawParticipation | null>(null);
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState("");
+  const [refresh,setRefresh]=useState(0);
+  const request=useRef(0);
+  const submitting=useRef(false);
+  const dialog=useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
+  useEffect(()=>{
     if (!showCards && !offer) return;
-    let active = true;
-    const token = ++request.current;
-    void (async () => {
+    let active=true;
+    const token=++request.current;
+    void (async()=>{
       try {
-        const { data, error } = await getSupabaseBrowserClient().rpc("my_next_draw_responses");
-        if (!active || token !== request.current) return;
-        if (error || !data?.standard || !data.global) throw error ?? new Error();
-        setVotes(data as DrawVotes);
+        const { data,error }=await getSupabaseBrowserClient().rpc("my_next_draw_participation");
+        if (!active || token!==request.current) return;
+        if (error || !data?.cycle) throw error ?? new Error();
+        setVote(data as DrawParticipation);
       } catch {
-        if (active && token === request.current) setMessage("La participation est momentanément indisponible.");
+        if (active && token===request.current) setMessage("La participation est momentanément indisponible.");
       }
     })();
-    return () => { active = false; };
-  }, [offer, refresh, refreshKey, showCards]);
+    return ()=>{active=false;};
+  },[offer,refresh,refreshKey,showCards]);
 
-  const unanswered = votes && offer ? drawVoteTypes.filter(kind =>
-    offer[kind] === votes[kind].edition && votes[kind].answer === null,
-  ) : [];
-  const firstOffer = unanswered[0];
-  useEffect(() => {
-    const modal = dialog.current;
-    if (!firstOffer) {
-      if (modal?.open) modal.close();
-      return;
-    }
-    if (modal && !modal.open) modal.showModal();
-    else modal?.querySelector<HTMLElement>(".next-draw-card button")?.focus();
-  }, [firstOffer]);
+  const pendingOffer=Boolean(vote && offer && (vote.state==="waiting" || vote.state==="confirm")
+    && drawVoteTypes.some(kind=>typeof offer[kind]==="number" && offer[kind]===vote.editions[kind]));
+  useEffect(()=>{
+    const modal=dialog.current;
+    if (pendingOffer && modal && !modal.open) modal.showModal();
+    if (!pendingOffer && modal?.open) modal.close();
+  },[pendingOffer]);
 
-  const respond = async (kind: DrawVoteType, vote: DrawVote, answer: boolean) => {
-    if (submitting.current || vote.answer === answer) return;
-    submitting.current = true;
+  const respond=async(answer:boolean)=>{
+    if (!vote || submitting.current || vote.answer===answer) return;
+    submitting.current=true;
     ++request.current;
     setBusy(true);
     setMessage("");
     try {
-      const { data, error } = await getSupabaseBrowserClient().rpc("my_next_draw_responses", {
-        p_draw_type: kind, p_edition: vote.edition, p_answer: answer,
-      });
-      if (error || !data?.standard || !data.global) {
+      const { data,error }=await getSupabaseBrowserClient().rpc("my_next_draw_participation",{p_cycle:vote.cycle,p_answer:answer});
+      if (error || !data?.cycle) {
         setMessage(error?.message ?? "Ta réponse n’a pas pu être enregistrée. Réessaie.");
-        setRefresh(current => current + 1);
+        setRefresh(current=>current+1);
         return;
       }
       ++request.current;
-      setVotes(data as DrawVotes);
+      setVote(data as DrawParticipation);
       setMessage("Réponse enregistrée.");
     } catch { setMessage("Ta réponse n’a pas pu être enregistrée. Réessaie."); }
-    finally { submitting.current = false; setBusy(false); }
+    finally { submitting.current=false; setBusy(false); }
   };
 
-  const cards = (kinds: readonly DrawVoteType[]) => votes && kinds.map(kind => (
-    <VoteCard key={kind} kind={kind} vote={votes[kind]} disabled={busy}
-      onAnswer={answer => void respond(kind, votes[kind], answer)} />
-  ));
-
+  const card=vote && <VoteCard vote={vote} disabled={busy} onAnswer={answer=>void respond(answer)} />;
   return <>
     {showCards && <section className="next-draw-section" aria-labelledby="next-draw-title">
       <h2 id="next-draw-title">Tes prochains tirages</h2>
-      {votes ? <div className="next-draw-grid">{cards(drawVoteTypes)}</div>
-        : !message && <p>Chargement des réponses…</p>}
+      {card ?? (!message && <p>Chargement de ta réponse…</p>)}
       <p className="next-draw-feedback" role="status">{message}</p>
-      {!votes && message && <button type="button" className="text-link" onClick={() => setRefresh(current => current + 1)}>Réessayer</button>}
+      {!vote && message && <button type="button" className="text-link" onClick={()=>setRefresh(current=>current+1)}>Réessayer</button>}
     </section>}
-    <dialog ref={dialog} className="next-draw-dialog" aria-labelledby="next-draw-question" onClose={onDismiss}>
-      <h2 id="next-draw-question">Tu veux participer aux prochains tirages ?</h2>
-      <div className="next-draw-grid">{cards(unanswered)}</div>
+    <dialog ref={dialog} className="next-draw-dialog" aria-label="Participation au prochain tirage" onClose={onDismiss}>
+      {card}
       <p className="next-draw-feedback" role="status">{message}</p>
-      <button type="button" className="text-link" onClick={() => dialog.current?.close()}>Répondre plus tard</button>
+      <button type="button" className="text-link" onClick={()=>dialog.current?.close()}>Répondre plus tard</button>
     </dialog>
   </>;
 }

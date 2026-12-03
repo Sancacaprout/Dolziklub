@@ -262,8 +262,8 @@ body.profile-theme-page .account-kouize-editor { background:var(--profile-kouize
 .sheet-album-title-link { width:fit-content; max-width:100%; color:inherit; text-decoration:none; }
 .sheet-album-title-link:hover b { color:var(--red); }
 .sheet-album-title-link--preview { cursor:zoom-in; }
-.album-title-preview { position:fixed; z-index:120; display:grid; width:280px; overflow:hidden; border:2px solid var(--ink); background:var(--paper); color:var(--ink); box-shadow:7px 7px 0 var(--ink); pointer-events:none; animation:album-title-preview-in .16s ease-out both; }
-.album-title-preview__cover { display:grid; aspect-ratio:1; place-items:center; overflow:hidden; background:var(--ink); }
+.album-title-preview { position:fixed; z-index:120; display:grid; grid-template-rows:minmax(0,1fr) auto; width:min(280px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:hidden; border:2px solid var(--ink); background:var(--paper); color:var(--ink); box-shadow:7px 7px 0 var(--ink); pointer-events:none; animation:album-title-preview-in .16s ease-out both; }
+.album-title-preview__cover { display:grid; min-height:0; aspect-ratio:1; place-items:center; overflow:hidden; background:var(--ink); }
 .album-title-preview__cover img { width:100%; height:100%; object-fit:cover; }
 .album-title-preview__cover>span { color:var(--paper); font:700 1.45rem/.85 var(--font-display),sans-serif; letter-spacing:-.06em; text-align:center; }
 .album-title-preview__copy { display:grid; gap:.3rem; padding:.85rem .95rem 1rem; background:var(--paper); }

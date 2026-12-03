@@ -77,6 +77,13 @@ html::-webkit-scrollbar { display:none; }
 .next-draw-card button:not(:disabled):hover { box-shadow:2px 2px 0 var(--ink); }
 .next-draw-card button:focus-visible { outline:2px solid var(--blue); outline-offset:3px; }
 .next-draw-card button:disabled { opacity:.63; cursor:wait; }
+.next-draw-card__detail { margin:.65rem 0 0; font-size:.88rem; line-height:1.45; }
+.next-draw-card__answer[data-state="confirm"] { padding:.28rem .4rem; border:1px solid currentColor; }
+.next-draw-actions--common button:first-child { border-color:#31574d; }
+.next-draw-actions--common button:first-child[aria-pressed="true"] { background:#31574d; }
+.next-draw-actions--common button:last-child { border-color:#8e3026; }
+.next-draw-actions--common button:last-child[aria-pressed="true"] { background:#8e3026; }
+.next-draw-dialog > .next-draw-card:only-child { margin:0; }
 .next-draw-feedback { margin:.6rem 0 0; font-size:.84rem; }
 .next-draw-feedback:empty { margin:0; }
 .next-draw-dialog { position:fixed; inset:0; margin:auto; width:min(43rem,calc(100% - 2rem)); padding:clamp(.85rem,3vw,1.35rem); background:var(--paper); color:var(--ink); border:var(--line); box-shadow:6px 6px 0 var(--ink); }

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { drawAnswerLabel, recentDrawFirst } from "../src/lib/draw-participation";
+import { drawParticipationLabels, recentDrawFirst } from "../src/lib/draw-participation";
 
-test("the three voting states are distinct and mixed editions sort numerically", () => {
-  assert.deepEqual([true, false, null].map(drawAnswerLabel), ["Oui", "Non", "Pas encore répondu"]);
+test("the four voting states are distinct and mixed editions sort numerically", () => {
+  assert.deepEqual(Object.values(drawParticipationLabels), ["Oui", "Non", "En attente", "À confirmer"]);
   const draws = [{ draw_number: 9, type: "global" }, { draw_number: 10, type: "standard" }, { draw_number: 8, type: "standard" }];
   assert.deepEqual(draws.sort(recentDrawFirst).map(draw => draw.draw_number), [10, 9, 8]);
 });

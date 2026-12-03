@@ -5,6 +5,7 @@ import { dispatchClubEmail } from "@/lib/club-email/kick";
 import Image from "next/image";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AlbumTitlePreview } from "@/components/album-title-preview";
 import { ProposalAssistantCard, ReviewAssistantCard, type AssistedProposalPayload, type AssistedReviewPayload } from "@/components/music-selection-cards";
 import { MusicTrackChoiceButton } from "@/components/music-player";
 import { RatingDisplay } from "@/components/rating-display";
@@ -70,9 +71,10 @@ function MemberLink({ username, displayName }: { username: string; displayName: 
   return href ? <Link href={href}>{displayName}</Link> : <span>{displayName}</span>;
 }
 
-function MemberPreview({ username, displayName }: { username: string; displayName: string }) {
+function SheetMemberLink({ username, displayName }: { username: string; displayName: string }) {
   const href = memberHref(username);
-  return href ? <SheetCellPreview label={displayName}><strong>{displayName}</strong><small>@{username}</small><Link href={href}>Voir le profil</Link></SheetCellPreview> : displayName;
+  return href ? <Link className="sheet-member sheet-member--link" href={href} aria-label={`Voir le profil de ${displayName}`}>{displayName}</Link>
+    : <span className="sheet-member">{displayName}</span>;
 }
 
 function extraAlbumHref(request: ExtraListeningRequest) {
@@ -210,30 +212,21 @@ export function ExtraListeningTable({
                   ?? request.deezer_url
                   ?? (request.album_title ? youtubeMusicSearchUrl(request.album_title, request.album_artist) : null);
                 const hasParticipantAction = Boolean(member && (requester || proposer));
+                const cover = publicCoverUrl(request);
                 return (
                   <tr key={request.id} id={`extra-listening-row-${request.id}`} tabIndex={-1} className={request.id === focused ? "sheet-row--focused" : undefined}>
-                    <td><MemberPreview username={request.requester_username} displayName={request.requester_display_name} /></td>
-                    <td><MemberPreview username={request.proposer_username} displayName={request.proposer_display_name} /></td>
+                    <td><SheetMemberLink username={request.requester_username} displayName={request.requester_display_name} /></td>
+                    <td><SheetMemberLink username={request.proposer_username} displayName={request.proposer_display_name} /></td>
                     <td>
                       <div className={styles.albumCell}>
-                        {publicCoverUrl(request) ? (
-                          <Image unoptimized src={publicCoverUrl(request)!} alt="" width={44} height={44} />
-                        ) : null}
-                        <span className={styles.albumIdentity}>
-                          {request.album_title ? (
-                            <SheetCellPreview label={request.album_title}>
-                              <a href={extraAlbumHref(request)}>
-                                {publicCoverUrl(request) && <Image unoptimized src={publicCoverUrl(request)!} alt="" width={96} height={96} />}
-                                <strong>{request.album_title}</strong>
-                              </a>
-                              <small>{request.album_artist} · Tirage {formatDraw(request.draw_number)}</small>
-                              {albumUrl && <a href={albumUrl} target="_blank" rel="noreferrer">Écouter l’album ↗</a>}
-                            </SheetCellPreview>
-                          ) : (
-                            <strong>{request.album_title ?? "En attente"}</strong>
-                          )}
+                        {request.album_title ? <AlbumTitlePreview thumbnail href={extraAlbumHref(request)}
+                          title={request.album_title} artist={request.album_artist} cover={cover}
+                          label={`Écoute supplémentaire · Tirage ${formatDraw(request.draw_number)}`} />
+                          : <strong>En attente</strong>}
+                        <div className={styles.albumIdentity}>
                           <small>{request.album_artist ?? "—"}</small>
-                        </span>
+                          {albumUrl && <a className="text-link" href={albumUrl} target="_blank" rel="noreferrer">Écouter l’album ↗</a>}
+                        </div>
                       </div>
                     </td>
                     <td className={styles.reviewCell}><ReviewPreview title={request.review_title} review={request.review} /></td>
@@ -291,8 +284,13 @@ export function ExtraListeningWorkspace({
   const configured = isSupabaseConfigured();
   const consumedFocus = useRef<string | null>(null);
   const submittingProposal = useRef(false);
+  const submittingRequest = useRef(false);
+  const randomToken = useRef(0);
   const [requests, setRequests] = useState<ExtraListeningRequest[]>([]);
-  const [proposerUsername, setProposerUsername] = useState("");
+  const [proposerChoice, setProposerChoice] = useState<{ draw: number; value: string } | null>(null);
+  const [randomMember, setRandomMember] = useState<{ draw: number; username: string; name: string; avatarPath: string | null } | null>(null);
+  const [randomLoadingDraw, setRandomLoadingDraw] = useState<number | null>(null);
+  const [randomMessage, setRandomMessage] = useState("");
   const [requestMessage, setRequestMessage] = useState("");
   const [savingId, setSavingId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
@@ -351,26 +349,63 @@ export function ExtraListeningWorkspace({
     onChanged?.();
   };
 
+  const selectedChoice = proposerChoice?.draw === selectedDrawNumber ? proposerChoice?.value ?? "" : "";
+  const randomChoice = selectedChoice === ":random";
+  const pickedMember = randomChoice && randomMember?.draw === selectedDrawNumber ? randomMember : null;
+  const proposerUsername = randomChoice ? pickedMember?.username ?? "" : selectedChoice;
+  const randomLoading = selectedDrawNumber !== null && randomLoadingDraw === selectedDrawNumber;
+
+  const selectRandomMember = async (draw: number) => {
+    const token = ++randomToken.current;
+    setRandomMember(null);
+    setRandomMessage("");
+    setRandomLoadingDraw(draw);
+    try {
+      const { data,error } = await getSupabaseBrowserClient().rpc("pick_active_extra_listening_member",{p_draw_number:draw});
+      if (token !== randomToken.current) return;
+      if (error) throw error;
+      if (!data) {
+        setRandomMessage("Aucun membre actif n’est disponible pour ce tirage. Tu peux choisir un membre manuellement.");
+        return;
+      }
+      setRandomMember({draw,...data as {username:string;name:string;avatarPath:string|null}});
+    } catch {
+      if (token === randomToken.current) setRandomMessage("Le choix aléatoire est indisponible. Réessaie ou choisis un membre manuellement.");
+    } finally { if (token === randomToken.current) setRandomLoadingDraw(null); }
+  };
+
   const submitRequest = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!configured || !selectedDrawNumber || !proposerUsername) return;
+    if (!configured || !selectedDrawNumber || !proposerUsername || submittingRequest.current) return;
+    submittingRequest.current=true;
     setSavingId("request");
     setNotice("");
-    const { error } = await getSupabaseBrowserClient().rpc("create_extra_listening_request", {
-      p_draw_number: selectedDrawNumber,
-      p_proposer_username: proposerUsername,
-      p_message: requestMessage.trim() || null,
-    });
-    setSavingId(null);
-    if (error) {
-      setNotice(error.message);
-      return;
+    try {
+      const { error } = await getSupabaseBrowserClient().rpc(
+        randomChoice ? "create_random_extra_listening_request" : "create_extra_listening_request", {
+          p_draw_number: selectedDrawNumber,
+          p_proposer_username: proposerUsername,
+          p_message: requestMessage.trim() || null,
+        });
+      if (error) {
+        if (error.code === "P0019") {
+          setRandomMember(null);
+          setRandomMessage(error.message);
+        } else setNotice(error.message);
+        return;
+      }
+      dispatchClubEmail();
+      setProposerChoice(null);
+      setRandomMember(null);
+      setRequestMessage("");
+      setNotice("Demande envoyée : le membre choisi vient d’être prévenu.");
+      await refresh();
+    } catch {
+      setNotice("L’envoi n’a pas pu être confirmé. Vérifie tes demandes avant de réessayer.");
+    } finally {
+      submittingRequest.current=false;
+      setSavingId(null);
     }
-    dispatchClubEmail();
-    setProposerUsername("");
-    setRequestMessage("");
-    setNotice("Demande envoyée : le membre choisi vient d’être prévenu.");
-    await refresh();
   };
 
   const saveProposal = async (payload: AssistedProposalPayload) => {
@@ -500,25 +535,53 @@ export function ExtraListeningWorkspace({
       {notice ? <p className={styles.notice} role="status" aria-live="polite">{notice}</p> : null}
 
       <form className={styles.requestForm} onSubmit={submitRequest}>
-        <div className={styles.currentDrawField}>
-          <span>Tirage concerné</span>
-          <strong>{selectedDrawNumber ? <>Tirage {formatDraw(selectedDrawNumber)}</> : "Aucun tirage actuel disponible"}</strong>
-          <small>Les écoutes supplémentaires concernent uniquement le tirage actuellement publié.</small>
-        </div>
-        <label>
-          <span>Membre qui proposera l’album</span>
-          <select value={proposerUsername} onChange={(event) => setProposerUsername(event.target.value)} disabled={!selectedDrawNumber} required>
+        <div className={styles.requestFields}>
+          <label className={styles.drawLabel} htmlFor="extra-request-draw">Tirage concerné</label>
+          <output className={styles.drawControl} id="extra-request-draw" aria-describedby="extra-request-draw-help">
+            {selectedDrawNumber ? <>Tirage {formatDraw(selectedDrawNumber)}</> : "Aucun tirage éligible publié"}
+          </output>
+          <small className={styles.drawHelp} id="extra-request-draw-help">La demande concerne uniquement le tirage actuellement publié.</small>
+          <label className={styles.memberLabel} htmlFor="extra-request-member">Membre qui proposera l’album</label>
+          <select className={styles.memberControl} id="extra-request-member" aria-describedby="extra-request-member-help"
+            value={selectedChoice} onChange={event=>{
+              if (!selectedDrawNumber) return;
+              const value=event.target.value;
+              setProposerChoice({ draw:selectedDrawNumber,value });
+              setNotice("");
+              if (value === ":random") void selectRandomMember(selectedDrawNumber);
+              else {
+                ++randomToken.current;
+                setRandomLoadingDraw(null);
+                setRandomMember(null);
+                setRandomMessage("");
+              }
+            }} disabled={!selectedDrawNumber || savingId==="request"} required>
             <option value="">Choisir un membre</option>
-            {proposerOptions.map((candidate) => (
+            <option value=":random">Membre aléatoire</option>
+            {proposerOptions.map(candidate=>(
               <option key={candidate.username!} value={candidate.username!}>{candidate.displayName}</option>
             ))}
           </select>
-        </label>
+          <small className={styles.memberHelp} id="extra-request-member-help">
+            Le hasard choisit parmi les membres du tirage ayant récemment publié un verdict officiel.
+          </small>
+        </div>
+        {randomChoice && <div className={styles.randomSelection}>
+          <p role="status">
+            {randomLoading ? "Recherche d’un membre actif…" : pickedMember ? <>
+              {pickedMember.avatarPath && <Image unoptimized width={32} height={32} alt=""
+                src={getSupabaseBrowserClient().storage.from("member-avatars").getPublicUrl(pickedMember.avatarPath).data.publicUrl} />}
+              Membre choisi <strong>{pickedMember.name}</strong>
+            </> : randomMessage}
+          </p>
+          <button type="button" className="button button--dark" disabled={!selectedDrawNumber || randomLoading || savingId==="request"}
+            onClick={()=>{ if (selectedDrawNumber) void selectRandomMember(selectedDrawNumber); }}>Relancer le hasard</button>
+        </div>}
         <label className={styles.messageField}>
           <span>Petit message (facultatif)</span>
           <textarea maxLength={360} value={requestMessage} onChange={(event) => setRequestMessage(event.target.value)} placeholder="Une envie, une humeur, un défi musical…" />
         </label>
-        <button type="submit" className="button" disabled={!selectedDrawNumber || !proposerUsername || savingId === "request"}>
+        <button type="submit" className="button" disabled={!selectedDrawNumber || !proposerUsername || randomLoading || savingId === "request"}>
           {savingId === "request" ? "Envoi…" : "Envoyer ma demande"}
         </button>
       </form>
