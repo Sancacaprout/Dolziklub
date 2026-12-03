@@ -50,7 +50,7 @@ body[data-jb-atmosphere] > .jukebox-page :is(.jb-panel,.jb-slot,.jb-feature,.jb-
 }
 body[data-jb-atmosphere="dark"] > .jukebox-page :is(input,textarea,select,audio) { color-scheme:dark; }
 body[data-jb-atmosphere] > .jukebox-page :is(.jb-feature .eyebrow,.jb-countdown,.jb-tile button:hover b) { color:var(--blue); }
-body[data-jb-atmosphere] > .jukebox-page :is(.button,.sheet-tabs button.active) {
+body[data-jb-atmosphere] > .jukebox-page :is(.button:not(.jb-platform),.sheet-tabs button.active) {
   color:var(--jb-scene-onAccent);
   background:var(--blue);
   border-color:var(--blue);
