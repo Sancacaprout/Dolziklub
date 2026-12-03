@@ -2,17 +2,17 @@
 
 /* eslint-disable @next/next/no-img-element -- Deezer hosts the covers and audio excerpts. */
 import Link from "next/link";
-import { useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,type CSSProperties } from "react";
-import { awardKeys,awards,durationLabel,formatJukeboxDate,jukeboxDistinctions,
+import { useCallback,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,type CSSProperties } from "react";
+import { awardKeys,awards,durationLabel,formatJukeboxDate,formatJukeboxTime,formatJukeboxWeek,jukeboxCalendarDay,jukeboxDistinctions,visibleJukeboxTrack,
   type Award,type JukeboxData,type JukeboxDetail,type JukeboxEntry,type JukeboxPerson,type JukeboxResult,type JukeboxTrack } from "@/lib/jukebox";
 import { editTestReview, simulateJukebox, testJukeboxDetail, testScenarios, type TestReviews, type TestScenario } from "@/lib/jukebox-simulation";
 import { jukeboxDisc, jukeboxTheme } from "@/lib/jukebox-appearance";
+import { JukeboxAwardArt } from "@/components/jukebox-award-art";
 import { RatingDisplay } from "@/components/rating-display";
 import { JukeboxProposal,jukeboxRequest } from "@/components/jukebox-proposal";
 
 type Tab = "air" | "history" | "charts";
 const tabs: {id:Tab;label:string}[] = [{id:"air",label:"En diffusion"},{id:"history",label:"Historique"},{id:"charts",label:"Palmarès"}];
-const slotLabels = { free:"Libre",reserved:"Réservé",expired:"Créneau vide",active:"En diffusion",ended:"Terminé",withdrawn:"Retiré" };
 const deliveryLabels: Record<string,string> = {pending:"en file",processing:"en cours",accepted:"acceptés",temporary:"à réessayer",failed:"échoués",cancelled:"annulés",uncertain:"incertains"};
 const auditLabels: Record<string,string> = {reserve:"Réservation",replace:"Remplacement",note:"Présentation modifiée",cancel:"Annulation",withdraw:"Retrait de la diffusion",move:"Créneau avancé",moderate:"Verdict retiré"};
 const ratingText = (value: number | null,count: number) => value === null
@@ -20,11 +20,11 @@ const ratingText = (value: number | null,count: number) => value === null
   : `${value.toLocaleString("fr-FR",{maximumFractionDigits:2})}/5 · ${count} verdict${count===1?"":"s"}`;
 const deezerUrl = (id: number) => `https://www.deezer.com/track/${id}`;
 
-function Avatar({ person,base }: {person:JukeboxPerson;base:string}) {
+function Avatar({ person,base,handle=false }: {person:JukeboxPerson;base:string;handle?:boolean}) {
   const avatar = person.avatarPath && base ? base.replace(/\/$/,"") + "/" + person.avatarPath.split("/").map(encodeURIComponent).join("/") : null;
   return <span className="jb-person">
     {avatar ? <img src={avatar} alt="" width={28} height={28} /> : <span aria-hidden="true">{person.name.slice(0,1)}</span>}
-    {person.username ? <Link href={`/membres/${encodeURIComponent(person.username)}`}>{person.name}</Link> : person.name}
+    {person.username ? <Link href={`/membres/${encodeURIComponent(person.username)}`}>{handle ? "@"+person.username : person.name}</Link> : person.name}
   </span>;
 }
 
@@ -42,10 +42,10 @@ function Countdown({ until, initial }: {until:string;initial:string}) {
   return <span className="jb-countdown">{days > 0 ? `${days} j ` : ""}{hours} h {String(minutes).padStart(2,"0")} min {String(total%60).padStart(2,"0")} s</span>;
 }
 
-function Cover({ track }: {track:JukeboxTrack | null}) {
+function Cover({ track,small=false }: {track:JukeboxTrack | null;small?:boolean}) {
   const [broken,setBroken]=useState(false);
-  return track?.cover && !broken ? <img className="jb-cover" src={track.cover} alt={`Pochette de ${track.title}`} onError={()=>setBroken(true)} />
-    : <div className="jb-cover jb-cover--empty" aria-hidden="true"><span>◉</span></div>;
+  return track?.cover && !broken ? <img className="jb-cover" src={track.cover} loading={small?"lazy":undefined} alt={`Pochette de ${track.title}`} onError={()=>setBroken(true)} />
+    : <span className="jb-cover jb-cover--empty" aria-hidden="true">◉</span>;
 }
 
 const atmosphereColors = ["base","glow","edge","surface","text","muted","border","accent","onAccent"] as const;
@@ -75,15 +75,18 @@ function TrackPlayer({ track, onPlayingChange }: {track:JukeboxTrack; onPlayingC
   const query = encodeURIComponent(`${track.title} ${track.artist}`);
   return <>
     {track.preview && !unavailable
-      ? <audio controls preload="metadata" src={track.preview} aria-label={`Extrait Deezer de ${track.title}`}
-          onPlaying={()=>onPlayingChange(true)} onPause={()=>onPlayingChange(false)} onWaiting={()=>onPlayingChange(false)}
-          onEnded={()=>onPlayingChange(false)} onEmptied={()=>onPlayingChange(false)}
-          onError={()=>{onPlayingChange(false);setUnavailable(true);}} />
+      ? <div className="jb-preview">
+          <span className="eyebrow">Extrait Deezer</span>
+          <audio controls preload="metadata" src={track.preview} aria-label={`Extrait Deezer de ${track.title}`}
+            onPlaying={()=>onPlayingChange(true)} onPause={()=>onPlayingChange(false)} onWaiting={()=>onPlayingChange(false)}
+            onEnded={()=>onPlayingChange(false)} onEmptied={()=>onPlayingChange(false)}
+            onError={()=>{onPlayingChange(false);setUnavailable(true);}} />
+        </div>
       : <p className="jb-muted">Extrait indisponible. Le titre complet est sur Deezer.</p>}
-    <div className="jb-inks">
-      <a className="button" href={deezerUrl(track.id)} target="_blank" rel="noreferrer">Écouter sur Deezer ↗</a>
-      <a className="button button--dark" href={`https://open.spotify.com/search/${query}`} target="_blank" rel="noreferrer">Chercher sur Spotify ↗</a>
-      <a className="button button--dark" href={`https://www.youtube.com/results?search_query=${query}`} target="_blank" rel="noreferrer">Chercher sur YouTube ↗</a>
+    <div className="jb-platforms">
+      <a className="button jb-platform" data-platform="deezer" href={deezerUrl(track.id)} target="_blank" rel="noreferrer">Écouter sur Deezer ↗</a>
+      <a className="button jb-platform" data-platform="spotify" href={`https://open.spotify.com/search/${query}`} target="_blank" rel="noreferrer">Chercher sur Spotify ↗</a>
+      <a className="button jb-platform" data-platform="youtube" href={`https://www.youtube.com/results?search_query=${query}`} target="_blank" rel="noreferrer">Chercher sur YouTube ↗</a>
     </div>
   </>;
 }
@@ -106,14 +109,23 @@ function TrackFeature({ entry, now, result, avatarBase, onCopyLink }: {
       <div className="cover-frame"><Cover track={track} /></div>
     </div>
     <div className="jb-feature__copy">
-      <p className="eyebrow">{active ? "EN DIFFUSION" : formatJukeboxDate(entry.slot)}</p>
-      <h2>{track.title}</h2><p className="jb-artist">{track.artist}</p>
-      <p className="jb-muted">{[track.album,track.year,durationLabel(track.duration)].filter(Boolean).join(" · ")}</p>
-      <p className="jb-credit">Proposé par <Avatar person={entry.owner} base={avatarBase} /></p>
+      <header className="jb-track-heading">
+        <p className="eyebrow">{active ? "En diffusion" : formatJukeboxDate(entry.slot)}</p>
+        <h2>{track.title}</h2><p className="jb-artist">{track.artist}</p>
+        <ul className="jb-track-meta">
+          {track.album && <li>{track.album}</li>}
+          <li>{disc ? track.year : "Année inconnue"}</li>
+          {durationLabel(track.duration) && <li>Durée {durationLabel(track.duration)}</li>}
+        </ul>
+      </header>
+      <p className="jb-credit">Proposé par <Avatar person={entry.owner} base={avatarBase} handle /></p>
       {entry.note && <blockquote>{entry.note}</blockquote>}
-      <p><span className={result?.count ? "rating" : "rating rating--pending"}>{ratingText(result?.average ?? null,result?.count ?? 0)}</span></p>
-      {active ? <p className="jb-muted">Fin dans <Countdown key={entry.end} until={entry.end} initial={now} /></p>
-        : <p className="jb-muted">Du {formatJukeboxDate(entry.slot)} au {formatJukeboxDate(entry.end)}</p>}
+      <div className="jb-track-status">
+        <span className={result?.count ? "rating" : "rating rating--pending"}>{ratingText(result?.average ?? null,result?.count ?? 0)}</span>
+        {active ? <div><small>Fin de diffusion</small><time dateTime={entry.end}>{formatJukeboxTime(entry.end)}</time>
+          <Countdown key={entry.end} until={entry.end} initial={now} /></div>
+          : <p>Du {formatJukeboxDate(entry.slot)} au {formatJukeboxDate(entry.end)}</p>}
+      </div>
       <TrackPlayer track={track} onPlayingChange={setPlaying}/>
       {onCopyLink && <Link className="text-link" href={`/jukebox?morceau=${entry.id}`}>Lien vers ce morceau</Link>}
     </div>
@@ -191,6 +203,160 @@ function TrackList({ results,onOpen,winners }: {results:JukeboxResult[];onOpen:(
       </button>
     </article>)}
   </div>;
+}
+
+const slotStates = {
+  free: {label:"Libre · réservable",icon:"+"},
+  reserved: {label:"Réservé",icon:"◈"},
+  expired: {label:"Passé · sans diffusion",icon:"–"},
+  active: {label:"En diffusion",icon:"▶"},
+  ended: {label:"Terminé",icon:"✓"},
+  withdrawn: {label:"Retiré",icon:"×"},
+};
+
+function CalendarIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+    <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4m10-4v4M3 10h18m-14 4h3m4 0h3m-10 4h3" />
+  </svg>;
+}
+
+function ProposalUnavailable({ reason }: { reason: string }) {
+  const id=useId();
+  const [hover,setHover]=useState(false);
+  const [focus,setFocus]=useState(false);
+  const [pinned,setPinned]=useState(false);
+  const [dismissed,setDismissed]=useState(false);
+  const visible=!dismissed&&(hover||focus||pinned);
+
+  return <div className="jb-proposal-unavailable" data-dismissed={dismissed} onMouseEnter={()=>{setHover(true);setDismissed(false);}}
+    onMouseLeave={()=>setHover(false)} onKeyDown={event=>{
+      if(event.key==="Escape" && visible){setPinned(false);setDismissed(true);event.stopPropagation();}
+    }}>
+    <button className="button" type="button" disabled aria-describedby={id}>Proposer un morceau</button>
+    <button className="jb-proposal-help" type="button" aria-label="Pourquoi la proposition est indisponible ?"
+      aria-describedby={id} aria-expanded={visible}
+      onFocus={()=>{setFocus(true);setDismissed(false);}}
+      onBlur={()=>{setFocus(false);setPinned(false);}}
+      onClick={()=>{setPinned(!pinned);setDismissed(pinned);}}>?</button>
+    <span className="jb-proposal-tooltip" id={id} role="tooltip" data-visible={visible}>{reason}</span>
+  </div>;
+}
+
+function Programme({ data, admin, test, avatarBase, actionBusy, onPropose, onOpen, onMutation }: {
+  data:JukeboxData; admin:boolean; test:boolean; avatarBase:string; actionBusy:boolean;
+  onPropose:(entry:JukeboxEntry|"new")=>void; onOpen:(id:string)=>void;
+  onMutation:(action:string,entry?:JukeboxEntry)=>Promise<void>;
+}) {
+  const reason=data.unavailable==="reserved"
+    ? "Tu as déjà un morceau réservé ou diffusé sur cette période."
+    : "Tous les prochains créneaux sont réservés.";
+  const weeks=[...new Set(data.schedule.map(slot=>slot.week))];
+  const next=data.schedule.find(slot=>slot.slot===data.nextSlot);
+
+  return <section className="jb-panel jb-programme" aria-labelledby="jb-programme-title">
+    <header className="jb-programme__header">
+      <div>
+        <h2 id="jb-programme-title"><CalendarIcon /> Programmation</h2>
+        {data.nextSlot ? <p>Prochain créneau accessible <strong>{next ? formatJukeboxTime(next.start) : formatJukeboxDate(data.nextSlot)+" à 00 h"}</strong></p>
+          : <p>{reason}</p>}
+      </div>
+      {!test && (data.nextSlot
+        ? <button className="button" type="button" onClick={()=>onPropose("new")}>Proposer un morceau</button>
+        : <ProposalUnavailable reason={reason}/>)}
+      {admin && <button className="button button--dark" type="button" disabled={actionBusy}
+        onClick={()=>void onMutation("compact")}>Réorganiser les créneaux futurs</button>}
+    </header>
+    {!data.nextSlot && <p className="jb-programme-opening">
+      Prochaine ouverture possible le <strong>{formatJukeboxTime(data.nextOpening)}</strong>
+      {" · "}<Countdown key={data.nextOpening} until={data.nextOpening} initial={data.now}/>.
+      {data.unavailable==="full" ? " Une annulation peut libérer une place avant." : " L’accès dépend des places encore libres."}
+    </p>}
+    {admin && <p className="jb-muted">Après une annulation, les réservations avancent dans l’ordre. Si le déplacement crée deux propositions du même membre sur une semaine, le créneau reste libre.</p>}
+    {weeks.map(week=><div key={week} className="jb-week">
+      <header className="jb-week__heading">
+        <h3>{week===data.week?"Cette semaine":"Semaine prochaine"}</h3>
+        <p>{formatJukeboxWeek(week)}</p>
+      </header>
+      <div className="jb-slots">{data.schedule.filter(slot=>slot.week===week).map(slot=>{
+        const date=jukeboxCalendarDay(slot.slot);
+        const state=slotStates[slot.status];
+        const entry=slot.entry;
+        const track=visibleJukeboxTrack(slot,admin);
+        const mystery=slot.status==="reserved"&&!track;
+        return <article key={slot.slot} className="next-draw-card jb-slot" data-status={slot.status}>
+          <div className="jb-slot__heading">
+            <time dateTime={slot.slot}><span>{date.weekday}</span><strong>{date.day}</strong> {date.month}</time>
+            <small className="jb-slot__status"><span aria-hidden="true">{state.icon}</span>{state.label}</small>
+          </div>
+          {(track || mystery || slot.owner) && <div className="jb-slot__body">
+            <div className="jb-slot__copy">
+              {track && <><strong>{track.title}</strong><span>{track.artist}</span></>}
+              {mystery && <strong>Morceau mystère</strong>}
+              {slot.owner && <Avatar person={slot.owner} base={avatarBase} handle/>}
+            </div>
+            {(track || mystery) && <div className="jb-slot__cover">
+              {mystery
+                ? <svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
+                    <circle cx="32" cy="32" r="24"/><circle cx="32" cy="32" r="19"/><circle cx="32" cy="32" r="14"/>
+                    <path d="M27 29v-3a5 5 0 0 1 10 0v3" /><rect x="24" y="29" width="16" height="13" rx="2" fill="var(--jb-mystery-paper)"/><path d="M32 34v3"/>
+                  </svg> : <Cover key={track?.id} track={track} small/>}
+            </div>}
+          </div>}
+          {entry && (admin||slot.status!=="reserved") && <button className="button button--dark jb-slot__action" type="button" onClick={()=>onOpen(entry.id)}>Voir la fiche</button>}
+          {entry && slot.status==="reserved" && (entry.own||admin) && <div className="jb-inks jb-slot__actions">
+            <button className="button button--dark" type="button" onClick={()=>onPropose(entry)}>Modifier</button>
+            <button className="button button--dark" type="button" disabled={actionBusy} onClick={()=>void onMutation("cancel",entry)}>Annuler</button>
+          </div>}
+        </article>;
+      })}</div>
+    </div>)}
+  </section>;
+}
+
+const awardDescriptions: Record<Award,string> = {
+  weekly:"Le titre qui obtient la meilleure note moyenne.",
+  favorite:"Le titre qui réunit le plus de verdicts.",
+  divided:"Le titre sur lequel les notes divergent le plus.",
+  agreed:"Le titre sur lequel les notes se rejoignent le plus.",
+  perfect:"Les titres qui récoltent uniquement des 5 sur 5.",
+};
+const formatScore=(score:number)=>score.toLocaleString("fr-FR",{maximumFractionDigits:2});
+
+function AwardCard({ award, title, results, total, votes, avatarBase, onOpen }: {
+  award:Award;title:string;results:JukeboxResult[];total:number;votes:number;
+  avatarBase:string;onOpen:(id:string)=>void;
+}) {
+  const empty=!total ? "À décerner" : !votes ? "En attente de verdicts" : award==="perfect"
+    ? "Aucun 5/5 unanime" : "Il faut deux verdicts sur un même titre";
+  return <section className="jb-award" data-award={award}>
+    <header>
+      <JukeboxAwardArt award={award}/>
+      <div>
+        <h3>{title}</h3>
+        <p>{awardDescriptions[award]}</p>
+      </div>
+    </header>
+    {!results.length ? <span className="jb-award__empty">{empty}</span> : <>
+      {results.length>1&&award!=="perfect"&&<span className="jb-award__empty">Ex æquo</span>}
+      <ul className="jb-award__winners">{results.map(entry=>{
+        const criterion=award==="favorite" ? `${entry.count} verdict${entry.count===1?"":"s"}`
+          : award==="divided"||award==="agreed"
+            ? entry.spread===null ? "" : `Écart-type ${formatScore(entry.spread)}`
+            : entry.average===null ? "" : `${formatScore(entry.average)}/5`;
+        return <li key={entry.id}>
+          <button type="button" className="jb-award__track" onClick={()=>onOpen(entry.id)}>
+            <span className="jb-award__cover"><Cover key={entry.track?.id} track={entry.track} small/></span>
+            <span><strong>{entry.track?.title}</strong><span>{entry.track?.artist}</span></span>
+            <b>{criterion}</b>
+          </button>
+          <div className="jb-award__details">
+            <Avatar person={entry.owner} base={avatarBase}/>
+            <small>{award==="favorite"&&entry.average!==null ? `Moyenne ${formatScore(entry.average)}/5` : ratingText(entry.average,entry.count)}</small>
+          </div>
+        </li>;
+      })}</ul>
+    </>}
+  </section>;
 }
 
 export function Jukebox({ avatarBase,initialTrack,admin=false,canTest=false,testExit }: {
@@ -418,31 +584,8 @@ export function Jukebox({ avatarBase,initialTrack,admin=false,canTest=false,test
               : <p>Aucun morceau diffusé cette semaine.</p>)}
           </div>
         </section>}
-        <section className="jb-panel jb-programme">
-          <header className="jb-programme__header"><div><h2>Programmation</h2>
-            {data.nextSlot?<p>Première place accessible · {formatJukeboxDate(data.nextSlot)}</p>:<p>
-              {data.unavailable==="reserved"?"Tu as déjà un morceau réservé ou diffusé sur cette période.":"Tous les créneaux suivants sont pris."}
-              {" "}Prochaine ouverture possible dans <Countdown key={data.nextOpening} until={data.nextOpening} initial={data.now} />, si aucune place ne se libère avant.
-            </p>}
-          </div>
-            {!test && <button className="button" type="button" disabled={!data.nextSlot} onClick={()=>setProposal("new")}>Proposer un morceau</button>}
-            {admin && <button className="button button--dark" type="button" disabled={actionBusy} onClick={()=>void mutation("compact")}>Réorganiser les créneaux futurs</button>}
-          </header>
-          {admin && <p className="jb-muted">Après une annulation, les réservations avancent dans l’ordre. Si le déplacement crée deux propositions du même membre sur une semaine, le créneau reste libre.</p>}
-          {Array.from(new Set(data.schedule.map(slot=>slot.week))).map(week=><div key={week} className="jb-week">
-            <h3>Semaine du {formatJukeboxDate(week,false)}</h3>
-            <div className="jb-slots">{data.schedule.filter(slot=>slot.week===week).map(slot=><article key={slot.slot} className="next-draw-card jb-slot">
-              <strong>{formatJukeboxDate(slot.slot)}</strong><small>{slotLabels[slot.status]}</small>
-              {slot.owner && <Avatar person={slot.owner} base={avatarBase} />}
-              {slot.entry?.track && <span>{slot.entry.track.title} · {slot.entry.track.artist}</span>}
-              {slot.entry && (admin||slot.status!=="reserved") && <button className="button button--dark" type="button" onClick={()=>open(slot.entry!.id)}>Voir la fiche</button>}
-              {slot.entry && slot.status==="reserved" && (slot.entry.own||admin) && <div className="jb-inks">
-                <button className="button button--dark" type="button" onClick={()=>setProposal(slot.entry)}>Modifier</button>
-                <button className="button button--dark" type="button" disabled={actionBusy} onClick={()=>void mutation("cancel",slot.entry!)}>Annuler</button>
-              </div>}
-            </article>)}</div>
-          </div>)}
-        </section>
+        <Programme data={data} admin={admin} test={test} avatarBase={avatarBase} actionBusy={actionBusy}
+          onPropose={setProposal} onOpen={open} onMutation={mutation}/>
       </>}
 
       {data && !selectedId && tab==="history" && <section className="jb-panel">
@@ -470,19 +613,21 @@ export function Jukebox({ avatarBase,initialTrack,admin=false,canTest=false,test
         </div>}
       </section>}
 
-      {data && !selectedId && tab==="charts" && <section className="jb-panel">
-        <h2>Palmarès du Jukebox</h2>
-        <label>Période<select value={chartWeek} onChange={event=>setChartWeek(event.target.value)}>
-          <option value="">Toutes les semaines</option>{[...new Set(finished.filter(row=>row.week!==data.week||data.sunday).map(row=>row.week))].map(week=><option key={week} value={week}>Semaine du {formatJukeboxDate(week,false)}</option>)}
-        </select></label>
-        <p>{scoped.length} morceau{scoped.length===1?"":"x"} · {voteTotal} verdict{voteTotal===1?"":"s"} · {voteTotal?`Moyenne ${(totalScore/voteTotal).toLocaleString("fr-FR",{maximumFractionDigits:2})}/5`:"Aucune moyenne"}</p>
-        {awardKeys.map(key=><section className="jb-award" key={key}><h3>{!chartWeek&&key==="weekly"?"Meilleure moyenne":awards[key]}</h3>
-          {key==="favorite"&&<p className="jb-muted">Classé par nombre de verdicts.</p>}
-          {leaders[key].length ? <>
-            {leaders[key].length>1&&key!=="perfect"&&<p>Ex æquo</p>}
-            <TrackList results={leaders[key]} onOpen={open} winners={winning}/>
-          </> : <p>Aucune distinction pour cette période.</p>}
-        </section>)}
+      {data && !selectedId && tab==="charts" && <section className="jb-charts">
+        <header className="jb-charts__heading">
+          <h2>Palmarès du Jukebox</h2>
+          <label>Période<select value={chartWeek} onChange={event=>setChartWeek(event.target.value)}>
+            <option value="">Toutes les semaines</option>{[...new Set(finished.filter(row=>row.week!==data.week||data.sunday).map(row=>row.week))].map(week=><option key={week} value={week}>{formatJukeboxWeek(week)}</option>)}
+          </select></label>
+        </header>
+        <dl className="jb-chart-stats">
+          <div><dt>Morceaux diffusés</dt><dd>{scoped.length}</dd></div>
+          <div><dt>Verdicts</dt><dd>{voteTotal}</dd></div>
+          <div><dt>Moyenne générale</dt><dd>{voteTotal ? formatScore(totalScore/voteTotal)+"/5" : "—"}</dd></div>
+        </dl>
+        <div className="jb-awards">{awardKeys.map(award=><AwardCard key={award} award={award}
+          title={!chartWeek&&award==="weekly"?"Meilleure moyenne":awards[award]} results={leaders[award]}
+          total={scoped.length} votes={voteTotal} avatarBase={avatarBase} onOpen={open}/>)}</div>
       </section>}
       {data && proposal && <JukeboxProposal entry={proposal==="new"?undefined:proposal} nextSlot={data.nextSlot} admin={admin}
         onClose={()=>setProposal(null)} onSaved={refreshCurrent} onPreview={test ? chooseTestTrack : undefined}/>}

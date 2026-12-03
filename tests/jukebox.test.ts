@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { deezerTrackId, jukeboxDistinctions, type JukeboxResult, type JukeboxTrack } from "../src/lib/jukebox";
+import { deezerTrackId, formatJukeboxTime, formatJukeboxWeek, jukeboxCalendarDay, jukeboxDistinctions, visibleJukeboxTrack, type JukeboxResult, type JukeboxTrack } from "../src/lib/jukebox";
 import { editTestReview, simulateJukebox, testJukeboxDetail } from "../src/lib/jukebox-simulation";
 import { deezerReleaseYear, dominantJukeboxColors, jukeboxContrast, jukeboxDisc, jukeboxTheme } from "../src/lib/jukebox-appearance";
 import { renderClubMail } from "../src/lib/club-email/templates";
@@ -116,4 +116,25 @@ test("the generated palette keeps text readable on dark, light and neutral cover
     }
     assert.ok(jukeboxContrast(theme.onAccent,theme.accent)>=4.5);
   }
+});
+
+test("programme dates use Paris time and French week boundaries",()=>{
+  assert.equal(formatJukeboxWeek("2026-11-30"),"Du 30 novembre au 6 décembre 2026");
+  assert.equal(formatJukeboxWeek("2026-12-07"),"Du 7 au 13 décembre 2026");
+  assert.equal(formatJukeboxWeek("2026-12-28"),"Du 28 décembre 2026 au 3 janvier 2027");
+  assert.deepEqual(jukeboxCalendarDay("2026-12-02"),{weekday:"mercredi",day:"2",month:"décembre"});
+  assert.equal(formatJukeboxTime("2026-03-29T22:00:00Z"),"lundi 30 mars à 00 h");
+});
+
+test("programme cards keep a future title private and show the owner's cover",()=>{
+  const track={...testTrack(2022),cover:"https://cdn-images.dzcdn.net/example.jpg"};
+  const active=simulateJukebox("full",[track],{}).schedule[0];
+  const entry={...active.entry!,own:false};
+  const reserved={...active,status:"reserved" as const,entry};
+  assert.equal(visibleJukeboxTrack({...reserved,entry:null},false),null);
+  assert.equal(visibleJukeboxTrack(reserved,false),null);
+  assert.equal(visibleJukeboxTrack(reserved,true),track);
+  assert.equal(visibleJukeboxTrack({...reserved,entry:{...entry,own:true}},false),track);
+  assert.equal(visibleJukeboxTrack(active,false),track);
+  assert.equal(jukeboxDisc(deezerReleaseYear("2022-03-18")),"cd");
 });

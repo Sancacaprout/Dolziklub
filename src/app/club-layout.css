@@ -1,14 +1,19 @@
 html { scroll-padding-top: var(--site-nav-offset, 84px); }
+html { scrollbar-width:none; }
+html::-webkit-scrollbar { display:none; }
+@media (forced-colors:active) {
+  html { scrollbar-width:auto; }
+  html::-webkit-scrollbar { display:initial; }
+}
 .site-header {
   position: sticky;
   top: 0;
   z-index: 105;
   background: var(--paper);
-  box-shadow: 0 6px 14px #1c181412;
+  border-bottom:var(--line);
 }
 @media (max-width:700px) {
   html { --site-nav-offset: 72px; }
-  .site-header { min-height: 68px; }
   .site-header nav { top:100%; max-height:calc(100dvh - 68px); }
 }
 .ranked-album-link { display:flex; align-items:center; gap:.65rem; min-width:0; }
@@ -105,7 +110,6 @@ body:has(> .profile-theme--full-page) {
   background:var(--profile-nav-background);
   color:var(--profile-nav-text);
   border-color:var(--profile-nav-line);
-  box-shadow:0 6px 16px #100a1618;
 }
 :is(body.profile-theme-page,body:has(> .profile-theme--full-page)) > .site-header .logo i {
   color:var(--profile-nav-accent);

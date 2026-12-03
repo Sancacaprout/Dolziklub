@@ -69,3 +69,40 @@ export function formatJukeboxDate(date: string, weekday = true) {
 export function durationLabel(seconds: number | null) {
   return seconds && seconds > 0 ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : "";
 }
+
+const calendarDate = (date: string) => new Date(date + "T12:00:00Z");
+const paris = "Europe/Paris";
+
+export function jukeboxCalendarDay(date: string) {
+  const value=calendarDate(date);
+  const parts=new Intl.DateTimeFormat("fr-FR",{timeZone:paris,weekday:"long",day:"numeric",month:"long"}).formatToParts(value);
+  return {
+    day:parts.find(part=>part.type==="day")?.value ?? "",
+    weekday:parts.find(part=>part.type==="weekday")?.value ?? "",
+    month:parts.find(part=>part.type==="month")?.value ?? "",
+  };
+}
+
+export function formatJukeboxWeek(week: string) {
+  const first=calendarDate(week);
+  const last=new Date(first);
+  last.setUTCDate(last.getUTCDate()+6);
+  const full=new Intl.DateTimeFormat("fr-FR",{timeZone:paris,day:"numeric",month:"long",year:"numeric"});
+  const month=new Intl.DateTimeFormat("fr-FR",{timeZone:paris,day:"numeric",month:"long"});
+  const start=first.getUTCFullYear()!==last.getUTCFullYear() ? full.format(first)
+    : first.getUTCMonth()!==last.getUTCMonth() ? month.format(first)
+    : new Intl.DateTimeFormat("fr-FR",{timeZone:paris,day:"numeric"}).format(first);
+  return `Du ${start} au ${full.format(last)}`;
+}
+
+export function formatJukeboxTime(value: string) {
+  const date=new Date(value);
+  const day=new Intl.DateTimeFormat("fr-FR",{timeZone:paris,weekday:"long",day:"numeric",month:"long"}).format(date);
+  const clock=new Intl.DateTimeFormat("fr-FR",{timeZone:paris,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(date);
+  return `${day} à ${clock.replace(":00"," h").replace(":"," h ")}`;
+}
+
+export function visibleJukeboxTrack(slot: JukeboxSlot, admin: boolean) {
+  if (slot.status==="reserved" && !slot.entry?.own && !admin) return null;
+  return slot.entry?.track ?? null;
+}

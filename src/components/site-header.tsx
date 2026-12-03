@@ -71,14 +71,16 @@ export function SiteHeader() {
 
   return (
     <header className="site-header">
-      <Link href="/" className="logo" onClick={closeMenu}>DOL <i>ZIKLUB</i></Link>
-      <button type="button" className="menu-toggle" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="main-nav">Menu</button>
-      <nav id="main-nav" className={open ? "open" : ""} aria-label="Navigation principale">
-        {links.filter(([,href])=>href!=="/jukebox"||accountHref==="/compte").map(([label, href]) => <Link key={href} href={href} aria-current={currentPage(href)} onClick={closeMenu}>{label}</Link>)}
-        {isAdmin && <Link className="admin-nav-link" href="/admin" prefetch={false} aria-current={currentPage("/admin")} onClick={closeMenu}>ADMIN</Link>}
-        <Link href={accountHref} aria-current={currentPage(accountHref)} onClick={closeMenu}>{accountLabel}</Link>
-        <Link className="random-link" href="/hasard" aria-current={currentPage("/hasard")} onClick={closeMenu}>Album au hasard ↗</Link>
-      </nav>
+      <div className="site-header__inner">
+        <Link href="/" className="logo" onClick={closeMenu}>DOL <i>ZIKLUB</i></Link>
+        <button type="button" className="menu-toggle" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="main-nav">Menu</button>
+        <nav id="main-nav" className={open ? "open" : ""} aria-label="Navigation principale">
+          {links.filter(([,href])=>href!=="/jukebox"||accountHref==="/compte").map(([label, href]) => <Link key={href} href={href} aria-current={currentPage(href)} onClick={closeMenu}>{label}</Link>)}
+          {isAdmin && <Link className="admin-nav-link" href="/admin" prefetch={false} aria-current={currentPage("/admin")} onClick={closeMenu}>ADMIN</Link>}
+          <Link href={accountHref} aria-current={currentPage(accountHref)} onClick={closeMenu}>{accountLabel}</Link>
+          <Link className="random-link" href="/hasard" aria-current={currentPage("/hasard")} onClick={closeMenu}>Album au hasard ↗</Link>
+        </nav>
+      </div>
     </header>
   );
 }
