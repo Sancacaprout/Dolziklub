@@ -8,7 +8,7 @@ import { awardKeys,awards,durationLabel,formatJukeboxDate,formatJukeboxTime,form
 import { editTestReview, simulateJukebox, testJukeboxDetail, testScenarios, type TestReviews, type TestScenario } from "@/lib/jukebox-simulation";
 import { jukeboxDisc, jukeboxTheme } from "@/lib/jukebox-appearance";
 import { JukeboxPreview } from "@/components/jukebox-preview";
-import { useJukeboxReveal } from "@/components/jukebox-reveal";
+import { jukeboxOutgoingMs, useJukeboxReveal } from "@/components/jukebox-reveal";
 import { JukeboxAwardArt } from "@/components/jukebox-award-art";
 import { RatingDisplay } from "@/components/rating-display";
 import { JukeboxProposal,jukeboxRequest } from "@/components/jukebox-proposal";
@@ -625,7 +625,8 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
     }));
   };
 
-  return <main className="page jukebox-page" data-reveal-phase={reveal.phase}>
+  return <main className="page jukebox-page" data-reveal-phase={reveal.phase}
+    style={{ "--jb-outgoing-duration": `${jukeboxOutgoingMs}ms` } as CSSProperties}>
       <JukeboxAtmosphere palette={atmospherePalette} />
       {testExit && <div className="jb-test-banner">
         <strong>MODE TEST — ADMINISTRATEUR</strong>

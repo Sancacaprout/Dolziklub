@@ -598,8 +598,17 @@ body[data-jb-atmosphere] .jb-signature::after {
   .jb-preview__levels i:nth-child(2) { animation-delay:-.21s!important; }
   .jb-preview__levels i:nth-child(3) { animation-delay:-.57s!important; }
   .jb-preview__levels i:nth-child(4) { animation-delay:-.34s!important; }
-  .jukebox-page[data-reveal-phase="outgoing"] .jb-disc { animation:jb-sleeve-close 550ms ease-in both; }
-  .jukebox-page[data-reveal-phase="outgoing"] :is(.jb-track-heading,.cover-frame,.jb-signature) { animation:jb-release 570ms 45ms ease-in both; }
+  .jukebox-page[data-reveal-phase="outgoing"] {
+    --jb-sleeve-close-duration:550ms;
+    --jb-cover-fade-duration:calc(var(--jb-outgoing-duration) - var(--jb-sleeve-close-duration) - 40ms);
+  }
+  .jukebox-page[data-reveal-phase="outgoing"] .jb-disc {
+    animation:jb-sleeve-close var(--jb-sleeve-close-duration) ease-in-out both;
+  }
+  .jukebox-page[data-reveal-phase="outgoing"] .jb-sleeve .cover-frame {
+    animation:jb-cover-out var(--jb-cover-fade-duration) var(--jb-sleeve-close-duration) ease-in both;
+  }
+  .jukebox-page[data-reveal-phase="outgoing"] :is(.jb-track-heading,.jb-signature) { animation:jb-release 570ms 45ms ease-in both; }
   .jukebox-page[data-reveal-phase="incoming"] .jb-signature { animation:jb-press-in 700ms 230ms both; }
   .jukebox-page[data-reveal-phase="incoming"] .jb-signature::after { animation:jb-underline-in 900ms 540ms both; }
   .jukebox-page[data-reveal-phase="incoming"] .jb-feature .cover-frame { animation:jb-press-in 740ms 100ms both; }
@@ -610,7 +619,11 @@ body[data-jb-atmosphere] .jb-signature::after {
 @keyframes jb-release { to { opacity:.14; transform:translateY(-9px); } }
 @keyframes jb-press-in { from { opacity:0; transform:translateY(12px); } }
 @keyframes jb-underline-in { from { opacity:0; transform:scaleX(0); } }
-@keyframes jb-sleeve-close { to { opacity:0; transform:translate(-51%,-50%) rotate(-18deg); } }
+@keyframes jb-sleeve-close {
+  from { visibility:visible; transform:translateY(-50%); }
+  to { visibility:hidden; transform:translate(-66.4%,-50%) rotate(-18deg); }
+}
+@keyframes jb-cover-out { to { opacity:0; transform:translateY(-9px); } }
 @keyframes jb-level { to { transform:scaleY(.95); } }
 @media (forced-colors:active) {
   body[data-jb-atmosphere] .jb-signature { background:none; -webkit-text-fill-color:CanvasText; }

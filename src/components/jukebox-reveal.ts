@@ -3,6 +3,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { JukeboxEntry } from "@/lib/jukebox";
 
+export const jukeboxOutgoingMs = 870;
+
 type Phase = "preparing" | "outgoing" | "incoming" | "done" | "fallback";
 type Scene = { key: string; phase: Phase; entry: JukeboxEntry | null };
 const prepared = new Map<string, Promise<void>>();
@@ -156,7 +158,7 @@ export function useJukeboxReveal({ target, previous, memberId, seen, rehearsal, 
           skipAction.current = finish;
           if (previousReady) {
             render("outgoing", previousReady);
-            timer = window.setTimeout(reveal, 620);
+            timer = window.setTimeout(reveal, jukeboxOutgoingMs);
           } else {
             reveal();
           }
