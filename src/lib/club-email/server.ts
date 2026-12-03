@@ -89,7 +89,7 @@ export async function drainEmailQueue(
 export const emailPreviewItem = (type: EmailItem["type"]): EmailItem => ({
   type, title: type === "update" ? "Exemple de mise à jour" : "Exemple d’album",
   artist: "Artiste de démonstration", proposer: "Membre exemple", draw: 42,
-  href: type === "update" ? "/mises-a-jour" : "/tableur",
+  href: type === "update" ? "/mises-a-jour" : type === "jukebox" ? "/jukebox" : "/tableur",
   proposalHref: type === "draw" ? "/tableur" : undefined,
   task: "Ton avis de démonstration",
   due: ["album", "global", "proposal", "verdict", "j3", "j1", "late"].includes(type)

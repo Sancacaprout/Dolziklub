@@ -31,6 +31,7 @@ function itemCopy(item: EmailItem, now: number) {
     late: `${item.task || "Une action"} est toujours attendue après son échéance.`,
     extra_request: `${item.proposer || "Un membre du club"} te demande de choisir un album pour une écoute supplémentaire.`,
     extra_album: `${item.proposer || "Le membre sollicité"} t’a proposé ${album || "un album"} pour ton écoute supplémentaire.`,
+    jukebox: `Découvre ${album || "le nouveau morceau"}${item.proposer ? `, proposé par ${item.proposer}` : ""} dans le Jukebox.`,
     update: item.title ? `La mise à jour « ${item.title} » est disponible sur le site.` : "Une mise à jour du site vient d’être annoncée.",
   }[item.type];
   return [copy, timing].filter(Boolean).join(" ");

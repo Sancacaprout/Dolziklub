@@ -6,8 +6,8 @@ import { renderClubMail, renderConfirmation } from "../src/lib/club-email/templa
 import { sendBrevo } from "../src/lib/club-email/brevo";
 import { notificationHref, notificationPresentation } from "../src/lib/internal-notifications";
 
-test("all eleven templates have working local icons, escaped HTML and a text alternative", () => {
-  assert.equal(emailKeys.length,11);
+test("all twelve templates have working local icons, escaped HTML and a text alternative", () => {
+  assert.equal(emailKeys.length,12);
   for(const type of emailKeys){
     const mail=renderClubMail("<Mélanie>",[{type,title:"<Album>",artist:"Artiste & moi",href:"/tableur?review=demo",draw:123}]);
     assert.equal(mail.subject,emailTypes[type][0]);

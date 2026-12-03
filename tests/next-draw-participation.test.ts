@@ -14,7 +14,7 @@ test("desktop and mobile use the same navigation order and the admin links are g
   const tableur = readFileSync("src/components/tableur-board.tsx", "utf8");
   const links = header.slice(header.indexOf("const links ="), header.indexOf("] as const;"));
   assert.deepEqual([...links.matchAll(/"\s*,\s*"(\/[^"]*)"/g)].map(match => match[1]),
-    ["/", "/tableur", "/albums", "/membres", "/classements", "/memes", "/tribunal", "/mises-a-jour", "/idees"]);
+    ["/", "/tableur", "/albums", "/jukebox", "/membres", "/classements", "/memes", "/tribunal", "/mises-a-jour", "/idees"]);
   assert.match(header, /isAdmin && <Link[^>]*href="\/admin"[\s\S]*?href=\{accountHref\}/);
   assert.match(tableur, /visibleTabs = isAdmin \? \[\.\.\.tabs, adminTab, historyTab\] : tabs/);
   assert.match(tableur, /activeTab === "admin" && isAdmin && <AdminDraws/);

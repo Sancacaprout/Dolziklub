@@ -9,6 +9,7 @@ export const emailTypes = {
   late: ["Album ou proposition en retard", "Quand une action reste à faire après l’échéance.", "avertissement"],
   extra_request: ["Nouvelle demande d’écoute supplémentaire", "Quand un membre te demande de choisir un album.", "nouvelle_demande_ecoute_supplementaire"],
   extra_album: ["Album supplémentaire reçu", "Quand le membre sollicité te propose un album.", "album_propose_pour_ton_ecoute_supplementaire"],
+  jukebox: ["Nouveau morceau du Jukebox disponible", "Quand un morceau entre en diffusion dans le Jukebox.", "nouvel_album_global_a_ecouter"],
   update: ["Nouvelle mise à jour du site", "Quand l’équipe annonce une mise à jour déjà publiée.", "nouvelle_mise_a_jour_du_site"],
 } as const;
 

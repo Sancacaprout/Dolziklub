@@ -458,7 +458,7 @@ body.profile-theme-page .account-kouize-editor .button,body.profile-theme-page .
 html,body { max-width:100%; overflow-x:clip; }
 img,svg,video,canvas { max-width:100%; }
 .page>*,.section>*,.feature>*,.split-section>*,.review-sheet>*,.footer--site>* { min-width:0; }
-@media (max-width:1180px) {
+@media (max-width:1220px) {
   .site-header { min-height:68px; position:relative; }
   .menu-toggle { display:block; min-height:44px; padding:0; cursor:pointer; }
   .site-header nav { display:none; position:absolute; z-index:70; top:67px; left:0; right:0; max-height:calc(100vh - 80px); overflow:auto; padding:.8rem; border:var(--line); background:var(--paper); box-shadow:5px 5px 0 var(--ink); flex-direction:column; align-items:stretch; gap:0; }

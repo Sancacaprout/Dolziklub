@@ -8,7 +8,7 @@ import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/c
 import { createDeferredAuthSync } from "@/lib/supabase/deferred-auth-sync";
 
 const links = [
-  ["Accueil", "/"], ["Tableur", "/tableur"], ["Albums", "/albums"], ["Membres", "/membres"],
+  ["Accueil", "/"], ["Tableur", "/tableur"], ["Albums", "/albums"], ["Le Jukebox", "/jukebox"], ["Membres", "/membres"],
   ["Classements", "/classements"], ["Mèmes", "/memes"], ["Le Tribunal", "/tribunal"],
   ["Mises à jour", "/mises-a-jour"], ["Idées", "/idees"],
 ] as const;
@@ -74,7 +74,7 @@ export function SiteHeader() {
       <Link href="/" className="logo" onClick={closeMenu}>DOL <i>ZIKLUB</i></Link>
       <button type="button" className="menu-toggle" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="main-nav">Menu</button>
       <nav id="main-nav" className={open ? "open" : ""} aria-label="Navigation principale">
-        {links.map(([label, href]) => <Link key={href} href={href} aria-current={currentPage(href)} onClick={closeMenu}>{label}</Link>)}
+        {links.filter(([,href])=>href!=="/jukebox"||accountHref==="/compte").map(([label, href]) => <Link key={href} href={href} aria-current={currentPage(href)} onClick={closeMenu}>{label}</Link>)}
         {isAdmin && <Link className="admin-nav-link" href="/admin" prefetch={false} aria-current={currentPage("/admin")} onClick={closeMenu}>ADMIN</Link>}
         <Link href={accountHref} aria-current={currentPage(accountHref)} onClick={closeMenu}>{accountLabel}</Link>
         <Link className="random-link" href="/hasard" aria-current={currentPage("/hasard")} onClick={closeMenu}>Album au hasard ↗</Link>

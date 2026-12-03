@@ -27,7 +27,7 @@ html { scroll-padding-top: var(--site-nav-offset, 84px); }
 .member-card__stats div { display:flex; flex-direction:column-reverse; }
 .member-card__stats dt { font:.7rem var(--font-mono),monospace; }
 .member-card__stats dd { margin:0; font-weight:700; font-size:1.2rem; }
-@media (min-width:1181px) { .site-header nav { gap:clamp(.65rem,1.05vw,1.2rem); } }
+@media (min-width:1221px) { .site-header nav { gap:clamp(.65rem,1.05vw,1.2rem); } }
 .site-header nav [aria-current="page"] { text-decoration:underline 2px var(--profile-nav-accent,var(--red)); text-underline-offset:.35em; }
 .site-header nav :focus-visible,.site-header .menu-toggle:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
 
@@ -132,7 +132,7 @@ body:has(> .profile-theme--full-page) > .footer--site {
   border-color:var(--profile-nav-line);
 }
 :is(body.profile-theme-page,body:has(> .profile-theme--full-page)) > .footer--site :is(.footer-brand p,.footer-brand>a,.footer-column h2,.footer-links a,.footer-bottom,.footer-bottom a) { color:inherit; }
-@media (max-width:1180px) {
+@media (max-width:1220px) {
   :is(body.profile-theme-page,body:has(> .profile-theme--full-page)) > .site-header nav {
     background:var(--profile-nav-background);
     border-color:var(--profile-nav-line);

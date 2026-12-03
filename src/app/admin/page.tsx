@@ -64,6 +64,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <MemberDirectory access={access} />
       </Suspense>
     </section>
+    <section className={styles.panel} aria-labelledby="admin-jukebox">
+      <h2 id="admin-jukebox">Le Jukebox</h2>
+      <p className={styles.notice}>Consulte la programmation, les archives et les envois. Gère les propositions et les verdicts signalés.</p>
+      <Link className="button" href="/admin/jukebox">Gérer le Jukebox</Link>
+    </section>
     <AdminClubEmail />
   </main>;
 }
