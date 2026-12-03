@@ -77,11 +77,11 @@ export function JukeboxProposal({ entry, nextSlot, admin, onClose, onSaved }: {
     } finally { setBusy(false); }
   };
 
-  return <dialog ref={dialog} className="jb-dialog" aria-labelledby="jb-proposal-title"
+  return <dialog ref={dialog} className="next-draw-dialog jb-dialog" aria-labelledby="jb-proposal-title"
     onCancel={event => {event.preventDefault(); if (!busy) onClose();}}>
     <header className="jb-dialog__heading">
       <h2 id="jb-proposal-title">{entry ? "Modifier la proposition" : "Proposer un morceau"}</h2>
-      <button type="button" className="jb-button" disabled={busy} onClick={onClose}>Fermer</button>
+      <button type="button" className="button button--dark" disabled={busy} onClick={onClose}>Fermer</button>
     </header>
     <p>{target ? `Créneau du ${formatJukeboxDate(target)}` : "La programmation a changé. Aucun créneau n’est disponible."}</p>
     <label>Rechercher un morceau ou coller son lien Deezer
@@ -105,12 +105,12 @@ export function JukeboxProposal({ entry, nextSlot, admin, onClose, onSaved }: {
         <textarea value={note} maxLength={600} rows={3} onChange={event=>setNote(event.target.value)} />
       </label>
       {needsReason && <label>Motif de la modification<input required maxLength={500} value={reason} onChange={event=>setReason(event.target.value)} /></label>}
-      <button type="submit" className="jb-button jb-button--strong" disabled={busy || !selected || !target}>
+      <button type="submit" className="button" disabled={busy || !selected || !target}>
         {busy ? "Chargement…" : entry ? "Enregistrer" : "Confirmer la réservation"}
       </button>
     </form>
     {message && <p role="status">{message}</p>}
-    {message && query.trim().length>=3 && !searching && <button className="jb-button" type="button" disabled={busy}
+    {message && query.trim().length>=3 && !searching && <button className="button button--dark" type="button" disabled={busy}
       onClick={()=>setRetry(current=>current+1)}>Réessayer la recherche</button>}
   </dialog>;
 }
