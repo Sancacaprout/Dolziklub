@@ -1,5 +1,14 @@
-import type { ReactNode } from "react";
+import Image from "next/image";
+import { useState, type ReactNode } from "react";
 import type { Award } from "@/lib/jukebox";
+
+const awardImages: Record<Award, string> = {
+  weekly:"meilleure-moyenne",
+  favorite:"favori-du-club",
+  divided:"la-zizanie",
+  agreed:"tous-d-accord",
+  perfect:"le-sans-faute",
+};
 
 const symbols: Record<Award, ReactNode> = {
   weekly:<>
@@ -34,6 +43,11 @@ const symbols: Record<Award, ReactNode> = {
 };
 
 export function JukeboxAwardArt({ award }: { award: Award }) {
+  const [unavailable, setUnavailable] = useState<Award | null>(null);
+  if (unavailable !== award) {
+    return <Image className="jb-award-art" src={`/jukebox/awards/${awardImages[award]}.webp`}
+      alt="" aria-hidden="true" width={320} height={240} unoptimized onError={()=>setUnavailable(award)} />;
+  }
   return <svg className="jb-award-art" viewBox="0 0 160 120" aria-hidden="true" focusable="false"
     fill="none" stroke="var(--jb-art-ink)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M18 105h124M21 15h118" opacity=".18" strokeDasharray="2 4" />
