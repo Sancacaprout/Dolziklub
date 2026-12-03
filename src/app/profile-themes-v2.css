@@ -3,7 +3,8 @@
 .profile-theme--full-page[data-profile-theme]{overflow-x:clip}.profile-theme--full-page[data-profile-theme] :focus-visible{outline-color:var(--profile-accent)}
 .profile-theme--full-page[data-profile-theme] .member-archive__heading,.profile-theme--full-page[data-profile-theme] .profile-favorites .member-archive__heading{border-bottom:var(--profile-section-divider)}
 .profile-theme--full-page[data-profile-theme] .profile-favorite-card__cover,.profile-theme--full-page[data-profile-theme] .favorite-artist-card__portrait,.profile-theme--full-page[data-profile-theme] .favorite-clip-player iframe{border:var(--profile-image-border);border-radius:var(--profile-image-radius)}
-.profile-theme--full-page[data-profile-theme] .button,.profile-theme--full-page[data-profile-theme] .music-link{border-radius:var(--profile-button-radius);box-shadow:var(--profile-button-shadow)}
+.profile-theme--full-page[data-profile-theme] .button{--relief-depth:3px;border-radius:var(--profile-button-radius);box-shadow:var(--relief-shadow)}
+.profile-theme--full-page[data-profile-theme] .music-link{border-radius:var(--profile-button-radius);box-shadow:var(--profile-button-shadow)}
 
 /* Archive: classified folders, rigid index cards and administrative stamps. */
 :where(body:has(> .profile-theme--full-page[data-profile-theme="archive"])),

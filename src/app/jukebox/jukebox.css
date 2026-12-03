@@ -82,15 +82,13 @@ body[data-jb-atmosphere] > .jukebox-page :is(.jb-panel,.jb-slot,.jb-feature,.jb-
 }
 body[data-jb-atmosphere="dark"] > .jukebox-page :is(input,textarea,select,audio) { color-scheme:dark; }
 body[data-jb-atmosphere] > .jukebox-page :is(.jb-feature .eyebrow,.jb-countdown,.jb-tile button:hover b) { color:var(--blue); }
-body[data-jb-atmosphere] > .jukebox-page :is(.button:not(.jb-platform,.jb-proposal-action),.sheet-tabs button.active) {
+body[data-jb-atmosphere] > .jukebox-page :is(.button:not(.jb-platform,.jb-proposal-action,:disabled),.sheet-tabs button.active) {
   color:var(--jb-scene-onAccent);
   background:var(--blue);
-  border-color:var(--blue);
 }
-body[data-jb-atmosphere] > .jukebox-page :is(.button--dark,.sheet-tabs button:not(.active)) {
+body[data-jb-atmosphere] > .jukebox-page :is(.button--dark:not(:disabled),.sheet-tabs button:not(.active)) {
   color:var(--ink);
   background:var(--paper);
-  border-color:var(--jb-scene-border);
 }
 body[data-jb-atmosphere] > .jukebox-page :is(.rating,.jb-feature blockquote) {
   border-color:var(--blue);
@@ -139,7 +137,7 @@ body[data-jb-atmosphere]:has(> .jukebox-page) > .site-header nav :focus-visible 
 .jukebox-page .sheet-tabs { margin:2rem 0 1.5rem; }
 .jukebox-page .sheet-tabs button,
 .jukebox-page .button { min-height:44px; }
-.jukebox-page .button:disabled { opacity:.62; cursor:default; transform:none; }
+
 .jukebox-page .button { text-align:center; }
 .jb-panel,.jb-feature {
   min-width:0;
@@ -281,7 +279,7 @@ body[data-jb-atmosphere]:has(> .jukebox-page) > .site-header nav :focus-visible 
     transition:transform 150ms ease,box-shadow 150ms ease,background-color 620ms ease,color 520ms ease;
   }
   .jb-tile button:hover,.jb-tile button:focus-visible { transform:translateY(-2px); }
-  .jukebox-page :is(.button,.sheet-tabs button):active { transform:translate(1px,1px); }
+
   .jb-disc { transition:transform 400ms cubic-bezier(.2,.7,.25,1); }
   .jb-disc__face { animation:jb-disc-spin 15s linear infinite paused; }
   .jb-disc[data-playing="true"] .jb-disc__face { animation-play-state:running; }
@@ -373,17 +371,8 @@ body[data-jb-atmosphere] .jukebox-page .jb-slot[data-status="expired"] { backgro
 .jb-slot__cover > svg { display:block; width:100%; height:100%; }
 :is(.jb-slot__cover,.jb-award__cover) .jb-cover--empty { font-size:1.4rem; }
 .jb-slot__actions,.jb-slot__action { justify-self:start; }
-.jb-slot .button { padding:.45rem .65rem; box-shadow:2px 2px 0 var(--ink); }
+.jb-slot .button { --relief-depth:3px; padding:.45rem .65rem; }
 .jb-proposal-unavailable { position:relative; display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; max-width:100%; }
-.jukebox-page .jb-proposal-action { border-color:#171715; box-shadow:4px 4px 0 #171715; }
-.jukebox-page .jb-proposal-action:disabled {
-  opacity:1;
-  color:#524a43;
-  background:#e2dad1;
-  border-color:#857871;
-  box-shadow:3px 3px 0 #857871;
-  cursor:not-allowed;
-}
 .jb-proposal-help {
   width:44px;
   min-height:44px;
@@ -431,16 +420,13 @@ body[data-jb-atmosphere] .jukebox-page .jb-slot[data-status="expired"] { backgro
   padding:.55rem .35rem;
   background:var(--platform-color);
   color:var(--platform-text);
-  border-color:var(--ink);
-  box-shadow:3px 3px 0 var(--ink);
+  --relief-depth:3px;
   font-size:.7rem;
   line-height:1.3;
 }
-body[data-jb-atmosphere] .jukebox-page .jb-platforms .jb-platform { background:var(--platform-color); color:var(--platform-text); border-color:var(--ink); }
 .jb-platform[data-platform="deezer"] { --platform-color:#6d28d9; --platform-text:#fff; }
 .jb-platform[data-platform="spotify"] { --platform-color:#1db954; --platform-text:#08140c; }
 .jb-platform[data-platform="youtube"] { --platform-color:#b91520; --platform-text:#fff; }
-.jukebox-page .jb-platforms .jb-platform:hover { filter:brightness(.93); }
 .jb-feature .text-link { margin:0; width:fit-content; }
 
 .jb-charts { margin-top:2rem; }
