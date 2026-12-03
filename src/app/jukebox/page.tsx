@@ -11,5 +11,6 @@ export const metadata: Metadata = { title:"Le Jukebox — DOL ZIKLUB",robots:{in
 export default async function JukeboxPage({ searchParams }: { searchParams: Promise<{ morceau?: string }> }) {
   const member = await clubMemberAccess().catch(() => null);
   if (!member) redirect("/connexion");
-  return <Jukebox avatarBase={jukeboxAvatarBase()} initialTrack={(await searchParams).morceau} />;
+  const { data: profile } = await member.client.from("member_profiles").select("role").eq("id", member.member).maybeSingle();
+  return <Jukebox avatarBase={jukeboxAvatarBase()} initialTrack={(await searchParams).morceau} canTest={profile?.role === "admin"} />;
 }

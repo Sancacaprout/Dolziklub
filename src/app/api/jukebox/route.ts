@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getAdminAccess } from "@/lib/admin-access";
 import { clubMemberAccess, sameOrigin } from "@/lib/club-email/server";
 import { cleanText, consumeSearchQuota } from "@/lib/music-server";
 import { lookupJukeboxTracks, resolveJukeboxLink, resolveJukeboxTrack } from "@/lib/jukebox-server";
@@ -10,10 +11,36 @@ const json = (body: unknown, status = 200) => Response.json(body, { status, head
 const error = (message: string,status: number) => json({error:message},status);
 const problem = "Le Jukebox est momentanément indisponible. Réessaie dans un instant.";
 
+function validTrackId(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+}
+
+async function catalogueResponse(action: "search" | "resolve", form: { query?: unknown; trackId?: unknown }) {
+  if (action === "resolve") {
+    if (!validTrackId(form.trackId)) return error("Sélectionne un morceau Deezer.",400);
+    return json({track:await resolveJukeboxTrack(form.trackId)});
+  }
+  const query = cleanText(form.query,180);
+  if (query.length < 3) return json({results:[]});
+  if (/^https?:/i.test(query)) {
+    const trackId = await resolveJukeboxLink(query);
+    if (!trackId) return error("Colle le lien Deezer d’un morceau.",400);
+    return json({results:[await resolveJukeboxTrack(trackId)]});
+  }
+  return json({results:await lookupJukeboxTracks(query)});
+}
+
+function catalogueError(reason: unknown) {
+  return reason instanceof Error && reason.message === "not_found"
+    ? error("Ce morceau n’est plus disponible dans Deezer.",404)
+    : error("La recherche Deezer est momentanément indisponible. Réessaie dans un instant.",503);
+}
+
 export async function GET(request: Request) {
   const access = await clubMemberAccess().catch(() => null);
   if (!access) return error("Connexion membre requise.",401);
   const params = new URL(request.url).searchParams;
+  if (params.get("test") === "1") return error("Utilise la recherche du mode test.",405);
   const id = params.get("id");
   if (id && !uuid(id)) return error("Morceau introuvable.",404);
   const p_admin = params.get("admin") === "1";
@@ -26,10 +53,17 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return error("Requête refusée.",403);
-  const access = await clubMemberAccess().catch(() => null);
-  if (!access) return error("Connexion membre requise.",401);
   const form = await request.json().catch(() => null);
   const action = form?.action;
+  if (new URL(request.url).searchParams.get("test") === "1") {
+    const admin = await getAdminAccess();
+    if (admin.status !== "admin") return error("Accès administrateur requis.",admin.status === "signed-out" ? 401 : 403);
+    if (action !== "search" && action !== "resolve") return error("Seule la recherche Deezer est disponible en mode test.",400);
+    try { return await catalogueResponse(action,form); }
+    catch (reason) { return catalogueError(reason); }
+  }
+  const access = await clubMemberAccess().catch(() => null);
+  if (!access) return error("Connexion membre requise.",401);
   const id = uuid(form?.id);
   const reason = cleanText(form?.reason,500);
   const note = cleanText(form?.note,600);
@@ -46,34 +80,23 @@ export async function POST(request: Request) {
     }
     const catalogue = action === "search" || action === "resolve" || action === "reserve" || action === "replace";
     if (catalogue && !await consumeSearchQuota(access.member,"track")) return error("Trop de recherches. Réessaie dans quelques minutes.",429);
-    if (action === "search") {
-      const query = cleanText(form.query,180);
-      if (query.length < 3) return json({results:[]});
-      if (/^https?:/i.test(query)) {
-        const trackId = await resolveJukeboxLink(query);
-        if (!trackId) return error("Colle le lien Deezer d’un morceau.",400);
-        return json({results:[await resolveJukeboxTrack(trackId)]});
-      }
-      return json({results:await lookupJukeboxTracks(query)});
-    }
-    if (!["resolve","reserve","replace","note","cancel","withdraw","compact"].includes(action)) return error("Action inconnue.",400);
-    if (!["resolve","reserve","compact"].includes(action) && !id) return error("Réservation introuvable.",404);
-    const needsTrack = ["resolve","reserve","replace"].includes(action);
-    if (needsTrack && (typeof form.trackId !== "number" || !Number.isSafeInteger(form.trackId) || form.trackId < 1)) {
+    if (action === "search" || action === "resolve") return await catalogueResponse(action,form);
+    if (!["reserve","replace","note","cancel","withdraw","compact"].includes(action)) return error("Action inconnue.",400);
+    if (!["reserve","compact"].includes(action) && !id) return error("Réservation introuvable.",404);
+    const needsTrack = action === "reserve" || action === "replace";
+    if (needsTrack && !validTrackId(form.trackId)) {
       return error("Sélectionne un morceau Deezer.",400);
     }
     if (action === "reserve" && (typeof form.slot !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(form.slot))) {
       return error("Vérifie le créneau avant de réserver.",400);
     }
     const track = needsTrack ? await resolveJukeboxTrack(form.trackId) : null;
-    if (action === "resolve") return json({track});
     const { data, error: failure } = await (getSupabaseAdmin() as SupabaseClient).rpc("jukebox_reservation", {
       p_actor:access.member,p_action:action,p_id:id,p_track:track,p_note:note,p_expected:action === "reserve" ? form.slot : null,p_reason:reason,
     });
     return failure ? error(failure.code === "P0001" ? failure.message : problem,409) : json({ok:true,id:data});
   } catch (reason) {
-    if (reason instanceof Error && reason.message === "not_found") return error("Ce morceau n’est plus disponible dans Deezer.",404);
-    return error(action === "search" || action === "resolve" || action === "reserve" || action === "replace"
-      ? "La recherche Deezer est momentanément indisponible. Réessaie dans un instant." : problem,503);
+    return action === "search" || action === "resolve" || action === "reserve" || action === "replace"
+      ? catalogueError(reason) : error(problem,503);
   }
 }

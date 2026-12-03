@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback,useEffect,useMemo,useRef,useState,type CSSProperties } from "react";
 import { awardKeys,awards,durationLabel,formatJukeboxDate,jukeboxDistinctions,
   type Award,type JukeboxData,type JukeboxDetail,type JukeboxEntry,type JukeboxPerson,type JukeboxResult,type JukeboxTrack } from "@/lib/jukebox";
+import { editTestReview, simulateJukebox, testJukeboxDetail, testScenarios, type TestReviews, type TestScenario } from "@/lib/jukebox-simulation";
 import { RatingDisplay } from "@/components/rating-display";
 import { JukeboxProposal,jukeboxRequest } from "@/components/jukebox-proposal";
 
@@ -86,20 +87,33 @@ function TrackFeature({ entry, now, result, avatarBase, onCopyLink }: {
   </section>;
 }
 
-function Verdicts({ detail, avatarBase, admin, onChange }: {detail:JukeboxDetail;avatarBase:string;admin:boolean;onChange:()=>Promise<void>}) {
+type ReviewAction = "saveReview" | "deleteReview" | "moderate";
+type ReviewFields = { rating?: number; comment?: string; verdict?: string; reason?: string };
+
+function Verdicts({ detail, avatarBase, admin, onChange, onTestReview }: {
+  detail: JukeboxDetail; avatarBase: string; admin: boolean; onChange: () => Promise<void>;
+  onTestReview?: (action: Exclude<ReviewAction, "moderate">, fields: ReviewFields) => void;
+}) {
   const own=detail.reviews.find(review=>review.own && !review.hidden);
   const [rating,setRating]=useState(own ? String(own.rating) : "");
   const [comment,setComment]=useState(own?.comment ?? "");
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
-  const act = async (action: string, extra: Record<string,unknown> = {}) => {
+  const act = async (action: ReviewAction, extra: ReviewFields = {}) => {
     if (busy) return;
     setBusy(true);setMessage("");
     try {
-      await jukeboxRequest("",{action,id:detail.id,...extra});
+      if (onTestReview) {
+        if (action === "moderate") return;
+        onTestReview(action, extra);
+      } else {
+        await jukeboxRequest("",{action,id:detail.id,...extra});
+      }
       if (action==="deleteReview"){setRating("");setComment("");}
-      await onChange();
-      setMessage(action==="saveReview" ? "Verdict enregistré." : "Verdict retiré.");
+      if (!onTestReview) await onChange();
+      setMessage(action==="saveReview"
+        ? (onTestReview ? "Verdict simulé." : "Verdict enregistré.")
+        : "Verdict retiré.");
     } catch (reason) {setMessage(reason instanceof Error ? reason.message : "Le verdict n’a pas pu être enregistré.");}
     finally {setBusy(false);}
   };
@@ -146,9 +160,17 @@ function TrackList({ results,onOpen,winners }: {results:JukeboxResult[];onOpen:(
   </div>;
 }
 
-export function Jukebox({ avatarBase,initialTrack,admin=false }: {avatarBase:string;initialTrack?:string;admin?:boolean}) {
+export function Jukebox({ avatarBase,initialTrack,admin=false,canTest=false,testExit }: {
+  avatarBase: string; initialTrack?: string; admin?: boolean; canTest?: boolean; testExit?: "/jukebox" | "/admin/jukebox";
+}) {
+  const test = Boolean(testExit);
   const [tab,setTab]=useState<Tab>(initialTrack?"history":"air");
-  const [data,setData]=useState<JukeboxData | null>(null);
+  const [liveData,setLiveData]=useState<JukeboxData | null>(null);
+  const [scenario,setScenario]=useState<TestScenario>("empty");
+  const [testTracks,setTestTracks]=useState<JukeboxTrack[]>([]);
+  const [testReviews,setTestReviews]=useState<TestReviews>({});
+  const [replay,setReplay]=useState(0);
+
   const [selectedId,setSelectedId]=useState<string | null>(initialTrack ?? null);
   const [detail,setDetail]=useState<JukeboxDetail | null>(null);
   const [proposal,setProposal]=useState<JukeboxEntry | "new" | null>(null);
@@ -163,19 +185,39 @@ export function Jukebox({ avatarBase,initialTrack,admin=false }: {avatarBase:str
   const [noteFilter,setNoteFilter]=useState("");
   const [awardFilter,setAwardFilter]=useState<Award | "">("");
   const [chartWeek,setChartWeek]=useState("");
+
+  const data=useMemo(() => test ? simulateJukebox(scenario,testTracks,testReviews) : liveData,
+    [test,scenario,testTracks,testReviews,liveData]);
+  const chooseTestTrack=useCallback((track: JukeboxTrack) => {
+    setTestTracks(tracks => [track,...tracks.filter(item => item.id !== track.id)].slice(0,3));
+    setScenario("playing");
+    setReplay(value => value + 1);
+    setProposal(null);
+    setSelectedId(null);
+    setTab("air");
+  },[]);
+
+  const activeTestTrack=testTracks[0]?.id;
+  useEffect(() => {
+    if (!test || scenario !== "ending" || !activeTestTrack) return;
+    const finish=window.setTimeout(() => setScenario("ended"),15_000);
+    return () => window.clearTimeout(finish);
+  },[test,scenario,activeTestTrack,replay]);
+
   const catalogueRequest=useRef<AbortController | null>(null);
   const query=admin?"?admin=1":"";
   const refresh=useCallback(async ()=>{
+    if (test) return;
     catalogueRequest.current?.abort();
     const controller=new AbortController();
     catalogueRequest.current=controller;
     try {
       const result=await jukeboxRequest<JukeboxData>(query,undefined,controller.signal);
-      if(!controller.signal.aborted)setData(result);
+      if(!controller.signal.aborted)setLiveData(result);
     } catch(reason) {
       if(!controller.signal.aborted)setMessage(reason instanceof Error?reason.message:"Le Jukebox est indisponible.");
     }
-  },[query]);
+  },[query,test]);
   useEffect(()=>{
     const timer=window.setTimeout(()=>void refresh(),0);
     return ()=>{window.clearTimeout(timer);catalogueRequest.current?.abort();};
@@ -183,20 +225,20 @@ export function Jukebox({ avatarBase,initialTrack,admin=false }: {avatarBase:str
   const nextChange=data?.nextChange;
   const serverNow=data?.now;
   useEffect(()=>{
-    if(!nextChange || !serverNow)return;
+    if(test || !nextChange || !serverNow)return;
     const when=Math.max(1000,Date.parse(nextChange)-Date.parse(serverNow)+250);
     const timer=window.setTimeout(()=>void refresh(),when);
     const restore=()=>{if(!document.hidden && Date.now() >= Date.parse(nextChange))void refresh();};
     document.addEventListener("visibilitychange",restore);
     return ()=>{window.clearTimeout(timer);document.removeEventListener("visibilitychange",restore);};
-  },[nextChange,serverNow,refresh]);
+  },[nextChange,serverNow,refresh,test]);
 
   const active=data?.schedule.find(slot=>slot.status==="active")?.entry ?? null;
   const viewId=selectedId ?? (tab==="air"?active?.id:null);
   const detailRequest=useRef<AbortController | null>(null);
   const refreshDetail=useCallback(async ()=>{
     detailRequest.current?.abort();
-    if (!viewId) return;
+    if (test || !viewId) return;
     const controller=new AbortController();
     detailRequest.current=controller;
     try {
@@ -205,7 +247,7 @@ export function Jukebox({ avatarBase,initialTrack,admin=false }: {avatarBase:str
     } catch(reason) {
       if(!controller.signal.aborted)setDetailError(reason instanceof Error?reason.message:"Ce morceau est indisponible.");
     }
-  },[admin,viewId]);
+  },[admin,viewId,test]);
 
   useEffect(()=>{
     const timer=window.setTimeout(()=>void refreshDetail(),0);
@@ -230,13 +272,15 @@ export function Jukebox({ avatarBase,initialTrack,admin=false }: {avatarBase:str
     return map;
   },[finished,data]);
 
-  const shown=detail?.id===viewId?detail:null;
+  const shown=test && data
+    ? testJukeboxDetail(rows.find(row => row.id === viewId),data.now,testReviews)
+    : detail?.id===viewId?detail:null;
   const displayed=selectedId?shown:tab==="air"?active:null;
   const open=(id:string)=>{setSelectedId(id);setDetailError("");};
   const go=(target:Tab)=>{setTab(target);setSelectedId(null);setDetailError("");};
   const refreshCurrent=refresh;
   const mutation=async(action:string,entry?:JukeboxEntry)=>{
-    if(actionBusy)return;
+    if(test||actionBusy)return;
     const needsReason=action==="compact"||action==="withdraw"||(admin&&!entry?.own);
     const reason=needsReason?window.prompt("Motif de l’action"):null;
     if(needsReason&&!reason?.trim())return;
@@ -265,21 +309,57 @@ export function Jukebox({ avatarBase,initialTrack,admin=false }: {avatarBase:str
     .sort((a,b)=>(b.average??-1)-(a.average??-1)||b.slot.localeCompare(a.slot));
   const sundayHasTie=sundayRank.some((row,index)=>row.average!==null && row.average===sundayRank[index+1]?.average);
 
+  const changeTestScenario=(value: TestScenario)=>{
+    setScenario(value);
+    setReplay(count => count + 1);
+    go("air");
+  };
+  const changeTestReview=(trackId: number, action: "saveReview" | "deleteReview" | "sample", fields: ReviewFields = {})=>{
+    setTestReviews(reviews => ({
+      ...reviews,
+      [trackId]:editTestReview(reviews[trackId] ?? [],action,fields.rating,fields.comment),
+    }));
+  };
+
   return <main className="page jukebox-page">
+      {testExit && <div className="jb-test-banner">
+        <strong>MODE TEST — ADMINISTRATEUR</strong>
+        <Link className="button button--dark" href={testExit} replace onNavigate={()=>{
+          setTestTracks([]);
+          setTestReviews({});
+          setProposal(null);
+          changeTestScenario("empty");
+        }}>Quitter le mode test</Link>
+      </div>}
       <header>
         <p className="eyebrow">{admin?"ADMINISTRATION":"DOL ZIKLUB"}</p>
         <h1>Le Jukebox</h1>
         {admin?<Link className="text-link" href="/admin">← Administration</Link>:<p className="page-lede">Un morceau à partager. Deux jours pour en parler.</p>}
+        {!test && (admin || canTest) && <p><Link className="text-link" href={admin ? "/admin/jukebox/test" : "/admin/jukebox/test?depuis=jukebox"}>Ouvrir le mode test</Link></p>}
       </header>
+      {test && <div className="jb-test-controls">
+        <button className="button" type="button" onClick={()=>setProposal("new")}>
+          {testTracks.length ? "Changer de morceau" : "Choisir un morceau Deezer"}
+        </button>
+        <label>Scénario simulé
+          <select value={scenario} onChange={event=>changeTestScenario(event.target.value as TestScenario)}>
+            {(Object.keys(testScenarios) as TestScenario[]).map(value=><option key={value} value={value}>{testScenarios[value]}</option>)}
+          </select>
+        </label>
+        {active?.track && <button className="button button--dark" type="button"
+          onClick={()=>changeTestReview(active.track!.id,"sample")}>Ajouter un verdict fictif</button>}
+      </div>}
       <nav className="sheet-tabs" aria-label="Le Jukebox">
         {tabs.map(item=><button type="button" key={item.id} className={tab===item.id?"active":undefined} aria-pressed={tab===item.id} onClick={()=>go(item.id)}>{item.label}</button>)}
       </nav>
       {message && <p className="note jb-message" role="status">{message}</p>}
       {!data && <p>{message?<button className="button button--dark" type="button" onClick={()=>void refresh()}>Réessayer</button>:"Ouverture du Jukebox…"}</p>}
 
-      {data && displayed && <TrackFeature entry={displayed} now={data.now} result={activeResult} avatarBase={avatarBase} onCopyLink={!admin}/>}
+      {data && displayed && <TrackFeature key={test ? `preview-${replay}` : displayed.id} entry={displayed} now={data.now} result={activeResult}
+        avatarBase={avatarBase} onCopyLink={!admin&&!test}/>}
       {data && shown && (admin || (Date.parse(shown.start)<=Date.parse(data.now) && shown.state==="booked")) && <>
-        <Verdicts key={shown.id} detail={shown} avatarBase={avatarBase} admin={admin} onChange={refreshCurrent} />
+        <Verdicts key={shown.id} detail={shown} avatarBase={avatarBase} admin={admin} onChange={refreshCurrent}
+          onTestReview={test && shown.track ? (action,fields)=>changeTestReview(shown.track!.id,action,fields) : undefined} />
         {admin && <section className="jb-panel"><h3>Envois et journal</h3>
           <p>{Object.entries(shown.deliveries??{}).map(([state,count])=>`${count} ${deliveryLabels[state]??state}`).join(" · ") || "Aucun envoi enregistré."}</p>
           <ul>{shown.audit?.map((row,index)=><li key={index}>{formatJukeboxDate(row.at)} · {auditLabels[row.action]??row.action} · {row.actor.name}{row.detail.reason?` · ${row.detail.reason}`:""}</li>)}</ul>
@@ -309,7 +389,7 @@ export function Jukebox({ avatarBase,initialTrack,admin=false }: {avatarBase:str
               {" "}Prochaine ouverture possible dans <Countdown key={data.nextOpening} until={data.nextOpening} initial={data.now} />, si aucune place ne se libère avant.
             </p>}
           </div>
-            <button className="button" type="button" disabled={!data.nextSlot} onClick={()=>setProposal("new")}>Proposer un morceau</button>
+            {!test && <button className="button" type="button" disabled={!data.nextSlot} onClick={()=>setProposal("new")}>Proposer un morceau</button>}
             {admin && <button className="button button--dark" type="button" disabled={actionBusy} onClick={()=>void mutation("compact")}>Réorganiser les créneaux futurs</button>}
           </header>
           {admin && <p className="jb-muted">Après une annulation, les réservations avancent dans l’ordre. Si le déplacement crée deux propositions du même membre sur une semaine, le créneau reste libre.</p>}
@@ -369,6 +449,6 @@ export function Jukebox({ avatarBase,initialTrack,admin=false }: {avatarBase:str
         </section>)}
       </section>}
       {data && proposal && <JukeboxProposal entry={proposal==="new"?undefined:proposal} nextSlot={data.nextSlot} admin={admin}
-        onClose={()=>setProposal(null)} onSaved={refreshCurrent}/>}
+        onClose={()=>setProposal(null)} onSaved={refreshCurrent} onPreview={test ? chooseTestTrack : undefined}/>}
   </main>;
 }

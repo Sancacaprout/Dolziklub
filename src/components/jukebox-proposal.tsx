@@ -13,11 +13,13 @@ export async function jukeboxRequest<T>(params = "", body?: Record<string, unkno
   return data as T;
 }
 
-export function JukeboxProposal({ entry, nextSlot, admin, onClose, onSaved }: {
+export function JukeboxProposal({ entry, nextSlot, admin, onClose, onSaved, onPreview }: {
   entry?: JukeboxEntry; nextSlot: string | null; admin: boolean;
   onClose: () => void; onSaved: () => Promise<void>;
+  onPreview?: (track: JukeboxTrack) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const selection = useRef<AbortController | null>(null);
   const [query,setQuery] = useState("");
   const [hits,setHits] = useState<JukeboxTrack[]>([]);
   const [selected,setSelected] = useState<JukeboxTrack | null>(entry?.track ?? null);
@@ -27,13 +29,18 @@ export function JukeboxProposal({ entry, nextSlot, admin, onClose, onSaved }: {
   const [searching,setSearching] = useState(false);
   const [busy,setBusy] = useState(false);
   const [retry,setRetry] = useState(0);
+  const catalogue = onPreview ? "?test=1" : "";
+  const title = onPreview ? "Choisir un morceau à tester" : entry ? "Modifier la proposition" : "Proposer un morceau";
   const target = entry?.slot ?? nextSlot;
   const needsReason = admin && Boolean(entry && !entry.own);
 
   useEffect(() => {
     const modal = dialog.current;
     modal?.showModal();
-    return () => { if (modal?.open) modal.close(); };
+    return () => {
+      selection.current?.abort();
+      if (modal?.open) modal.close();
+    };
   },[]);
   useEffect(() => {
     if (query.trim().length < 3) return;
@@ -41,8 +48,12 @@ export function JukeboxProposal({ entry, nextSlot, admin, onClose, onSaved }: {
     const timer = window.setTimeout(async () => {
       setSearching(true);
       try {
-        const { results } = await jukeboxRequest<{ results:JukeboxTrack[] }>("", {action:"search",query},controller.signal);
+        const { results } = await jukeboxRequest<{ results:JukeboxTrack[] }>(catalogue, {action:"search",query},controller.signal);
         if (!controller.signal.aborted) {
+          if (onPreview && /^https?:/i.test(query.trim()) && results[0]) {
+            onPreview(results[0]);
+            return;
+          }
           setHits(results);
           setMessage(results.length ? "" : "Aucun morceau correspondant.");
         }
@@ -51,20 +62,25 @@ export function JukeboxProposal({ entry, nextSlot, admin, onClose, onSaved }: {
       } finally { if (!controller.signal.aborted) setSearching(false); }
     },450);
     return () => { controller.abort(); window.clearTimeout(timer); };
-  },[query,retry]);
+  },[catalogue,onPreview,query,retry]);
 
   const choose = async (choice: JukeboxTrack) => {
     if (busy) return;
     setBusy(true);setMessage("");
+    const controller = new AbortController();
+    selection.current = controller;
     try {
-      const { track } = await jukeboxRequest<{ track:JukeboxTrack }>("",{action:"resolve",trackId:choice.id});
-      setSelected(track);
-    } catch (reason) { setMessage(reason instanceof Error ? reason.message : "Deezer est indisponible."); }
-    finally { setBusy(false); }
+      const { track } = await jukeboxRequest<{ track:JukeboxTrack }>(catalogue,{action:"resolve",trackId:choice.id},controller.signal);
+      if (controller.signal.aborted) return;
+      if (onPreview) onPreview(track);
+      else setSelected(track);
+    } catch (reason) {
+      if (!controller.signal.aborted) setMessage(reason instanceof Error ? reason.message : "Deezer est indisponible.");
+    } finally { if (!controller.signal.aborted) setBusy(false); }
   };
 
   const save = async () => {
-    if (!selected || !target || busy) return;
+    if (onPreview || !selected || !target || busy) return;
     setBusy(true);setMessage("");
     try {
       const action = entry ? (selected.id === entry.track?.id ? "note" : "replace") : "reserve";
@@ -78,12 +94,12 @@ export function JukeboxProposal({ entry, nextSlot, admin, onClose, onSaved }: {
   };
 
   return <dialog ref={dialog} className="next-draw-dialog jb-dialog" aria-labelledby="jb-proposal-title"
-    onCancel={event => {event.preventDefault(); if (!busy) onClose();}}>
+    onCancel={event => {event.preventDefault(); if (!busy || onPreview) onClose();}}>
     <header className="jb-dialog__heading">
-      <h2 id="jb-proposal-title">{entry ? "Modifier la proposition" : "Proposer un morceau"}</h2>
-      <button type="button" className="button button--dark" disabled={busy} onClick={onClose}>Fermer</button>
+      <h2 id="jb-proposal-title">{title}</h2>
+      <button type="button" className="button button--dark" disabled={busy && !onPreview} onClick={onClose}>Fermer</button>
     </header>
-    <p>{target ? `Créneau du ${formatJukeboxDate(target)}` : "La programmation a changé. Aucun créneau n’est disponible."}</p>
+    {!onPreview && <p>{target ? `Créneau du ${formatJukeboxDate(target)}` : "La programmation a changé. Aucun créneau n’est disponible."}</p>}
     <label>Rechercher un morceau ou coller son lien Deezer
       <input type="search" autoComplete="off" maxLength={180} value={query} disabled={busy}
         onChange={event => {setQuery(event.target.value); setHits([]); setMessage(""); setSearching(false);}} />
@@ -100,7 +116,7 @@ export function JukeboxProposal({ entry, nextSlot, admin, onClose, onSaved }: {
       {selected.cover && <img src={selected.cover} alt="" width={64} height={64} />}
       <p><b>{selected.title}</b><br />{[selected.artist,selected.album,durationLabel(selected.duration)].filter(Boolean).join(" · ")}</p>
     </div>}
-    <form onSubmit={event => {event.preventDefault();void save();}}>
+    {!onPreview && <form onSubmit={event => {event.preventDefault();void save();}}>
       <label>Pourquoi ce morceau ? <span>Facultatif</span>
         <textarea value={note} maxLength={600} rows={3} onChange={event=>setNote(event.target.value)} />
       </label>
@@ -108,7 +124,7 @@ export function JukeboxProposal({ entry, nextSlot, admin, onClose, onSaved }: {
       <button type="submit" className="button" disabled={busy || !selected || !target}>
         {busy ? "Chargement…" : entry ? "Enregistrer" : "Confirmer la réservation"}
       </button>
-    </form>
+    </form>}
     {message && <p role="status">{message}</p>}
     {message && query.trim().length>=3 && !searching && <button className="button button--dark" type="button" disabled={busy}
       onClick={()=>setRetry(current=>current+1)}>Réessayer la recherche</button>}

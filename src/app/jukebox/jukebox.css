@@ -124,3 +124,22 @@
   .jb-sleeve { max-width:360px; }
   .jb-idle__vinyl { width:100px; }
 }
+
+.jb-test-banner,.jb-test-controls {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:end;
+  gap:.75rem;
+  margin-bottom:1.5rem;
+}
+.jb-test-banner {
+  align-items:center;
+  justify-content:space-between;
+  padding:.75rem 1rem;
+  border:var(--line);
+  background:#a51d18;
+  color:#fff;
+  box-shadow:5px 5px 0 var(--ink);
+  font:500 .83rem var(--font-mono),monospace;
+}
+.jb-test-controls label { flex:0 1 16rem; }

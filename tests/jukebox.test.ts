@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { deezerTrackId, jukeboxDistinctions, type JukeboxResult } from "../src/lib/jukebox";
+import { deezerTrackId, jukeboxDistinctions, type JukeboxResult, type JukeboxTrack } from "../src/lib/jukebox";
+import { editTestReview, simulateJukebox, testJukeboxDetail } from "../src/lib/jukebox-simulation";
 import { renderClubMail } from "../src/lib/club-email/templates";
 
 function row(id:string, count:number, average:number|null, spread:number|null): JukeboxResult {
@@ -30,4 +31,47 @@ test("the optional Jukebox email uses the club layout and real programme details
   assert.match(mail.textContent,/One More Time.*Daft Punk.*Dod/);
   assert.match(mail.htmlContent,/\/notifications\/dol-ziklub-logo\.png/);
   assert.match(mail.htmlContent,/https:\/\/dolziklub.vercel.app\/jukebox\?morceau=known/);
+});
+
+
+function testTrack(id: number): JukeboxTrack {
+  return { id, title: "Test " + id, artist: "Test", album: null, duration: null, cover: null, preview: null, year: null, isrc: null };
+}
+
+test("test schedule opens an active track, counts down, closes verdicts, and simulates empty and full weeks", () => {
+  const first = testTrack(1);
+  const empty = simulateJukebox("empty", [first], {});
+  assert.equal(empty.schedule.length, 6);
+  assert.equal(empty.archive.length, 0);
+  assert.equal(empty.schedule.filter(slot => slot.status === "active").length, 0);
+
+  const full = simulateJukebox("full", [first], {});
+  assert.equal(full.schedule.filter(slot => slot.status === "reserved" || slot.status === "active").length, 6);
+  assert.equal(full.nextSlot, null);
+
+  const ending = simulateJukebox("ending", [first], {});
+  const active = ending.schedule.find(slot => slot.status === "active");
+  assert.ok(active);
+  assert.equal(Date.parse(active.end) - Date.parse(ending.now), 15_000);
+  assert.equal(testJukeboxDetail(ending.archive[0], ending.now, {})?.canReview, true);
+
+  const ended = simulateJukebox("ended", [first], {});
+  assert.equal(ended.schedule.some(slot => slot.status === "active"), false);
+  assert.equal(testJukeboxDetail(ended.archive[0], ended.now, {})?.canReview, false);
+});
+
+test("test verdict edits stay per track and produce the actual Sunday distinctions", () => {
+  const first = testTrack(1);
+  const second = testTrack(2);
+  const sample = editTestReview([], "sample");
+  const rated = editTestReview(sample, "saveReview", 3, "  Avis test  ");
+  const edited = editTestReview(rated, "saveReview", 5, "Modifié");
+  assert.equal(rated[1].comment, "Avis test");
+  assert.equal(edited.length, 2);
+  assert.deepEqual(editTestReview(edited, "deleteReview"), sample);
+  const sunday = simulateJukebox("sunday", [first, second], { 1: edited });
+  assert.equal(sunday.sunday, true);
+  assert.equal(sunday.schedule.some(slot => slot.status === "active"), false);
+  assert.deepEqual(sunday.archive.map(row => [row.count, row.average, row.spread]), [[2,5,0],[0,null,null]]);
+  assert.deepEqual(jukeboxDistinctions(sunday.archive).weekly.map(row => row.track?.id), [1]);
 });
