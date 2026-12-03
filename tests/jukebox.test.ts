@@ -115,6 +115,7 @@ test("the generated palette keeps text readable on dark, light and neutral cover
       assert.ok(jukeboxContrast(theme.text,background)>=4.5);
       assert.ok(jukeboxContrast(theme.muted,background)>=4.5);
       assert.ok(jukeboxContrast(theme.accent,background)>=4.5);
+      assert.ok(jukeboxContrast(theme.signature,background)>=4.5);
     }
     assert.ok(jukeboxContrast(theme.onAccent,theme.accent)>=4.5);
     assert.ok(jukeboxContrast(theme.title,theme.reader)>=4.5);
@@ -138,7 +139,7 @@ test("programme cards keep a future title private and show the owner's cover",()
   assert.equal(visibleJukeboxTrack({...reserved,entry:null},false),null);
   assert.equal(visibleJukeboxTrack(reserved,false),null);
   assert.equal(visibleJukeboxTrack(reserved,true),track);
-  assert.equal(visibleJukeboxTrack({...reserved,entry:{...entry,own:true}},false),track);
+  assert.equal(visibleJukeboxTrack({...reserved,entry:{...entry,own:true}},false),null);
   assert.equal(visibleJukeboxTrack(active,false),track);
   assert.equal(jukeboxDisc(deezerReleaseYear("2022-03-18")),"cd");
 });

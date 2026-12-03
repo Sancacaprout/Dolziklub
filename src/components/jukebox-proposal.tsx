@@ -13,10 +13,11 @@ export async function jukeboxRequest<T>(params = "", body?: Record<string, unkno
   return data as T;
 }
 
-export function JukeboxProposal({ entry, nextSlot, admin, onClose, onSaved, onPreview }: {
+export function JukeboxProposal({ entry, nextSlot, admin, onClose, onSaved, onPreview, previewTitle }: {
   entry?: JukeboxEntry; nextSlot: string | null; admin: boolean;
   onClose: () => void; onSaved: () => Promise<void>;
   onPreview?: (track: JukeboxTrack) => void;
+  previewTitle?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const selection = useRef<AbortController | null>(null);
@@ -30,7 +31,7 @@ export function JukeboxProposal({ entry, nextSlot, admin, onClose, onSaved, onPr
   const [busy,setBusy] = useState(false);
   const [retry,setRetry] = useState(0);
   const catalogue = onPreview ? "?test=1" : "";
-  const title = onPreview ? "Choisir un morceau à tester" : entry ? "Modifier la proposition" : "Proposer un morceau";
+  const title = onPreview ? previewTitle ?? "Choisir un morceau à tester" : entry ? "Modifier la proposition" : "Proposer un morceau";
   const target = entry?.slot ?? nextSlot;
   const needsReason = admin && Boolean(entry && !entry.own);
 

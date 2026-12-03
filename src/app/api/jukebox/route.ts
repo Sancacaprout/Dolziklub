@@ -52,6 +52,9 @@ export async function GET(request: Request) {
   if (!data) return error("Morceau introuvable.",404);
   if (id) {
     const detail = data as JukeboxDetail;
+    if (!p_admin && Date.parse(detail.start) > Date.now() && !(params.get("edit") === "1" && detail.own)) {
+      return error("Morceau introuvable.",404);
+    }
     return detail.track ? json({ ...detail, track:await enrichJukeboxAppearance(detail.track) }) : json(detail);
   }
   const programme=data as JukeboxData;
@@ -81,6 +84,11 @@ export async function POST(request: Request) {
   const reason = cleanText(form?.reason,500);
   const note = cleanText(form?.note,600);
   try {
+    if (action === "seen") {
+      if (!id) return error("Diffusion introuvable.",404);
+      const { error: failure } = await access.client.rpc("jukebox_mark_broadcast_seen", { p_id: id });
+      return failure ? error(problem,503) : json({ok:true});
+    }
     if (action === "saveReview" || action === "deleteReview" || action === "moderate") {
       if (!id || (action === "moderate" && !uuid(form.verdict))) return error("Verdict introuvable.",404);
       const { error: failure } = await access.client.rpc("jukebox_verdict", {

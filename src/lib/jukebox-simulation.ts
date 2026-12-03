@@ -2,6 +2,7 @@ import type { JukeboxData, JukeboxDetail, JukeboxEntry, JukeboxPerson, JukeboxRe
 
 export const testScenarios = {
   playing: "En diffusion",
+  transition: "Transition entre deux morceaux",
   ending: "Fin dans 15 secondes",
   ended: "Diffusion terminée",
   sunday: "Bilan du dimanche",
@@ -48,6 +49,7 @@ function summarize(entry: JukeboxEntry, reviews: JukeboxReview[]): JukeboxResult
 export function simulateJukebox(scenario: TestScenario, tracks: JukeboxTrack[], reviews: TestReviews) {
   const clock: Record<TestScenario, string> = {
     playing: "2026-01-05T12:00:00+01:00",
+    transition: "2026-01-05T12:00:00+01:00",
     ending: "2026-01-06T23:59:45+01:00",
     ended: "2026-01-07T00:00:00+01:00",
     sunday: "2026-01-11T00:00:00+01:00",

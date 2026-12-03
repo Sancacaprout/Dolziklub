@@ -151,6 +151,7 @@ export function jukeboxTheme(palette: string[] | undefined) {
     surface:hex(surface), reader:hex(reader), shell:hex(shell), text:hex(text), muted:hex(muted),
     border:hex(border), accent:hex(accent), alternate:hex(alternate), title:hex(title), artist:hex(artist),
     shadow:hex(mix(edge,neutral,dark?.40:.53)), focus:hex(legible(alternateSource,text,backgrounds,3.5)),
+    signature:hex(legible(alternateSource,text,backgrounds,4.6)),
     onAccent:hex(contrast(black,accent)>contrast(white,accent)?black:white), label:hex(isNeutral ? main.rgb : accentSource),
   };
 }

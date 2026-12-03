@@ -16,6 +16,7 @@ export type JukeboxSlot = {
 export type JukeboxData = {
   now: string; week: string; sunday: boolean; nextChange: string; nextSlot: string | null;
   unavailable: "reserved" | "full" | null; nextOpening: string; schedule: JukeboxSlot[]; archive: JukeboxResult[];
+  seenBroadcast?: string | null;
 };
 export type JukeboxReview = { id: string; rating: number; comment: string; hidden: boolean; own: boolean; author: JukeboxPerson };
 export type JukeboxDetail = JukeboxEntry & {
@@ -103,6 +104,6 @@ export function formatJukeboxTime(value: string) {
 }
 
 export function visibleJukeboxTrack(slot: JukeboxSlot, admin: boolean) {
-  if (slot.status==="reserved" && !slot.entry?.own && !admin) return null;
+  if (slot.status==="reserved" && !admin) return null;
   return slot.entry?.track ?? null;
 }
