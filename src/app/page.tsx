@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { AlbumCard } from "@/components/album-card";
+import { WrappedBanner } from "@/components/wrapped-banner";
+import { clubMemberAccess } from "@/lib/club-email/server";
+import { wrappedCalendar, wrappedEnabled, wrappedParisDay } from "@/lib/wrapped-calendar";
 import { ClubLiveMetrics } from "@/components/club-live-metrics";
 import { HeroVinylGame } from "@/components/hero-vinyl-game";
 import { LiveClubRefresh } from "@/components/live-club-refresh";
@@ -13,6 +16,9 @@ export const dynamic = "force-dynamic";
 export default async function Home() {
   const [snapshot, recentMemes] = await Promise.all([getClubSnapshot(), getRecentMemes()]);
   const { currentAlbums, members, stats } = snapshot;
+  const now=new Date();
+  const wrapped=wrappedCalendar(Number(wrappedParisDay(now).slice(0,4)),now);
+  const wrappedBanner=wrappedEnabled()&&(wrapped.phase==="countdown"||wrapped.phase==="open")&&await clubMemberAccess().catch(()=>null);
   const seenAlbums = new Set<string>();
   const recentAlbums = [...currentAlbums, ...getLatestAlbums(18)].filter((album) => {
     const key = albumIdentityKey(album.title, album.artist);
@@ -26,6 +32,7 @@ export default async function Home() {
   return (
     <main>
       <LiveClubRefresh watchMemes />
+      {wrappedBanner&&<WrappedBanner edition={wrapped.edition} serverNow={now.getTime()} opens={Date.parse(wrapped.opens)} ends={Date.parse(wrapped.ends)}/>}
       <section className="hero">
         <p className="stamp">ARCHIVES PRIVÉES · ÉDITION 01</p>
         <h1>DOL<br /><em>ZIKLUB</em><HeroVinylGame wallAlbums={wallAlbums} /></h1>
