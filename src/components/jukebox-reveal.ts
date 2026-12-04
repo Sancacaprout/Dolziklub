@@ -77,8 +77,8 @@ export function useJukeboxReveal({ target, previous, memberId, seen, rehearsal, 
     const { target: next, previous: old, seen: alreadySeen } = readInputs();
     if (!next) return;
     const nextId = next.id;
-    const incomingTheme = jukeboxVisualTheme(next.track?.palette);
-    const outgoingTheme = jukeboxVisualTheme(old?.track?.palette);
+    const incomingTheme = jukeboxVisualTheme(next.track?.palette, next.track?.id);
+    const outgoingTheme = jukeboxVisualTheme(old?.track?.palette, old?.track?.id);
     const sceneKey = key;
     let cancelled = false;
     let timer: number | undefined;

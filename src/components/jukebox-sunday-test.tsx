@@ -36,11 +36,11 @@ export function JukeboxSundayTest({ tracks, reviews, onPick, onRate, onGenerate,
           <button type="button" className="button button--dark" onClick={() => {setPreview(null);onPick(index);}}>
             {track ? "Remplacer" : "Choisir sur Deezer"}<span className="jb-sr-only"> {label}</span>
           </button>
-          {track?.preview && <button type="button" className="text-link jb-sunday-test__listen"
+          {track && <button type="button" className="text-link jb-sunday-test__listen"
             aria-expanded={preview === index} onClick={() => setPreview(preview === index ? null : index)}>
             {preview === index ? "Fermer le lecteur" : "Ouvrir l’extrait"}
           </button>}
-          {track && preview === index && <JukeboxPreview key={track.id} source={track.preview} enabled onPlayingChange={() => {}} />}
+          {track && preview === index && <JukeboxPreview key={`${track.id}:${track.preview ?? ""}`} trackId={track.id} source={track.preview} enabled test onPlayingChange={() => {}} />}
           {track && !!reviews[track.id]?.length && <ul className="jb-sunday-test__reviews">
             {reviews[track.id].map(review => <li key={review.id}>
               <label>{review.author.name}

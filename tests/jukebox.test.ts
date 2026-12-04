@@ -145,12 +145,14 @@ test("cover art drives separate layout, texture, typography and transport choreo
     ["#191919","#747474","#d9d9d9"],
   ];
   const themes = covers.map(palette => jukeboxVisualTheme(palette));
-  for (const role of ["signature-font", "artist-font", "feature-columns", "reader-texture", "play-radius", "meter-motion", "cover-motion"]) {
+  for (const role of ["signature-font", "artist-font", "cover-shadow", "reader-texture", "play-radius", "meter-motion", "cover-motion"]) {
     assert.ok(new Set(themes.map(theme => Object.entries(theme.vars).find(([name]) => name === "--jb-" + role)?.[1])).size >= 2, role);
   }
   for (const [index,theme] of themes.entries()) {
     assert.equal(jukeboxVisualTheme([...covers[index]]),theme);
     assert.ok(theme.motion.outgoing > theme.motion.close + theme.motion.hide);
+    const handoff = theme.motion.outgoing + theme.motion.incoming;
+    assert.ok(handoff >= 5_000 && handoff <= 7_000);
     assert.ok(theme.motion.incoming > theme.motion.delay + theme.motion.cover + theme.motion.disc);
   }
   assert.equal(jukeboxVisualTheme(["not-a-color"]).family,"dol");

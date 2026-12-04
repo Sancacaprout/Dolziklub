@@ -7,7 +7,7 @@ import { awardKeys,awards,durationLabel,formatJukeboxDate,formatJukeboxTime,form
   type Award,type JukeboxData,type JukeboxDetail,type JukeboxEntry,type JukeboxPerson,type JukeboxResult,type JukeboxTrack } from "@/lib/jukebox";
 import { editTestReview, generateSundayReviews, simulateJukebox, sundaySlots, testJukeboxDetail, testScenarios, type TestReviews, type TestScenario } from "@/lib/jukebox-simulation";
 import { jukeboxDisc } from "@/lib/jukebox-appearance";
-import { jukeboxSceneTiming, jukeboxVisualTheme, type JukeboxVisualTheme } from "@/lib/jukebox-visual-theme";
+import { jukeboxVisualTheme, type JukeboxVisualTheme } from "@/lib/jukebox-visual-theme";
 import { JukeboxSundayTest } from "@/components/jukebox-sunday-test";
 import { JukeboxPreview } from "@/components/jukebox-preview";
 import { useJukeboxDetailAppearance, useJukeboxReveal, useJukeboxSundayReveal } from "@/components/jukebox-reveal";
@@ -109,7 +109,7 @@ function JukeboxAtmosphere({ visualTheme, archive }: { visualTheme: JukeboxVisua
     host.dataset.active="true";
 
     if (visible && outgoing && typeof incoming.animate==="function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const duration=archive ? visualTheme.motion.detail : Math.min(jukeboxSceneTiming.backdrop,visualTheme.motion.incoming);
+      const duration=archive ? visualTheme.motion.detail : visualTheme.motion.backdropFade;
       const fade=incoming.animate([{opacity:0},{opacity:1}],{duration,easing:visualTheme.motion.ease});
       transition.current=fade;
       fade.onfinish=()=>{
@@ -128,10 +128,10 @@ function JukeboxAtmosphere({ visualTheme, archive }: { visualTheme: JukeboxVisua
   </div>;
 }
 
-function TrackPlayer({ track, enabled, onPlayingChange }: {track:JukeboxTrack; enabled:boolean; onPlayingChange:(playing:boolean)=>void}) {
+function TrackPlayer({ track, enabled, test, onPlayingChange }: {track:JukeboxTrack; enabled:boolean; test:boolean; onPlayingChange:(playing:boolean)=>void}) {
   const query = encodeURIComponent(`${track.title} ${track.artist}`);
   return <>
-    <JukeboxPreview source={track.preview} enabled={enabled} onPlayingChange={onPlayingChange} />
+    <JukeboxPreview key={`${track.id}:${track.preview ?? ""}`} trackId={track.id} source={track.preview} enabled={enabled} test={test} onPlayingChange={onPlayingChange} />
     <div className="jb-platforms">
       <a className="button jb-platform" data-platform="deezer" href={deezerUrl(track.id)} target="_blank" rel="noreferrer">Écouter sur Deezer ↗</a>
       <a className="button jb-platform" data-platform="spotify" href={`https://open.spotify.com/search/${query}`} target="_blank" rel="noreferrer">Chercher sur Spotify ↗</a>
@@ -140,9 +140,9 @@ function TrackPlayer({ track, enabled, onPlayingChange }: {track:JukeboxTrack; e
   </>;
 }
 
-function TrackFeature({ entry, now, result, avatarBase, onCopyLink, visualOnly, distinctions, label }: {
+function TrackFeature({ entry, now, result, avatarBase, onCopyLink, visualOnly, distinctions, label, test }:  {
   entry:JukeboxEntry; now:string; result?:JukeboxResult; avatarBase:string; onCopyLink?: boolean;
-  visualOnly?:boolean; distinctions?:string[]; label?:string;
+  visualOnly?:boolean; distinctions?:string[]; label?:string; test:boolean;
 }) {
   const track=entry.track;
   const [playing,setPlaying]=useState(false);
@@ -152,7 +152,7 @@ function TrackFeature({ entry, now, result, avatarBase, onCopyLink, visualOnly, 
   const duration=durationLabel(track.duration);
   const discStyle={ "--jb-disc-label":label } as CSSProperties;
   return <section className="jb-feature" inert={visualOnly} data-playing={playing && !visualOnly}>
-    <div className={disc ? "jb-sleeve" : "jb-sleeve jb-sleeve--cover-only"}>
+    <div className="jb-sleeve">
       {disc && <div className="jb-disc" data-disc={disc} data-playing={playing && !visualOnly} style={discStyle} aria-hidden="true">
         <div className="jb-disc__face" />
       </div>}
@@ -177,7 +177,7 @@ function TrackFeature({ entry, now, result, avatarBase, onCopyLink, visualOnly, 
           <Countdown key={entry.end} until={entry.end} initial={now} /></div>
           : <p>Du {formatJukeboxDate(entry.slot)} au {formatJukeboxDate(entry.end)}</p>}
       </div>
-      <TrackPlayer track={track} enabled={!visualOnly} onPlayingChange={setPlaying}/>
+      <TrackPlayer track={track} enabled={!visualOnly} test={test} onPlayingChange={setPlaying}/>
       {onCopyLink && <Link className="text-link" href={`/jukebox?morceau=${entry.id}`}>Lien vers ce morceau</Link>}
     </div>
   </section>;
@@ -733,7 +733,7 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
       </div>}
       <header className="jb-page-heading">
         <p className="eyebrow">{admin?"ADMINISTRATION":"DOL ZIKLUB"}</p>
-        <h1><span className="jb-signature-prefix">Le</span>{" "}<span className="jb-signature" data-ornament={visualTheme.decorations.signature}>Jukebox</span></h1>
+        <h1><span className="jb-signature-prefix">Le</span>{" "}<span className="jb-signature" data-ornament={visualTheme.decorations.signature}><span className="jb-signature__text">Jukebox</span></span></h1>
         {admin?<Link className="text-link" href="/admin">← Administration</Link>:<p className="page-lede">Un morceau à partager. Deux jours pour en parler.</p>}
         {!test && (admin || canTest) && <p><Link className="text-link" href={admin ? "/admin/jukebox/test" : "/admin/jukebox/test?depuis=jukebox"}>Ouvrir le mode test</Link></p>}
       </header>
@@ -802,9 +802,11 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
       {message && <p className="note jb-message" role="status">{message}</p>}
       {!data && !testSunday && <p>{message?<button className="button button--dark" type="button" onClick={()=>void refresh()}>Réessayer</button>:"Ouverture du Jukebox…"}</p>}
 
+      {(displayed || presenting || selectedId || reveal.phase === "fallback") && <div className="jb-stage" ref={sceneStage}>
+      <div className="jb-stage__status">
       {presenting && <div className="jb-reveal-controls">
         <p role="status">{reveal.phase === "preparing" ? "Préparation du morceau…" : "Révélation du morceau en cours…"}</p>
-        {reveal.phase !== "preparing" && <button type="button" className="button button--dark"
+        {reveal.phase !== "preparing" && <button type="button" className="text-link jb-stage__skip"
           onClick={() => {focusRevealed.current = true; reveal.skip();}}>Passer la transition</button>}
       </div>}
       {reveal.phase === "fallback" && <p className="jb-reveal-controls" role="status">La révélation n’a pas pu se charger.
@@ -814,9 +816,14 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
         }}>Réessayer la révélation</button>
       </p>}
       {selectedId && !detailReady && !detailError && <p className="note" role="status">Ouverture de la fiche du morceau…</p>}
-      {data && displayed && <div ref={sceneStage}><TrackFeature key={`${displayed.id}-${displayed.track?.id}-${test ? replay : ""}`} entry={displayed} now={data.now} result={activeResult}
+      </div>
+      {data && displayed ? <TrackFeature key={`${displayed.id}-${displayed.track?.id}-${test ? replay : ""}`} entry={displayed} now={data.now} result={activeResult}
         avatarBase={avatarBase} onCopyLink={!admin&&!test} visualOnly={presenting} distinctions={winning.get(displayed.id)}
-        label={visualTheme.colors?.label}/></div>}
+        label={visualTheme.colors?.label} test={test}/>
+        : (presenting || (selectedId && !detailError)) && <div className="jb-feature" aria-hidden="true">
+          <div className="jb-sleeve"><div className="cover-frame" /></div>
+        </div>}
+      </div>}
       {data && shown && (!selectedId || detailReady) && !presenting && (admin || (Date.parse(shown.start)<=Date.parse(data.now) && shown.state==="booked")) && <>
         <Verdicts key={shown.id} detail={shown} avatarBase={avatarBase} admin={admin} onChange={refreshCurrent}
           onTestReview={test && shown.track ? (action,fields)=>changeTestReview(shown.track!.id,action,fields) : undefined} />

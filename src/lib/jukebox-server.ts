@@ -79,15 +79,29 @@ const albumYear = unstable_cache(async (id: number) => {
 
 const appearanceVersion = 3;
 
-export const resolveJukeboxTrack = unstable_cache(async (id: number) => {
+async function fetchDeezerTrack(id: number) {
   const response = await fetch(`https://api.deezer.com/track/${id}`, { cache: "no-store", signal: AbortSignal.timeout(4_000), redirect: "error" });
   if (response.status === 404) throw new Error("not_found");
   if (!response.ok) throw new Error("catalog_unavailable");
   const raw: RawTrack & { error?: { code?: number } } = await response.json();
   if (raw?.error?.code === 800) throw new Error("not_found");
   if (raw?.error) throw new Error("catalog_unavailable");
+  if (raw?.type !== "track" || raw.id !== id) throw new Error("not_found");
+  return raw;
+}
+
+// Excerpt URLs can change independently of the cover and other saved track metadata.
+export const refreshJukeboxPreview = unstable_cache(async (id: number) => {
+  const raw = await fetchDeezerTrack(id);
+  if (raw.readable === false) return { preview:null, reason:"restricted" };
+  const preview = safeMedia(raw.preview, false);
+  return { preview, reason:preview ? null : "missing" };
+}, ["jukebox-deezer-preview"], { revalidate:120 });
+
+export const resolveJukeboxTrack = unstable_cache(async (id: number) => {
+  const raw = await fetchDeezerTrack(id);
   const result = track(raw);
-  if (!result || result.id !== id) throw new Error("not_found");
+  if (!result) throw new Error("not_found");
   const albumId = raw.album?.id;
   const [palette,sourceYear] = await Promise.all([
     coverPalette(result.cover),

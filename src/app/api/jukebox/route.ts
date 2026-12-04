@@ -3,7 +3,7 @@ import { getAdminAccess } from "@/lib/admin-access";
 import { clubMemberAccess, sameOrigin } from "@/lib/club-email/server";
 import { cleanText, consumeSearchQuota } from "@/lib/music-server";
 import type { JukeboxData, JukeboxDetail } from "@/lib/jukebox";
-import { enrichJukeboxAppearance, lookupJukeboxTracks, resolveJukeboxLink, resolveJukeboxTrack } from "@/lib/jukebox-server";
+import { enrichJukeboxAppearance, lookupJukeboxTracks, refreshJukeboxPreview, resolveJukeboxLink, resolveJukeboxTrack } from "@/lib/jukebox-server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +14,16 @@ const problem = "Le Jukebox est momentanément indisponible. Réessaie dans un i
 
 function validTrackId(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+}
+
+async function previewResponse(trackId: unknown) {
+  if (!validTrackId(trackId)) return error("Morceau introuvable.",400);
+  try { return json(await refreshJukeboxPreview(trackId)); }
+  catch (reason) {
+    return reason instanceof Error && reason.message === "not_found"
+      ? json({ preview:null, reason:"missing" })
+      : error("L’extrait Deezer n’a pas pu être vérifié.",503);
+  }
 }
 
 async function catalogueResponse(action: "search" | "resolve", form: { query?: unknown; trackId?: unknown }) {
@@ -74,6 +84,7 @@ export async function POST(request: Request) {
   if (new URL(request.url).searchParams.get("test") === "1") {
     const admin = await getAdminAccess();
     if (admin.status !== "admin") return error("Accès administrateur requis.",admin.status === "signed-out" ? 401 : 403);
+    if (action === "preview") return previewResponse(form.trackId);
     if (action !== "search" && action !== "resolve") return error("Seule la recherche Deezer est disponible en mode test.",400);
     try { return await catalogueResponse(action,form); }
     catch (reason) { return catalogueError(reason); }
@@ -105,6 +116,11 @@ export async function POST(request: Request) {
         p_verdict:uuid(form.verdict),p_reason:reason,
       });
       return failure ? error(failure.code === "P0001" ? failure.message : problem,409) : json({ok:true});
+    }
+    if (action === "preview") {
+      if (!validTrackId(form.trackId)) return error("Morceau introuvable.",400);
+      if (!await consumeSearchQuota(access.member,"track")) return error("Trop de recherches. Réessaie dans quelques minutes.",429);
+      return previewResponse(form.trackId);
     }
     const catalogue = action === "search" || action === "resolve" || action === "reserve" || action === "replace";
     if (catalogue && !await consumeSearchQuota(access.member,"track")) return error("Trop de recherches. Réessaie dans quelques minutes.",429);

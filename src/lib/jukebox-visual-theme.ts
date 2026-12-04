@@ -40,11 +40,11 @@ const base: Direction = {
     artist: typography(display, "clamp(1rem,2.4vw,1.55rem)", 700, "-.015em", 1.2),
   },
   frame: {
-    "--jb-feature-columns": "minmax(0,1.15fr) minmax(0,1fr)", "--jb-feature-radius": "0px",
-    "--jb-frame-radius": "0px", "--jb-frame-size": "490px", "--jb-cover-width": "65%", "--jb-disc-width": "58%",
+    "--jb-feature-radius": "0px",
+    "--jb-frame-radius": "0px", "--jb-disc-width": "58%",
     "--jb-disc-turn": "15s", "--jb-disc-direction": "normal", "--jb-cover-shadow": "5px 5px",
     "--jb-feature-depth": "5px", "--jb-signature-angle": "112deg",
-    "--jb-rule-offset": ".16em", "--jb-scene-spacing": ".85rem",
+    "--jb-scene-spacing": ".85rem",
     "--jb-label-font": mono, "--jb-label-tracking": ".035em", "--jb-credit-font": display,
     "--jb-status-font": mono, "--jb-verdict-font": display, "--jb-section-font": display,
     "--jb-card-radius": "0px", "--jb-tab-radius": "0px", "--jb-tab-depth": "3px",
@@ -52,7 +52,7 @@ const base: Direction = {
   },
   reader: {
     "--jb-reader-radius": "0px",
-    "--jb-reader-pad": ".85rem", "--jb-reader-depth": "2px", "--jb-reader-rim": "3px",
+    "--jb-reader-pad": ".85rem", "--jb-reader-rim": "3px",
     "--jb-play-radius": "0px", "--jb-play-size": "44px", "--jb-slider-height": "4px",
     "--jb-slider-radius": "0px", "--jb-thumb-radius": "0px", "--jb-volume-height": "3px",
     "--jb-meter-size": "2px", "--jb-meter-gap": "3px", "--jb-meter-height": "18px",
@@ -76,8 +76,8 @@ const directions: Record<Family, Direction> = {
       title: typography(display, "clamp(1.9rem,4.6vw,4.65rem)", 700, "-.07em", .99),
       artist: typography(mono, "clamp(.94rem,2vw,1.3rem)", 500, ".025em", 1.35),
     },
-    frame: { ...base.frame, "--jb-feature-columns": "minmax(0,.92fr) minmax(0,1.08fr)", "--jb-frame-size": "410px", "--jb-cover-width": "61%", "--jb-disc-width": "54%", "--jb-cover-shadow": "8px 8px", "--jb-divider-width": "2px" },
-    reader: { ...base.reader, "--jb-reader-rim": "1px", "--jb-reader-depth": "4px", "--jb-meter-height": "13px", "--jb-meter-size": "9px", "--jb-meter-gap": "2px", "--jb-meter-origin": "bottom" },
+    frame: { ...base.frame, "--jb-disc-width": "54%", "--jb-cover-shadow": "8px 8px", "--jb-divider-width": "2px" },
+    reader: { ...base.reader, "--jb-reader-rim": "1px", "--jb-meter-height": "13px", "--jb-meter-size": "9px", "--jb-meter-gap": "2px", "--jb-meter-origin": "bottom" },
     motion: { ...base.motion, close: 450, hide: 190, delay: 70, cover: 580, disc: 420, detail: 520, entry: "jb-cover-edit", signature: "jb-copy-edit", sweep: "jb-lateral-sweep", composition: "jb-lateral-sweep", distance: "25px", tilt: "-7deg" },
   },
   warm: {
@@ -88,7 +88,7 @@ const directions: Record<Family, Direction> = {
       title: typography(serif, "clamp(2.1rem,5vw,5.25rem)", 700, "-.06em", 1.02),
       artist: typography(display, "clamp(1rem,2.5vw,1.5rem)", 650, ".035em", 1.2),
     },
-    frame: { ...base.frame, "--jb-feature-radius": "24px 24px 6px 6px", "--jb-frame-radius": "3px", "--jb-frame-size": "530px", "--jb-cover-width": "68%", "--jb-disc-width": "60%", "--jb-disc-turn": "20s", "--jb-signature-angle": "72deg", "--jb-rule-offset": ".21em", "--jb-card-radius": "13px", "--jb-tab-radius": "10px 10px 0 0", "--jb-section-font": serif },
+    frame: { ...base.frame, "--jb-feature-radius": "24px 24px 6px 6px", "--jb-frame-radius": "3px", "--jb-disc-width": "60%", "--jb-disc-turn": "20s", "--jb-signature-angle": "72deg", "--jb-card-radius": "13px", "--jb-tab-radius": "10px 10px 0 0", "--jb-section-font": serif },
     reader: { ...base.reader, "--jb-reader-radius": "19px 19px 6px 6px", "--jb-reader-pad": "1rem", "--jb-play-radius": "50%", "--jb-play-size": "48px", "--jb-slider-height": "5px", "--jb-slider-radius": "10px", "--jb-thumb-radius": "50%", "--jb-meter-size": "4px", "--jb-meter-speed": "1060ms", "--jb-reader-tempo": "3300ms" },
     motion: { ...base.motion, close: 680, hide: 295, delay: 125, cover: 900, disc: 600, detail: 800, ease: soft, entry: "jb-cover-rise", signature: "jb-copy-arc", sweep: "jb-arc-sweep", composition: "jb-arc-sweep", distance: "19px", tilt: "-29deg" },
   },
@@ -100,8 +100,8 @@ const directions: Record<Family, Direction> = {
       title: typography(display, "clamp(1.95rem,4.8vw,5.1rem)", 700, "-.081em", .99),
       artist: typography(serif, "clamp(1.13rem,2.8vw,1.7rem)", 600, ".007em", 1.15, "italic"),
     },
-    frame: { ...base.frame, "--jb-feature-columns": "minmax(0,1.24fr) minmax(0,1fr)", "--jb-feature-depth": "8px", "--jb-frame-size": "550px", "--jb-cover-width": "64%", "--jb-disc-turn": "18s", "--jb-cover-shadow": "3px 8px", "--jb-signature-angle": "142deg" },
-    reader: { ...base.reader, "--jb-reader-depth": "6px", "--jb-reader-rim": "1px", "--jb-play-radius": "5px", "--jb-play-size": "47px", "--jb-slider-height": "3px", "--jb-thumb-radius": "50%", "--jb-meter-size": "3px", "--jb-meter-gap": "4px", "--jb-meter-speed": "1440ms", "--jb-reader-tempo": "3700ms" },
+    frame: { ...base.frame, "--jb-feature-depth": "8px", "--jb-disc-turn": "18s", "--jb-cover-shadow": "3px 8px", "--jb-signature-angle": "142deg" },
+    reader: { ...base.reader, "--jb-reader-rim": "1px", "--jb-play-radius": "5px", "--jb-play-size": "47px", "--jb-slider-height": "3px", "--jb-thumb-radius": "50%", "--jb-meter-size": "3px", "--jb-meter-gap": "4px", "--jb-meter-speed": "1440ms", "--jb-reader-tempo": "3700ms" },
     motion: { ...base.motion, close: 590, hide: 310, delay: 85, cover: 760, disc: 585, detail: 820, ease: soft, entry: "jb-cover-lens", signature: "jb-copy-lens", sweep: "jb-lens-sweep", composition: "jb-lens-sweep", distance: "9px", tilt: "-22deg" },
   },
   cool: {
@@ -112,7 +112,7 @@ const directions: Record<Family, Direction> = {
       title: typography(display, "clamp(1.95rem,4.35vw,4.8rem)", 650, "-.041em", 1.04),
       artist: typography(mono, "clamp(.98rem,2.25vw,1.34rem)", 500, "-.025em", 1.22),
     },
-    frame: { ...base.frame, "--jb-feature-columns": "minmax(0,1fr) minmax(0,1.13fr)", "--jb-frame-size": "460px", "--jb-cover-width": "64%", "--jb-disc-width": "56%", "--jb-disc-direction": "reverse", "--jb-disc-turn": "12s", "--jb-signature-angle": "106deg", "--jb-tab-depth": "4px", "--jb-credit-font": mono },
+    frame: { ...base.frame, "--jb-disc-width": "56%", "--jb-disc-direction": "reverse", "--jb-disc-turn": "12s", "--jb-signature-angle": "106deg", "--jb-tab-depth": "4px", "--jb-credit-font": mono },
     reader: { ...base.reader, "--jb-reader-rim": "5px", "--jb-play-radius": "11px 1px", "--jb-slider-height": "6px", "--jb-volume-height": "4px", "--jb-meter-height": "24px", "--jb-meter-speed": "620ms", "--jb-meter-origin": "bottom" },
     motion: { ...base.motion, close: 495, hide: 230, delay: 65, cover: 650, disc: 465, detail: 610, entry: "jb-cover-scan", signature: "jb-copy-edit", sweep: "jb-colour-arrive", composition: "jb-lateral-sweep", distance: "18px", tilt: "-11deg" },
   },
@@ -191,15 +191,15 @@ const textures: Record<Texture, [art: string, size: string, opacity: string]> = 
 
 const readerEffects: Record<Reader, [art: string, size: string, rest: string, peak: string, animation: string]> = {
   none: ["none", "auto", "0", "0", "none"],
-  grain: ["var(--jb-grain)", "4px 4px", ".07", ".14", "jb-transport-glow"],
-  grooves: ["var(--jb-grooves)", "auto", ".12", ".20", "jb-transport-glow"],
-  reflection: ["linear-gradient(112deg,transparent 25%,currentColor 50%,transparent 72%)", "180% 100%", ".07", ".16", "jb-reader-reflection"],
+  grain: ["radial-gradient(ellipse at 9% 0%,currentColor,transparent 66%)", "auto", ".045", ".065", "jb-transport-glow"],
+  grooves: ["radial-gradient(ellipse at 100% 100%,currentColor,transparent 64%)", "auto", ".065", ".10", "jb-transport-glow"],
+  reflection: ["radial-gradient(ellipse at center,currentColor,transparent 56%)", "145% 160%", ".065", ".085", "jb-reader-reflection"],
 };
 
-const halos: Record<Halo, [art: string, opacity: string, drift: string, name: string, speed: string]> = {
-  none: ["none", "0", "none", "none", "0ms"],
-  wide: ["var(--jb-sunline)", ".18", "jb-light-drift", "jb-heading-breathe", "26s"],
-  beam: ["var(--jb-lunar)", ".12", "none", "none", "0ms"],
+const halos: Record<Halo, [opacity: string, drift: string, speed: string]> = {
+  none: ["0", "none", "0ms"],
+  wide: [".18", "jb-light-drift", "26s"],
+  beam: [".12", "none", "0ms"],
 };
 
 const artistMarks: Record<ArtistMark, [art: string, width: string, height: string, radius: string, motion: string]> = {
@@ -212,7 +212,7 @@ const artistMarks: Record<ArtistMark, [art: string, width: string, height: strin
 function decorationVars(decor: Decorations, reader: Vars): Vars {
   const [signature, width, height, reveal, duration] = signatureMarks[decor.signature];
   const [texture, textureSize, textureOpacity] = textures[decor.texture];
-  const [halo, haloOpacity, drift, breathe, driftSpeed] = halos[decor.halo];
+  const [haloOpacity, drift, driftSpeed] = halos[decor.halo];
   const [readerArt, readerSize, readerRest, readerPeak, readerAnimation] = readerEffects[decor.reader];
   const [artistArt, artistWidth, artistHeight, artistRadius, artistMotion] = artistMarks[decor.artist];
   const meterMotion = decor.meter === "dots" ? "jb-meter-dots" : decor.meter === "steps" ? "jb-register" : "jb-level";
@@ -224,8 +224,7 @@ function decorationVars(decor: Decorations, reader: Vars): Vars {
     "--jb-texture-content": decor.texture === "none" ? "none" : '""',
     "--jb-texture": texture, "--jb-texture-size": textureSize, "--jb-texture-opacity": textureOpacity,
     "--jb-halo-content": decor.halo === "none" ? "none" : '""',
-    "--jb-heading-decoration": halo, "--jb-halo-opacity": haloOpacity, "--jb-halo-drift": drift,
-    "--jb-halo-speed": driftSpeed, "--jb-heading-breathe": breathe,
+    "--jb-halo-opacity": haloOpacity, "--jb-halo-drift": drift, "--jb-halo-speed": driftSpeed,
     "--jb-signature-outline": decor.highlight === "edge" ? ".4px" : "0px",
     "--jb-signature-glow": decor.highlight === "glow"
       ? "drop-shadow(0 .07em .12em color-mix(in srgb,var(--jb-title-accent) 32%,transparent))" : "none",
@@ -257,7 +256,12 @@ export type JukeboxVisualTheme = ReturnType<typeof composeTheme>;
 
 function composeTheme(colors: Colors | null, palette: string[], identity = "") {
   const family = colors?.tone ?? "dol";
-  const {name, backdrop, typography, frame, reader, motion} = directions[family];
+  const {name, backdrop, typography, frame, reader, motion: timing} = directions[family];
+  const motion = {
+    ...timing,
+    close: Math.max(1130,Math.round(timing.close * 2.2)), hide: Math.max(520,Math.round(timing.hide * 2.2)),
+    delay: Math.max(150,timing.delay * 2), cover: Math.max(1700,Math.round(timing.cover * 2.2)), disc: Math.max(1100,Math.round(timing.disc * 2.1)),
+  };
   const decorations = chooseDecorations(colors, palette, identity);
   const decorativeVars = decorationVars(decorations, reader);
   const backdropVars = { ...backdrop };
@@ -265,8 +269,9 @@ function composeTheme(colors: Colors | null, palette: string[], identity = "") {
     "--jb-halo-content", "--jb-halo-opacity", "--jb-halo-drift", "--jb-halo-speed"] as const) {
     backdropVars[property] = decorativeVars[property];
   }
-  const outgoing = motion.close + motion.hide + 40;
-  const incoming = motion.delay + motion.cover + motion.disc + 190;
+  const outgoing = motion.close + motion.hide + 90;
+  const incoming = motion.delay + motion.cover + motion.disc + 350;
+  const backdropFade = Math.round(motion.cover + motion.disc * .62);
   const contrast: Vars = colors ? {
     "--jb-reader-accent": colors.accent, "--jb-reader-track": colors.border, "--jb-volume-accent": colors.alternate,
     "--jb-proposer-ink": colors.artist, "--jb-status-ink": colors.text, "--jb-countdown-ink": colors.alternate,
@@ -281,15 +286,21 @@ function composeTheme(colors: Colors | null, palette: string[], identity = "") {
     "--jb-cover-in-delay": `${motion.delay}ms`, "--jb-cover-in-duration": `${motion.cover}ms`,
     "--jb-disc-in-duration": `${motion.disc}ms`, "--jb-outgoing-duration": `${outgoing}ms`,
     "--jb-incoming-duration": `${incoming}ms`, "--jb-detail-duration": `${motion.detail}ms`,
+    "--jb-exit-copy-duration": `${motion.close + Math.round(motion.hide / 2)}ms`,
+    "--jb-enter-copy-duration": `${Math.round(motion.cover * .8)}ms`,
+    "--jb-enter-title-delay": `${motion.delay + Math.round(motion.cover * .43)}ms`,
+    "--jb-enter-artist-delay": `${motion.delay + Math.round(motion.cover * .64)}ms`,
     "--jb-motion-ease": motion.ease, "--jb-cover-motion": motion.entry, "--jb-signature-motion": motion.signature,
     "--jb-sweep-motion": motion.sweep, "--jb-composition-motion": motion.composition,
     "--jb-motion-distance": motion.distance, "--jb-disc-tilt": motion.tilt,
     "--jb-sunday-duration": `${jukeboxSceneTiming.sunday}ms`, "--jb-history-delay": `${jukeboxSceneTiming.history}ms`,
+    "--jb-sunday-sleeve-time": `${jukeboxSceneTiming.sundaySleeve}ms`,
+    "--jb-sunday-sleeve-lag": `${jukeboxSceneTiming.sundayLag}ms`,
   };
-  return { family, name, colors, palette, vars, decorations, backdrop: backdropVars, motion: { ...motion, outgoing, incoming } };
+  return { family, name, colors, palette, vars, decorations, backdrop: backdropVars, motion: { ...motion, outgoing, incoming, backdropFade } };
 }
 
-export const jukeboxSceneTiming = { history: 160, sunday: 2_280, backdrop: 1_450 };
+export const jukeboxSceneTiming = { history: 160, sunday: 6_400, sundaySleeve: 4_900, sundayLag: 270 };
 const defaultTheme = composeTheme(null, []);
 const cache = new Map<string, JukeboxVisualTheme>();
 
