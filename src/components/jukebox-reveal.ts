@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { JukeboxEntry } from "@/lib/jukebox";
 
-export const jukeboxOutgoingMs = 870;
+import { jukeboxSceneTiming, jukeboxVisualTheme } from "@/lib/jukebox-visual-theme";
 
 type Phase = "preparing" | "outgoing" | "incoming" | "done" | "fallback";
 type Scene = { key: string; phase: Phase; entry: JukeboxEntry | null };
@@ -77,6 +77,8 @@ export function useJukeboxReveal({ target, previous, memberId, seen, rehearsal, 
     const { target: next, previous: old, seen: alreadySeen } = readInputs();
     if (!next) return;
     const nextId = next.id;
+    const incomingTheme = jukeboxVisualTheme(next.track?.palette);
+    const outgoingTheme = jukeboxVisualTheme(old?.track?.palette);
     const sceneKey = key;
     let cancelled = false;
     let timer: number | undefined;
@@ -150,14 +152,13 @@ export function useJukeboxReveal({ target, previous, memberId, seen, rehearsal, 
         if (cancelled) return;
         window.clearTimeout(limit);
         window.clearTimeout(oldLimit);
-        if (next.track?.cover && !next.track.palette?.length) throw new Error("palette not ready");
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
           finish(false);
           return;
         }
         const reveal = () => {
           render("incoming", next);
-          timer = window.setTimeout(finish, previousReady ? 1_780 : 1_450);
+          timer = window.setTimeout(finish, incomingTheme.motion.incoming);
         };
         const begin = () => {
           if (cancelled || document.hidden) return;
@@ -165,7 +166,7 @@ export function useJukeboxReveal({ target, previous, memberId, seen, rehearsal, 
           skipAction.current = finish;
           if (previousReady) {
             render("outgoing", previousReady);
-            timer = window.setTimeout(reveal, jukeboxOutgoingMs);
+            timer = window.setTimeout(reveal, outgoingTheme.motion.outgoing);
           } else {
             reveal();
           }
@@ -194,8 +195,6 @@ export function useJukeboxReveal({ target, previous, memberId, seen, rehearsal, 
   };
 }
 
-
-export const jukeboxSundayMs = 2_280;
 
 export function useJukeboxSundayReveal(week: string | undefined, covers: (string | null | undefined)[],
   memberId: string | undefined, seenWeek: string | null | undefined, rehearsal: number | undefined) {
@@ -244,7 +243,7 @@ export function useJukeboxSundayReveal(week: string | undefined, covers: (string
       timer = window.setTimeout(() => {
         if (!document.hidden) complete();
         else document.addEventListener("visibilitychange", () => complete(), { signal, once: true });
-      }, jukeboxSundayMs);
+      }, jukeboxSceneTiming.sunday);
     };
     const prepared = (canAnimate: boolean) => {
       if (ready || signal.aborted) return;

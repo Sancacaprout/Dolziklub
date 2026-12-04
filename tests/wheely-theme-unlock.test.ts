@@ -35,7 +35,9 @@ test("the existing audio ending remains the victory and requests an authenticate
   assert.match(game, /onEnded=\{win\}/);
   assert.match(game, /updatePhase\("finishing"\)/);
   assert.match(game, /isPlaying && runtime\.distance >= runtime\.nextSpawnDistance/);
-  assert.match(game, /FINISH_TRANSITION_MS = 850/);
+  assert.match(game, /"--wheely-finish-duration": `\$\{FINISH_TRANSITION_MS\}ms`/);
+  assert.match(finishStyles, /finish-caption var\(--wheely-finish-duration\)/);
+  assert.match(game, /const runControlsVisible = !resultsVisible && phase !== "finishing"/);
   assert.match(game, /finishRun\("victory"\)/);
   assert.match(game, /rpc\("start_wheely_ranked_run"\)/);
   assert.match(game, /rpc\("finish_wheely_ranked_run"/);

@@ -725,7 +725,16 @@ body.profile-theme-page .favorite-albums-panel .music-manual { color:var(--profi
 @media (prefers-reduced-motion:reduce) { .wheely-launch-loader__disc,.wheely-launch-loader__disc::before { animation:none; }.wheely-launch-loader__rider { animation:none; left:50%; transform:translate(-50%,-50%); } }
 /* Résultats et classement de Wheely. */
 .vinyl-runner__panel--small>h2 { max-width:12ch; margin-inline:auto; }
-.vinyl-runner__results { width:min(670px,calc(100% - 1.5rem)); max-width:none; padding:clamp(.85rem,3vw,1.6rem); touch-action:pan-y; overscroll-behavior:contain; }
+.vinyl-runner__result-layer {
+  position:absolute; z-index:6; inset:0; display:grid; grid-template: minmax(0,1fr) / minmax(0,1fr); place-items:center;
+  padding:max(.75rem,env(safe-area-inset-top)) max(.75rem,env(safe-area-inset-right)) max(.75rem,env(safe-area-inset-bottom)) max(.75rem,env(safe-area-inset-left));
+  background:#090909c4;
+}
+.vinyl-runner__results {
+  position:relative; z-index:auto; inset:auto; transform:none; width:min(670px,100%); max-width:none;
+  min-height:0; max-height:100%; overflow:auto; padding:clamp(.85rem,3vw,1.6rem); touch-action:pan-y; overscroll-behavior:contain;
+}
+.vinyl-runner:is(.vinyl-runner--victory,.vinyl-runner--game-over) .vinyl-runner__canvas { pointer-events:none; }
 .vinyl-runner__results > h2 { max-width:20ch; margin:.45rem auto .95rem; font-size:clamp(1.6rem,6vw,3rem); line-height:1.05; text-wrap:balance; }
 .vinyl-runner__summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px; margin:.9rem 0; border:2px solid var(--ink); background:var(--ink); }
 .vinyl-runner__summary>div { min-width:0; display:grid; justify-items:center; align-content:center; gap:.3rem; padding:.65rem .35rem; background:var(--paper); container-type:inline-size; }

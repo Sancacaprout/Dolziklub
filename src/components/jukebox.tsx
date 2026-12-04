@@ -6,10 +6,11 @@ import { useCallback,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,typ
 import { awardKeys,awards,durationLabel,formatJukeboxDate,formatJukeboxTime,formatJukeboxWeek,jukeboxCalendarDay,jukeboxDistinctions,visibleJukeboxTrack,
   type Award,type JukeboxData,type JukeboxDetail,type JukeboxEntry,type JukeboxPerson,type JukeboxResult,type JukeboxTrack } from "@/lib/jukebox";
 import { editTestReview, generateSundayReviews, simulateJukebox, sundaySlots, testJukeboxDetail, testScenarios, type TestReviews, type TestScenario } from "@/lib/jukebox-simulation";
-import { jukeboxDisc, jukeboxTheme } from "@/lib/jukebox-appearance";
+import { jukeboxDisc } from "@/lib/jukebox-appearance";
+import { jukeboxSceneTiming, jukeboxVisualTheme, type JukeboxVisualTheme } from "@/lib/jukebox-visual-theme";
 import { JukeboxSundayTest } from "@/components/jukebox-sunday-test";
 import { JukeboxPreview } from "@/components/jukebox-preview";
-import { jukeboxOutgoingMs, jukeboxSundayMs, useJukeboxDetailAppearance, useJukeboxReveal, useJukeboxSundayReveal } from "@/components/jukebox-reveal";
+import { useJukeboxDetailAppearance, useJukeboxReveal, useJukeboxSundayReveal } from "@/components/jukebox-reveal";
 import { JukeboxAwardArt } from "@/components/jukebox-award-art";
 import { RatingDisplay } from "@/components/rating-display";
 import { JukeboxProposal,jukeboxRequest } from "@/components/jukebox-proposal";
@@ -54,19 +55,19 @@ function Cover({ track,small=false }: {track:JukeboxTrack | null;small?:boolean}
 const atmosphereShell = ["surface","reader","shell","text","muted","border","accent","alternate","title","artist","shadow","focus","onAccent","signature"] as const;
 const atmosphereBackdrop = ["base","glow","edge","halo","flare"] as const;
 
-function JukeboxAtmosphere({ palette, fadeDuration }: { palette?: string[]; fadeDuration: number }) {
+function JukeboxAtmosphere({ visualTheme, archive }: { visualTheme: JukeboxVisualTheme; archive: boolean }) {
   const stage=useRef<HTMLDivElement>(null);
   const first=useRef<HTMLDivElement>(null);
   const second=useRef<HTMLDivElement>(null);
   const current=useRef<HTMLDivElement | null>(null);
   const transition=useRef<Animation | null>(null);
-  const paletteSignature=useRef<string | null>(null);
+  const paintedTheme=useRef<JukeboxVisualTheme | null>(null);
 
   useLayoutEffect(() => {
     const body=document.body;
     return () => {
       transition.current?.cancel();
-      paletteSignature.current=null;
+      paintedTheme.current=null;
       body.removeAttribute("data-jb-atmosphere");
       for (const color of atmosphereShell) body.style.removeProperty("--jb-scene-" + color);
     };
@@ -76,10 +77,9 @@ function JukeboxAtmosphere({ palette, fadeDuration }: { palette?: string[]; fade
     const host=stage.current;
     const body=document.body;
     if (!host) return;
-    const signature=palette?.join(",") ?? "";
-    if (signature===paletteSignature.current) return;
-    paletteSignature.current=signature;
-    const theme=jukeboxTheme(palette);
+    if (visualTheme===paintedTheme.current) return;
+    paintedTheme.current=visualTheme;
+    const theme=visualTheme.colors;
     if (!theme) {
       transition.current?.cancel();
       transition.current=null;
@@ -95,6 +95,7 @@ function JukeboxAtmosphere({ palette, fadeDuration }: { palette?: string[]; fade
     const visible=host.dataset.active==="true";
     transition.current?.cancel();
     for (const color of atmosphereBackdrop) incoming.style.setProperty("--jb-decor-" + color,theme[color]);
+    for (const [name,value] of Object.entries(visualTheme.backdrop)) incoming.style.setProperty(name,value);
     for (const color of atmosphereShell) body.style.setProperty("--jb-scene-" + color,theme[color]);
 
     incoming.dataset.current="true";
@@ -108,7 +109,8 @@ function JukeboxAtmosphere({ palette, fadeDuration }: { palette?: string[]; fade
     host.dataset.active="true";
 
     if (visible && outgoing && typeof incoming.animate==="function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const fade=incoming.animate([{opacity:0},{opacity:1}],{duration:fadeDuration,easing:"cubic-bezier(.25,.55,.3,1)"});
+      const duration=archive ? visualTheme.motion.detail : Math.min(jukeboxSceneTiming.backdrop,visualTheme.motion.incoming);
+      const fade=incoming.animate([{opacity:0},{opacity:1}],{duration,easing:visualTheme.motion.ease});
       transition.current=fade;
       fade.onfinish=()=>{
         if (transition.current!==fade) return;
@@ -118,7 +120,7 @@ function JukeboxAtmosphere({ palette, fadeDuration }: { palette?: string[]; fade
     } else if (outgoing) {
       outgoing.dataset.visible="false";
     }
-  },[palette,fadeDuration]);
+  },[archive,visualTheme]);
 
   return <div ref={stage} className="jb-atmosphere" aria-hidden="true">
     <div ref={first} className="jb-atmosphere__layer" />
@@ -138,13 +140,12 @@ function TrackPlayer({ track, enabled, onPlayingChange }: {track:JukeboxTrack; e
   </>;
 }
 
-function TrackFeature({ entry, now, result, avatarBase, onCopyLink, visualOnly, distinctions }: {
+function TrackFeature({ entry, now, result, avatarBase, onCopyLink, visualOnly, distinctions, label }: {
   entry:JukeboxEntry; now:string; result?:JukeboxResult; avatarBase:string; onCopyLink?: boolean;
-  visualOnly?:boolean; distinctions?:string[];
+  visualOnly?:boolean; distinctions?:string[]; label?:string;
 }) {
   const track=entry.track;
   const [playing,setPlaying]=useState(false);
-  const label=useMemo(()=>jukeboxTheme(track?.palette)?.label,[track?.palette]);
   if (!track) return <section className="jb-panel"><h2>Morceau retiré</h2><p>{formatJukeboxDate(entry.slot)}</p></section>;
   const active = Date.parse(now)>=Date.parse(entry.start) && Date.parse(now)<Date.parse(entry.end);
   const disc=jukeboxDisc(track.year);
@@ -165,7 +166,7 @@ function TrackFeature({ entry, now, result, avatarBase, onCopyLink, visualOnly, 
           {track.album && <div><dt>Album</dt><dd>{track.album}</dd></div>}
           <div><dt>Année</dt><dd>{track.year ?? "Inconnue"}</dd></div>
           {duration && <div><dt>Durée</dt><dd>{duration}</dd></div>}
-          <div><dt>Proposé par</dt><dd><Avatar person={entry.owner} base={avatarBase} handle /></dd></div>
+          <div className="jb-track-meta__proposer"><dt>Proposé par</dt><dd><Avatar person={entry.owner} base={avatarBase} handle /></dd></div>
         </dl>
       </header>
       {!!distinctions?.length && <p className="jb-muted jb-distinctions">{distinctions.join(" · ")}</p>}
@@ -592,7 +593,8 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
   const displayed = revealTarget ? reveal.entry : selectedId ? detailReady ? shown : null : tab === "air" ? active : null;
   const originPalette = tab === "air" && !data?.sunday ? (revealTarget ? reveal.entry : active)?.track?.palette : undefined;
   const atmospherePalette = admin ? undefined : detailReady ? detailAppearance.palette : originPalette;
-  const tone = useMemo(() => jukeboxTheme(atmospherePalette)?.tone, [atmospherePalette]);
+  const visualTheme = useMemo(() => jukeboxVisualTheme(atmospherePalette), [atmospherePalette]);
+  const transitionKind = selectedId ? "history" : previous ? "handoff" : "arrival";
   useLayoutEffect(() => {
     if (selectedId) window.scrollTo({ top: 0, behavior: "instant" });
     else if (returnScroll.current !== null) {
@@ -714,9 +716,10 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
     }));
   };
 
-  return <main className="page jukebox-page" data-reveal-phase={reveal.phase} data-tone={tone} data-sunday={sundayView || undefined}
-    style={{ "--jb-outgoing-duration": `${jukeboxOutgoingMs}ms`, "--jb-sunday-duration": `${jukeboxSundayMs}ms` } as CSSProperties}>
-      <JukeboxAtmosphere palette={atmospherePalette} fadeDuration={selectedId ? 740 : 1450} />
+  return <main className="page jukebox-page" data-reveal-phase={reveal.phase} data-tone={visualTheme.family}
+    data-transition={transitionKind} data-sunday={sundayView || undefined}
+    style={visualTheme.vars as CSSProperties}>
+      <JukeboxAtmosphere visualTheme={visualTheme} archive={Boolean(selectedId)} />
       {testExit && <div className="jb-test-banner">
         <strong>MODE TEST — ADMINISTRATEUR</strong>
         <Link className="button button--dark" href={testExit} replace onNavigate={()=>{
@@ -745,6 +748,13 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
         {active?.track && <button className="button button--dark" type="button"
           onClick={()=>changeTestReview(active.track!.id,"sample")}>Ajouter un verdict fictif</button>}
       </div>}
+      {test && <details className="jb-panel jb-theme-inspector">
+        <summary>Direction artistique · {visualTheme.name}</summary>
+        {visualTheme.palette.length > 0 && <ul aria-label="Palette extraite de la pochette">
+          {visualTheme.palette.map(color => <li key={color}><span style={{ backgroundColor: color }} />{color}</li>)}
+        </ul>}
+        <pre>{Object.entries(visualTheme.vars).map(([property,value]) => `${property} = ${value}`).join("\n")}</pre>
+      </details>}
       {testTransition && <div className="jb-test-pair">
         {(["previous", "next"] as const).map(side => {
           const track = pair[side];
@@ -804,7 +814,8 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
       </p>}
       {selectedId && !detailReady && !detailError && <p className="note" role="status">Ouverture de la fiche du morceau…</p>}
       {data && displayed && <div ref={sceneStage}><TrackFeature key={`${displayed.id}-${displayed.track?.id}-${test ? replay : ""}`} entry={displayed} now={data.now} result={activeResult}
-        avatarBase={avatarBase} onCopyLink={!admin&&!test} visualOnly={presenting} distinctions={winning.get(displayed.id)}/></div>}
+        avatarBase={avatarBase} onCopyLink={!admin&&!test} visualOnly={presenting} distinctions={winning.get(displayed.id)}
+        label={visualTheme.colors?.label}/></div>}
       {data && shown && (!selectedId || detailReady) && !presenting && (admin || (Date.parse(shown.start)<=Date.parse(data.now) && shown.state==="booked")) && <>
         <Verdicts key={shown.id} detail={shown} avatarBase={avatarBase} admin={admin} onChange={refreshCurrent}
           onTestReview={test && shown.track ? (action,fields)=>changeTestReview(shown.track!.id,action,fields) : undefined} />

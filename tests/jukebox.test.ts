@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { deezerTrackId, formatJukeboxTime, formatJukeboxWeek, jukeboxCalendarDay, jukeboxDistinctions, visibleJukeboxTrack, type JukeboxResult, type JukeboxTrack } from "../src/lib/jukebox";
 import { editTestReview, generateSundayReviews, simulateJukebox, testJukeboxDetail } from "../src/lib/jukebox-simulation";
 import { deezerReleaseYear, dominantJukeboxColors, jukeboxContrast, jukeboxDisc, jukeboxTheme } from "../src/lib/jukebox-appearance";
+import { jukeboxVisualTheme } from "../src/lib/jukebox-visual-theme";
 import { renderClubMail } from "../src/lib/club-email/templates";
 
 function row(id:string, count:number, average:number|null, spread:number|null): JukeboxResult {
@@ -135,6 +136,24 @@ test("the generated palette keeps text readable on dark, light and neutral cover
     assert.ok(jukeboxContrast(theme.title,theme.reader)>=4.5);
     assert.ok(jukeboxContrast(theme.artist,theme.reader)>=4.5);
   }
+});
+
+test("cover art drives separate layout, texture, typography and transport choreography", () => {
+  const covers = [
+    ["#15152c","#9f3269","#6c6bac","#948cac","#b3a4ab"],
+    ["#d85730","#df8252","#ead5ae","#672c18","#bb723b"],
+    ["#191919","#747474","#d9d9d9"],
+  ];
+  const themes = covers.map(jukeboxVisualTheme);
+  for (const role of ["signature-font", "artist-font", "feature-columns", "reader-texture", "play-radius", "meter-motion", "cover-motion"]) {
+    assert.ok(new Set(themes.map(theme => Object.entries(theme.vars).find(([name]) => name === "--jb-" + role)?.[1])).size >= 2, role);
+  }
+  for (const [index,theme] of themes.entries()) {
+    assert.equal(jukeboxVisualTheme([...covers[index]]),theme);
+    assert.ok(theme.motion.outgoing > theme.motion.close + theme.motion.hide);
+    assert.ok(theme.motion.incoming > theme.motion.delay + theme.motion.cover + theme.motion.disc);
+  }
+  assert.equal(jukeboxVisualTheme(["not-a-color"]).family,"dol");
 });
 
 test("programme dates use Paris time and French week boundaries",()=>{

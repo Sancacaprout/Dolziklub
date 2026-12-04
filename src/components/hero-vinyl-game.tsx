@@ -62,7 +62,7 @@ const BEST_SCORE_KEY = "dol-ziklub-vinyl-runner-best";
 const TARGET_FRAME_MS = 1000 / 60;
 const FRAME_TOLERANCE_MS = 1.25;
 const MAX_CANVAS_PIXELS = 2_200_000;
-const FINISH_TRANSITION_MS = 850;
+const FINISH_TRANSITION_MS = 2_600;
 
 function readBestScore() {
   try {
@@ -359,6 +359,7 @@ export function HeroVinylGame({ wallAlbums }: { wallAlbums: WallAlbum[] }) {
   const [resultsMessage, setResultsMessage] = useState("");
   const [resultsPending, setResultsPending] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const resultsTitle = useRef<HTMLHeadingElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const characterRef = useRef<HTMLImageElement | null>(null);
   const wallImagesRef = useRef<HTMLImageElement[]>([]);
@@ -529,7 +530,8 @@ export function HeroVinylGame({ wallAlbums }: { wallAlbums: WallAlbum[] }) {
   const win = useCallback(() => {
     if (phaseRef.current !== "playing") return;
     const runtime = runtimeRef.current;
-    runtime.finishStartedAt = performance.now();
+    const animate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    runtime.finishStartedAt = performance.now() - (animate ? 0 : FINISH_TRANSITION_MS);
     runtime.lane = 0;
     runtime.playerState = "running";
     runtime.stateStarted = 0;
@@ -612,11 +614,12 @@ export function HeroVinylGame({ wallAlbums }: { wallAlbums: WallAlbum[] }) {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { close(); return; }
+      if (phaseRef.current === "victory" || phaseRef.current === "game-over" || phaseRef.current === "finishing") return;
       const key = event.key.toLowerCase();
       const gameKey = ["q", "d", "z", "s", "arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(key);
       if (gameKey) event.preventDefault();
-      if (event.key === "Escape") close();
-      else if (key === "q" || key === "arrowleft") action("left");
+      if (key === "q" || key === "arrowleft") action("left");
       else if (key === "d" || key === "arrowright") action("right");
       else if (key === "z" || key === "arrowup" || key === " ") { if (phaseRef.current === "paused") resume(); else action("jump"); }
       else if (key === "s" || key === "arrowdown") action("slide");
@@ -737,6 +740,13 @@ export function HeroVinylGame({ wallAlbums }: { wallAlbums: WallAlbum[] }) {
     if (Math.abs(dx) > Math.abs(dy)) action(dx < 0 ? "left" : "right"); else action(dy < 0 ? "jump" : "slide");
   };
 
+  const resultsVisible = phase === "game-over" || phase === "victory";
+  const runControlsVisible = !resultsVisible && phase !== "finishing";
+
+  useEffect(() => {
+    if (resultsVisible) resultsTitle.current?.focus({ preventScroll: true });
+  }, [resultsVisible]);
+
   return <>
     <audio ref={audioRef} src="/game/music/wheely-opening.m4a" preload="none" onEnded={win} onPlay={() => setSoundNeedsGesture(false)} />
     <button className={`hero-vinyl-button${launching ? " is-launching" : ""}`} type="button" onClick={openGame} aria-label="Ouvrir le mini-jeu Wheely">
@@ -749,19 +759,24 @@ export function HeroVinylGame({ wallAlbums }: { wallAlbums: WallAlbum[] }) {
       </span>
       <span className="wheely-launch-loader__label">WHEELY SE MET EN PISTE…</span>
     </div>, document.body)}
-    {open && createPortal(<section className={`vinyl-runner vinyl-runner--${phase}`} aria-label="Wheely sur le vinyle">
+    {open && createPortal(<section className={`vinyl-runner vinyl-runner--${phase}`} aria-label="Wheely sur le vinyle"
+      style={{ "--wheely-finish-duration": `${FINISH_TRANSITION_MS}ms` } as React.CSSProperties}>
 
-      <canvas ref={canvasRef} className="vinyl-runner__canvas" onPointerDown={onPointerDown} onPointerUp={onPointerUp} />
+      <canvas ref={canvasRef} className="vinyl-runner__canvas" aria-hidden="true" onPointerDown={onPointerDown} onPointerUp={onPointerUp} />
+      {runControlsVisible && <>
       <header className="vinyl-runner__hud" aria-live="polite"><span>SCORE <b>{hud.score}</b></span><span>DISTANCE <b>{hud.distance} M</b></span><span>VITESSE <b>{hud.speed}X</b></span><span>BEST <b>{hud.best}</b></span></header>
       <div className="vinyl-runner__actions">{soundNeedsGesture ? <button className="vinyl-runner__sound-unlock" type="button" onClick={() => void playAudio()}>LANCER LE SON</button> : null}<button type="button" onClick={toggleMuted} aria-label={muted ? "Activer le son" : "Couper le son"}>{muted ? "SON OFF" : "SON ON"}</button><button type="button" onClick={pause} aria-label="Mettre le jeu en pause">PAUSE</button><button type="button" onClick={close} aria-label="Quitter le mini-jeu">SORTIR ×</button></div>
+      </>}
       {phase === "playing" || phase === "paused" || phase === "resuming" ? <p className="vinyl-runner__unlock-goal">OBJECTIF · TERMINER LE MORCEAU POUR DÉBLOQUER LE THÈME WHEELY</p> : null}
       {phase === "entering" ? <div className="vinyl-runner__entry" aria-hidden="true" /> : null}
       {phase === "finishing" ? <div className={finishStyles.finish} role="status" aria-live="assertive"><span className={finishStyles.disc} aria-hidden="true" /><p className={finishStyles.caption}>DERNIER SILLON <span className={finishStyles.captionAccent}>FACE TERMINÉE</span></p></div> : null}
       {phase === "resuming" ? <div className="vinyl-runner__countdown" aria-live="assertive">{resumeCountdown}</div> : null}
       {phase === "paused" ? <div className="vinyl-runner__panel vinyl-runner__panel--small"><p className="eyebrow">SILLON EN PAUSE</p><h2>On reprend<br /><em>quand tu veux.</em></h2><button type="button" className="vinyl-runner__primary" onClick={resume}>Reprendre →</button></div> : null}
-      {phase === "game-over" || phase === "victory" ? <div className={`vinyl-runner__panel vinyl-runner__panel--small vinyl-runner__results${phase === "victory" ? " vinyl-runner__panel--victory" : ""}`}>
+      {resultsVisible && <div className="vinyl-runner__result-layer">
+      <section className={`vinyl-runner__panel vinyl-runner__results${phase === "victory" ? " vinyl-runner__panel--victory" : ""}`}
+        aria-labelledby="wheely-results-title">
         <p className="eyebrow">{phase === "victory" ? "DISQUE TERMINÉ" : "FIN DE PISTE"}</p>
-        <h2>{phase === "victory" ? "Tu as bouclé la face entière." : "Le disque t’a rayé."}</h2>
+        <h2 id="wheely-results-title" ref={resultsTitle} tabIndex={-1}>{phase === "victory" ? "Tu as bouclé la face entière." : "Le disque t’a rayé."}</h2>
         <dl className="vinyl-runner__summary">
           <div><dt>SCORE</dt><dd>{hud.score}</dd></div>
           <div><dt>RECORD PERSONNEL</dt><dd>{resultsPending ? "…" : clubResults?.personal?.score ?? localRecord ?? "—"}</dd></div>
@@ -777,7 +792,8 @@ export function HeroVinylGame({ wallAlbums }: { wallAlbums: WallAlbum[] }) {
           <button type="button" className="vinyl-runner__primary" disabled={resultsPending} onClick={() => void startRun()}>Rejouer →</button>
           <button type="button" className="vinyl-runner__return" onClick={close}>Quitter</button>
         </div>
-      </div> : null}
+      </section>
+      </div>}
     </section>, document.body)}
   </>;
 }

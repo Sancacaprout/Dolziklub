@@ -7,7 +7,7 @@
   overflow: hidden;
   pointer-events: none;
   background: radial-gradient(circle at 50% 48%, rgb(225 63 42 / 18%), rgb(0 0 0 / 58%) 48%, rgb(0 0 0 / 90%));
-  animation: finish-backdrop 2.6s ease-out both;
+  animation: finish-backdrop var(--wheely-finish-duration) ease-out both;
 }
 
 .disc {
@@ -22,7 +22,7 @@
     radial-gradient(circle, #090909 0 2.4%, #f4efe4 2.7% 12%, #e13f2a 12.3% 21%, transparent 21.3%),
     repeating-radial-gradient(circle, #101010 0 5px, #303030 6px 7px, #0b0b0b 8px 12px);
   box-shadow: 0 0 0 2px #080808, 0 28px 70px rgb(0 0 0 / 68%);
-  animation: finish-disc 2.6s cubic-bezier(.12,.72,.16,1) both;
+  animation: finish-disc var(--wheely-finish-duration) cubic-bezier(.12,.72,.16,1) both;
 }
 
 .disc::after {
@@ -50,7 +50,7 @@
   text-align: center;
   text-transform: uppercase;
   white-space: nowrap;
-  animation: finish-caption 2.6s ease-out both;
+  animation: finish-caption var(--wheely-finish-duration) ease-out both;
 }
 
 .captionAccent {
@@ -58,7 +58,7 @@
 }
 
 :global(.vinyl-runner--finishing .vinyl-runner__canvas) {
-  animation: finish-camera 2.6s ease-out both;
+  animation: finish-camera var(--wheely-finish-duration) ease-out both;
 }
 
 @keyframes finish-disc {

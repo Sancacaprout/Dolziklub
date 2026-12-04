@@ -146,8 +146,9 @@ export function jukeboxTheme(palette: string[] | undefined) {
   const border=legible(mix(alternate,surface,.42),text,backgrounds,3.15);
   const [black,white]: [RGB,RGB]=[[0,0,0],[255,255,255]];
 
+  const tone = isNeutral ? "mono" : warm ? "warm" : dark ? "night" : "cool";
   return {
-    dark, tone:isNeutral ? "mono" : warm ? "warm" : dark ? "night" : "cool", base:hex(base), glow:hex(glow), edge:hex(edge), halo:hex(halo), flare:hex(flare),
+    dark, tone, base:hex(base), glow:hex(glow), edge:hex(edge), halo:hex(halo), flare:hex(flare),
     surface:hex(surface), reader:hex(reader), shell:hex(shell), text:hex(text), muted:hex(muted),
     border:hex(border), accent:hex(accent), alternate:hex(alternate), title:hex(title), artist:hex(artist),
     shadow:hex(mix(edge,neutral,dark?.40:.53)), focus:hex(legible(alternateSource,text,backgrounds,3.5)),

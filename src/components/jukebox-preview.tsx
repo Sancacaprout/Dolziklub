@@ -56,7 +56,7 @@ export function JukeboxPreview({ source, enabled, onPlayingChange }: {
   return <section className="jb-preview" aria-label="Lecteur d’extrait Deezer" data-playing={enabled && playing}>
     <header>
       <span className="eyebrow">Extrait Deezer</span>
-      <span className="jb-preview__levels" aria-hidden="true"><i /><i /><i /><i /></span>
+      <span className="jb-preview__levels" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>
     </header>
     {unavailable ? <p className="jb-muted" role="status">Extrait indisponible. Le titre complet est sur Deezer.</p> : <>
       {enabled && source && <audio ref={audio} preload="metadata" src={source} hidden
