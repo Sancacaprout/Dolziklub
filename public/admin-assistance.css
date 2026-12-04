@@ -1,11 +1,15 @@
 :root { font-family:system-ui,sans-serif; color:#1c1814; background:#f5f1e8; }
 * { box-sizing:border-box; }
 body { margin:0; }
-.assistance-banner { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; padding:1.15rem max(1.25rem,calc((100vw - 68rem)/2)); background:#a62522; color:white; overflow-wrap:anywhere; }
+.assistance-banner { position:sticky; top:0; z-index:1; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; padding:1.15rem max(1.25rem,calc((100vw - 68rem)/2)); background:#a62522; color:white; overflow-wrap:anywhere; }
 .assistance-banner p { margin:.25rem 0 0; font-size:1.12rem; }
 main { width:min(68rem,calc(100% - 2.5rem)); margin:2.4rem auto 4rem; overflow-wrap:anywhere; }
 h1 { font-size:clamp(2rem,6vw,3.5rem); line-height:1.04; margin:0 0 .5rem; }
-h2 { margin:0 0 .8rem; font-size:1.3rem; }
+h2 { margin:0 0 .8rem; font-size:1.3rem; scroll-margin-top:10rem; }
+nav { display:flex; flex-wrap:wrap; gap:.6rem 1rem; }
+nav a { color:#173c59; padding:.35rem 0; }
+nav a:focus-visible { outline:3px solid #173c59; outline-offset:3px; }
+.theme-swatches { vertical-align:middle; outline:1px solid #1c1814; margin-right:.4rem; }
 button { min-height:44px; border:2px solid #1c1814; padding:.55rem .85rem; background:#fff; color:#1c1814; font:700 .95rem system-ui,sans-serif; cursor:pointer; }
 button:focus-visible { outline:3px solid #f5d247; outline-offset:4px; }
 .assistance-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; margin-top:1.7rem; }

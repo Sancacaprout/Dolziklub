@@ -20,12 +20,16 @@
 .assistanceForm { display: grid; gap: .7rem; margin-top: 1.25rem; padding: 1rem; border: var(--line); background: var(--paper); }
 .assistanceForm label { display: grid; gap: .35rem; }
 .assistanceForm input { width: 100%; min-width: 0; min-height: 44px; padding: .5rem .65rem; border: var(--line); color: var(--ink); background: #fff; }
+.memberActions { display: grid; justify-items: end; gap: .45rem; }
+.memberActions small { font-size: .75rem; text-align: right; }
 .assistanceActions { display: flex; justify-content: flex-end; flex-wrap: wrap; align-items: center; gap: .6rem; }
 
 @media (max-width: 620px) {
   .filters { grid-template-columns: 1fr; }
   .member { grid-template-columns: 44px minmax(0, 1fr); gap: .35rem .75rem; }
   .avatar { grid-row: 1 / span 2; }
-  .role, .assist { grid-column: 2; justify-self: start; }
+  .role, .memberActions { grid-column: 2; justify-self: start; }
+  .memberActions { justify-items: start; }
+  .memberActions small { text-align: left; }
   .assist { margin-top: .2rem; }
 }

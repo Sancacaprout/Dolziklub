@@ -39,13 +39,13 @@ function itemCopy(item: EmailItem, now: number) {
 
 export type MailContent = { subject: string; htmlContent: string; textContent: string };
 
-function frame(subject: string, intro: string, content: string, plain: string): MailContent {
+function frame(subject: string, intro: string, content: string, plain: string, security = false): MailContent {
   const settings = siteLink(emailPreferencesPath);
   const clubLogo = siteLink("/notifications/dol-ziklub-logo.png");
   return {
     subject,
-    htmlContent: `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><body style="margin:0;background:#f5f1e8;color:#152332;font:16px Arial,sans-serif"><span style="display:none;max-height:0;overflow:hidden">${escapeHtml(subject)} · DOL ZIKLUB</span><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border:1px solid #173c59"><tr><td style="background:#173c59;color:#fff;padding:20px 24px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle" style="padding-right:12px"><img src="${clubLogo}" width="36" height="36" alt="" style="display:block;border:0"></td><td valign="middle" style="color:#fff;font:700 24px Arial,sans-serif">DOL ZIKLUB</td></tr></table></td></tr><tr><td style="padding:24px;line-height:1.5"><h1 style="font-size:24px;margin:0 0 16px">${escapeHtml(subject)}</h1><p>${escapeHtml(intro)}</p>${content}</td></tr><tr><td style="padding:18px 24px;background:#f5f1e8;font-size:14px"><a style="color:#173c59" href="${settings}">Préférences et retrait des e-mails</a></td></tr></table></td></tr></table></body></html>`,
-    textContent: `DOL ZIKLUB\n${subject}\n\n${intro}\n\n${plain}\n\nPréférences et retrait des e-mails : ${settings}`,
+    htmlContent: `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><body style="margin:0;background:#f5f1e8;color:#152332;font:16px Arial,sans-serif"><span style="display:none;max-height:0;overflow:hidden">${escapeHtml(subject)} · DOL ZIKLUB</span><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border:1px solid #173c59"><tr><td style="background:#173c59;color:#fff;padding:20px 24px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle" style="padding-right:12px"><img src="${clubLogo}" width="36" height="36" alt="" style="display:block;border:0"></td><td valign="middle" style="color:#fff;font:700 24px Arial,sans-serif">DOL ZIKLUB</td></tr></table></td></tr><tr><td style="padding:24px;line-height:1.5"><h1 style="font-size:24px;margin:0 0 16px">${escapeHtml(subject)}</h1><p>${escapeHtml(intro)}</p>${content}</td></tr>${security ? "" : `<tr><td style="padding:18px 24px;background:#f5f1e8;font-size:14px"><a style="color:#173c59" href="${settings}">Préférences et retrait des e-mails</a></td></tr>`}</table></td></tr></table></body></html>`,
+    textContent: `DOL ZIKLUB\n${subject}\n\n${intro}\n\n${plain}${security ? "" : `\n\nPréférences et retrait des e-mails : ${settings}`}`,
   };
 }
 
@@ -63,6 +63,14 @@ export function renderClubMail(name: string, items: EmailItem[], now = Date.now(
     };
   });
   return frame(subject, `Salut ${name},`, rows.map(row => row.html).join(""), rows.map(row => row.plain).join("\n\n"));
+}
+
+export function renderPasswordRecovery(link: string) {
+  const subject = "Réinitialiser mon mot de passe";
+  const validity = "Ce lien est à usage unique et reste valable au maximum 15 minutes. Si tu n’es pas à l’origine de cette demande, ignore ce message.";
+  return frame(subject, "Choisis un nouveau mot de passe pour ton compte DOL ZIKLUB.",
+    `<p><a href="${escapeHtml(link)}" style="display:inline-block;background:#173c59;color:#fff;padding:10px 14px;font-weight:bold;text-decoration:none">${subject}</a></p><p>${validity}</p>`,
+    `${link}\n\n${validity}`, true);
 }
 
 export function renderConfirmation(code: string) {

@@ -1,10 +1,11 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import styles from "./admin.module.css";
 
-type Member = { username: string; name: string; role: string; avatarUrl: string | null; canAssist: boolean };
+type Member = { username: string; name: string; role: string; avatarUrl: string | null; canAssist: boolean; recoveryAddress: string | null };
 type Sort = "name" | "username";
 const collator = new Intl.Collator("fr", { sensitivity: "base", numeric: true });
 
@@ -16,17 +17,23 @@ function initials(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map((part) => part.slice(0, 1)).join("").toLocaleUpperCase("fr") || "?";
 }
 
-export function AdminMemberList({ members, assistanceError }: { members: Member[]; assistanceError: boolean }) {
+export function AdminMemberList({ members, assistanceError, recoveryReady }: { members: Member[]; assistanceError: boolean; recoveryReady: boolean }) {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<Sort>("name");
   const [target, setTarget] = useState<Member | null>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [active, setActive] = useState(false);
+  const [action, setAction] = useState<"assist" | "reset">("assist");
+  const [reauth, setReauth] = useState(false);
+  const [sent, setSent] = useState(false);
   const reasonInput = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  useEffect(() => { if (target) reasonInput.current?.focus(); }, [target]);
+  const confirmation = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (target && action === "assist") reasonInput.current?.focus();
+    if (target && action === "reset") confirmation.current?.focus();
+  }, [target, action]);
   const visible = useMemo(() => {
     const query = normalize(search.trim().replace(/^@/, ""));
     return members
@@ -46,7 +53,7 @@ export function AdminMemberList({ members, assistanceError }: { members: Member[
       });
       const result = await response.json();
       if (!response.ok) {
-        setActive(result.active === true);
+        setReauth(response.status === 428);
         throw new Error(result.error);
       }
       window.location.assign("/admin/assistance");
@@ -56,19 +63,38 @@ export function AdminMemberList({ members, assistanceError }: { members: Member[
     }
   };
 
-  const endActive = async () => {
+  function select(member: Member, selectedAction: "assist" | "reset", button: HTMLButtonElement) {
+    trigger.current = button;
+    setTarget(member);
+    setAction(selectedAction);
+    setReason("");
+    setReauth(false);
+    setSent(false);
+    setMessage("");
+  }
+
+  async function reset(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!target?.recoveryAddress || busy || sent) return;
     setBusy(true);
+    setMessage("");
     try {
-      const response = await fetch("/api/admin/assistance", { method: "DELETE" });
-      if (!response.ok) throw new Error();
-      setActive(false);
-      setMessage("Session précédente fermée. Tu peux ouvrir un nouveau diagnostic.");
-    } catch { setMessage("La session n’a pas pu être fermée. Réessaie."); }
-    finally { setBusy(false); }
-  };
+      const response = await fetch("/api/admin/password-recovery", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ target: target.username, address: target.recoveryAddress }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      setSent(true);
+      setMessage(result.message);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "L’envoi est momentanément indisponible.");
+    } finally { setBusy(false); }
+  }
 
   return <>
     {assistanceError ? <p role="alert">L’accès à l’assistance n’a pas pu être vérifié.</p> : null}
+    {!recoveryReady && <p role="status">La réinitialisation par e-mail est indisponible. La configuration Brevo doit être active et ton compte doit être autorisé.</p>}
     {members.length ? <div className={styles.filters}>
       <label>Rechercher un membre
         <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nom ou pseudo" />
@@ -85,26 +111,31 @@ export function AdminMemberList({ members, assistanceError }: { members: Member[
         {member.avatarUrl ? <Image unoptimized src={member.avatarUrl} alt="" className={styles.avatar} width={44} height={44} /> : <span className={styles.avatar} aria-hidden="true">{initials(member.name)}</span>}
         <div className={styles.identity}><strong>{member.name}</strong><span>@{member.username}</span></div>
         <span className={styles.role}>{member.role === "admin" ? "Administrateur" : "Membre"}</span>
-        {member.canAssist ? <button className={styles.assist} type="button" disabled={busy} aria-label={`Assister le compte de ${member.name}`} onClick={(event) => {
-          trigger.current = event.currentTarget;
-          setTarget(member); setReason(""); setActive(false); setMessage("");
-        }}>Assister ce compte</button> : null}
+        <div className={styles.memberActions}>
+          {member.canAssist && <button className={styles.assist} type="button" disabled={busy}
+            onClick={(event) => select(member, "assist", event.currentTarget)}>Consulter en lecture seule</button>}
+          {member.recoveryAddress ? <button className={styles.assist} type="button" disabled={busy}
+            onClick={(event) => select(member, "reset", event.currentTarget)}>Envoyer un lien de réinitialisation</button>
+            : recoveryReady && member.role === "member" && <small>Aucune adresse de récupération vérifiée</small>}
+        </div>
       </li>)}
     </ul> : <p role="status">{members.length ? "Aucun membre ne correspond à la recherche." : "Aucun membre dans le répertoire."}</p>}
-    {target ? <form className={styles.assistanceForm} onSubmit={assist}>
-      <h3>Assister {target.name}</h3>
-      <label>Motif du diagnostic
+    {target ? <form className={styles.assistanceForm} onSubmit={action === "assist" ? assist : reset}>
+      <h3 tabIndex={-1} ref={confirmation}>{action === "assist" ? "Consulter" : "Réinitialiser le mot de passe de"} {target.name}</h3>
+      {action === "assist" ? <label>Motif de la consultation
         <input ref={reasonInput} value={reason} onChange={event => setReason(event.target.value)}
           placeholder="Par exemple, vérifier un thème ou un avis" minLength={4} maxLength={160} required />
-      </label>
+      </label> : <p>Un lien temporaire sera envoyé à <strong>{target.recoveryAddress}</strong> pour le compte @{target.username}.</p>}
       <div className={styles.assistanceActions}>
         <button className={styles.assist} type="button" disabled={busy} onClick={() => {
-          setTarget(null); setActive(false); setMessage(""); trigger.current?.focus();
-        }}>Annuler</button>
-        <button className={styles.assist} type="submit" disabled={busy || reason.trim().length < 4}>Ouvrir le diagnostic</button>
+          setTarget(null); setMessage(""); trigger.current?.focus();
+        }}>{sent ? "Fermer" : "Annuler"}</button>
+        {!sent && !reauth && <button className={styles.assist} type="submit" disabled={busy || (action === "assist" && reason.trim().length < 4)}>
+          {action === "assist" ? "Ouvrir la consultation" : "Confirmer l’envoi"}
+        </button>}
+        {reauth && <Link href="/connexion?retour=admin">Se reconnecter pour continuer</Link>}
       </div>
       {message ? <p role="status">{message}</p> : null}
-      {active ? <div className={styles.assistanceActions}><a href="/admin/assistance">Reprendre l’assistance</a><button className={styles.assist} type="button" disabled={busy} onClick={() => void endActive()}>Fermer la session précédente</button></div> : null}
     </form> : null}
   </>;
 }

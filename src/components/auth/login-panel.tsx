@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { usernameToInternalEmail } from "@/lib/auth/username";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
-export function LoginPanel() {
+export function LoginPanel({ returnToAdmin = false }: { returnToAdmin?: boolean }) {
   const router = useRouter();
   const configured = isSupabaseConfigured();
   const [username, setUsername] = useState("");
@@ -28,7 +28,7 @@ export function LoginPanel() {
         setMessage("Identifiant ou mot de passe incorrect.");
         return;
       }
-      router.push("/compte");
+      router.push(returnToAdmin ? "/admin" : "/compte");
       router.refresh();
     } catch {
       setMessage("Identifiant invalide. Utilise celui qui t’a été transmis par le club.");

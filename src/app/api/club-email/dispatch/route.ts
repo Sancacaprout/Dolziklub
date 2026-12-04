@@ -7,7 +7,7 @@ export async function POST(request: Request) {
   if (!sameOrigin(request)) return new Response(null, { status: 403 });
   const config = clubEmailConfig();
   if (!config) return new Response(null, { status: 204 });
-  if (!await clubMemberAccess().catch(() => null)) return new Response(null, { status: 401 });
+  if (!await clubMemberAccess({ write: true }).catch(() => null)) return new Response(null, { status: 401 });
   after(() => drainEmailQueue(config,{ immediate: true, max: 16 }).catch(() => null));
   return new Response(null, { status: 202 });
 }

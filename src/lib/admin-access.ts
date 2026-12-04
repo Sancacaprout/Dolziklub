@@ -1,5 +1,6 @@
 import "server-only";
 
+import { assistanceAllowsWrites } from "@/lib/admin-assistance";
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -8,7 +9,7 @@ type AdminAccess =
   | { status: "admin"; client: Client; actorId: string }
   | { status: "signed-out" | "forbidden" | "unavailable" };
 
-export async function getAdminAccess(): Promise<AdminAccess> {
+export async function getAdminAccess({ allowAssistance = false } = {}): Promise<AdminAccess> {
   try {
     const client = await createSupabaseServerClient();
     if (!client) return { status: "unavailable" };
@@ -21,7 +22,10 @@ export async function getAdminAccess(): Promise<AdminAccess> {
 
     const { data, error } = await client.from("member_profiles").select("role").eq("id", user.id).maybeSingle();
     if (error) return { status: "unavailable" };
-    return data?.role === "admin" ? { status: "admin", client, actorId: user.id } : { status: "forbidden" };
+    if (data?.role !== "admin" || (!allowAssistance && !await assistanceAllowsWrites(client))) {
+      return { status: "forbidden" };
+    }
+    return { status: "admin", client, actorId: user.id };
   } catch {
     return { status: "unavailable" };
   }

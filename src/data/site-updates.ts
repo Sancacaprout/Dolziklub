@@ -40,6 +40,20 @@ export type SiteUpdate = {
 
 export const siteUpdates = [
   {
+    id: "admin-assistance-recovery",
+    date: "2026-12-04",
+    title: "L’assistance admin en lecture seule",
+    categories: ["Administration"],
+    added: [
+      { text: "L’administration peut envoyer un lien de réinitialisation aux comptes disposant d’une adresse de récupération vérifiée." },
+    ],
+    fixed: [],
+    improved: [
+      { text: "Après une connexion récente, les administrateurs autorisés peuvent consulter le profil, les badges, les tirages, les verdicts et les écoutes supplémentaires d’un membre dans une vue isolée." },
+    ],
+    links: [],
+  },
+  {
     id: "dol-wrapped-2026",
     date: "2026-12-04",
     title: "DOL WRAPPED · annonce retirée",

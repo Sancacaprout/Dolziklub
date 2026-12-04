@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { assistanceAllowsWrites } from "@/lib/admin-assistance";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { sendBrevo, type BrevoConfig } from "./brevo";
@@ -38,11 +39,11 @@ export function codeHash(member: string, address: string, code: string) {
   return createHmac("sha256", process.env.EMAIL_VERIFICATION_SECRET!).update(JSON.stringify([member, address, code])).digest("hex");
 }
 
-export async function clubMemberAccess() {
+export async function clubMemberAccess({ write = false } = {}) {
   const client = await createSupabaseServerClient();
   if (!client) return null;
   const { data: { user }, error } = await client.auth.getUser();
-  if (!user || error) return null;
+  if (!user || error || (write && !await assistanceAllowsWrites(client))) return null;
   const { data } = await client.from("member_profiles").select("id").eq("id", user.id).maybeSingle();
   return typeof data?.id === "string" ? { client, member: data.id } : null;
 }

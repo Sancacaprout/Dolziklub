@@ -12,6 +12,7 @@ import {
   type MusicResourceType,
 } from "@/lib/music-matching";
 import { deezerAlbumTerms, deezerName, searchDeezerWithFallback } from "@/lib/deezer-catalog";
+import { assistanceAllowsWrites } from "@/lib/admin-assistance";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
 type AuthenticatedUser = { id: string };
@@ -23,11 +24,12 @@ function hasSupabaseAdminConfig() {
   );
 }
 
-function getSupabaseAuthClient() {
+function getSupabaseAuthClient(token?: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) throw new Error("supabase_auth_unavailable");
   return createClient(url, key, {
+    global: token ? { headers: { Authorization: `Bearer ${token}` } } : undefined,
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }
@@ -51,6 +53,7 @@ export async function authenticatedUser(
     : getSupabaseAuthClient();
   const { data, error: authError } = await auth.auth.getUser(token);
   if (authError || !data.user) return null;
+  if (request.method !== "GET" && !await assistanceAllowsWrites(getSupabaseAuthClient(token))) return null;
   return { id: data.user.id };
 }
 

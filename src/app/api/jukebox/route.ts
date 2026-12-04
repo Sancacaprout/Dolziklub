@@ -89,7 +89,7 @@ export async function POST(request: Request) {
     try { return await catalogueResponse(action,form); }
     catch (reason) { return catalogueError(reason); }
   }
-  const access = await clubMemberAccess().catch(() => null);
+  const access = await clubMemberAccess({ write: true }).catch(() => null);
   if (!access) return error("Connexion membre requise.",401);
   const id = uuid(form?.id);
   const reason = cleanText(form?.reason,500);

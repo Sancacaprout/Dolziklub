@@ -34,7 +34,7 @@ export async function GET() {
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return json({ error: "Requête refusée." }, 403);
   try {
-    const access = await clubMemberAccess();
+    const access = await clubMemberAccess({ write: true });
     if (!access) return json({ error: "Connecte-toi pour gérer tes e-mails." }, 401);
     const { client, member } = access;
     const form = await request.json().catch(() => null);
