@@ -1,0 +1,43 @@
+.meme-detail {
+  --meme-gutter:clamp(.65rem,2.4vw,1.5rem);
+  position:fixed;
+  inset:0;
+  box-sizing:border-box;
+  width:min(48rem,calc(100% - 2*var(--meme-gutter)));
+  max-width:calc(100% - max(var(--meme-gutter),env(safe-area-inset-left)) - max(var(--meme-gutter),env(safe-area-inset-right)));
+  max-height:calc(100vh - 2*var(--meme-gutter));
+  max-height:calc(100dvh - max(var(--meme-gutter),env(safe-area-inset-top)) - max(var(--meme-gutter),env(safe-area-inset-bottom)));
+  margin:auto;
+  padding:0;
+  overflow:hidden;
+  border:var(--line);
+  background:var(--paper);
+  color:var(--ink);
+  box-shadow:7px 7px 0 #111;
+}
+.meme-detail[open] { display:grid; grid-template-rows:auto minmax(0,1fr); }
+.meme-detail::backdrop { background:#111c; }
+.meme-detail__header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.65rem;
+  padding:.35rem var(--meme-gutter);
+  border-bottom:var(--line);
+}
+.meme-detail__header h2 { margin:0; font-size:clamp(1rem,3vw,1.5rem); line-height:1.15; }
+.meme-detail__close { flex:none; width:44px; height:44px; border:var(--line); background:var(--paper); color:var(--ink); font-size:1.6rem; cursor:pointer; }
+.meme-detail__close:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+.meme-detail__body { min-height:0; overflow:auto; overscroll-behavior:contain; padding:var(--meme-gutter); }
+.meme-detail .meme-detail__media {
+  display:block;
+  width:auto;
+  height:auto;
+  max-width:100%;
+  max-height:48vh;
+  max-height:48dvh;
+  margin-inline:auto;
+  object-fit:contain;
+}
+.meme-detail .meme-author { margin-top:.7rem; border:var(--line); }
+.meme-detail .meme-delete-button { display:block; margin:0 0 .85rem auto; }

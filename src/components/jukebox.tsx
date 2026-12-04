@@ -12,7 +12,8 @@ import { JukeboxSundayTest } from "@/components/jukebox-sunday-test";
 import { JukeboxPreview } from "@/components/jukebox-preview";
 import { useJukeboxDetailAppearance, useJukeboxReveal, useJukeboxSundayReveal } from "@/components/jukebox-reveal";
 import { JukeboxAwardArt } from "@/components/jukebox-award-art";
-import { RatingDisplay } from "@/components/rating-display";
+import { RatingDisplay, RatingValue } from "@/components/rating-display";
+import { ratingStyle } from "@/lib/rating-color";
 import { JukeboxProposal,jukeboxRequest } from "@/components/jukebox-proposal";
 
 type Tab = "air" | "history" | "charts";
@@ -172,7 +173,7 @@ function TrackFeature({ entry, now, result, avatarBase, onCopyLink, visualOnly, 
       {!!distinctions?.length && <p className="jb-muted jb-distinctions">{distinctions.join(" · ")}</p>}
       {entry.note && <blockquote>{entry.note}</blockquote>}
       <div className="jb-track-status">
-        <span className={result?.count ? "rating" : "rating rating--pending"}>{ratingText(result?.average ?? null,result?.count ?? 0)}</span>
+        <span className={result?.count ? "rating" : "rating rating--pending"} style={ratingStyle(result?.average)}>{ratingText(result?.average ?? null,result?.count ?? 0)}</span>
         {active ? <div><small>Fin de diffusion</small><time dateTime={entry.end}>{formatJukeboxTime(entry.end)}</time>
           <Countdown key={entry.end} until={entry.end} initial={now} /></div>
           : <p>Du {formatJukeboxDate(entry.slot)} au {formatJukeboxDate(entry.end)}</p>}
@@ -250,7 +251,7 @@ function TrackList({ results,onOpen,winners,showOwner }: {results:JukeboxResult[
         <b>{entry.track?.title ?? "Morceau retiré"}</b>
         <span>{entry.track?.artist}</span>
         {showOwner && <small>Proposé par {entry.owner.name}</small>}
-        <small>{ratingText(entry.average,entry.count)}</small>
+        <small><RatingValue rating={entry.average}>{ratingText(entry.average,entry.count)}</RatingValue></small>
         {!!winners?.get(entry.id)?.length && <small>{winners.get(entry.id)?.join(" · ")}</small>}
       </button>
     </article>)}
@@ -403,7 +404,7 @@ function AwardCard({ award, title, results, total, votes, avatarBase, onOpen }: 
           </button>
           <div className="jb-award__details">
             <Avatar person={entry.owner} base={avatarBase}/>
-            <small>{award==="favorite"&&entry.average!==null ? `Moyenne ${formatScore(entry.average)}/5` : ratingText(entry.average,entry.count)}</small>
+            <small><RatingValue rating={entry.average}>{award==="favorite"&&entry.average!==null ? `Moyenne ${formatScore(entry.average)}/5` : ratingText(entry.average,entry.count)}</RatingValue></small>
           </div>
         </li>;
       })}</ul>
@@ -902,7 +903,7 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
         <dl className="jb-chart-stats">
           <div><dt>Morceaux diffusés</dt><dd>{scoped.length}</dd></div>
           <div><dt>Verdicts</dt><dd>{voteTotal}</dd></div>
-          <div><dt>Moyenne générale</dt><dd>{voteTotal ? formatScore(totalScore/voteTotal)+"/5" : "—"}</dd></div>
+          <div><dt>Moyenne générale</dt><dd><RatingValue rating={voteTotal ? totalScore / voteTotal : null}>{voteTotal ? formatScore(totalScore/voteTotal)+"/5" : "—"}</RatingValue></dd></div>
         </dl>
         <div className="jb-awards">{awardKeys.map(award=><AwardCard key={award} award={award}
           title={!chartWeek&&award==="weekly"?"Meilleure moyenne":awards[award]} results={leaders[award]}

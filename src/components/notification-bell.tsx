@@ -6,8 +6,8 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { createDeferredAuthSync } from "@/lib/supabase/deferred-auth-sync";
-import { notificationHref, notificationPresentation } from "@/lib/internal-notifications";
-import { iconPath } from "@/lib/club-email/catalog";
+import { emailPreferencesReveal, notificationEmailAction, notificationHref, notificationPresentation } from "@/lib/internal-notifications";
+import { emailPreferencesPath, iconPath } from "@/lib/club-email/catalog";
 
 type Notification = AssistanceNotice;
 
@@ -27,17 +27,25 @@ export function NotificationBell({ readOnlyNotices }: { readOnlyNotices?: Notifi
   const [memberId, setMemberId] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<Notification[]>(readOnlyNotices ?? []);
   const [open, setOpen] = useState(false);
+  const [totalUnread, setTotalUnread] = useState(0);
+  const request = useRef(0);
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   const loadNotifications = useCallback(async () => {
     if (!configured) return;
-    const { data } = await getSupabaseBrowserClient()
-      .from("member_notifications")
-      .select("id, kind, title, body, href, read_at, created_at")
-      .order("created_at", { ascending: false })
-      .limit(50);
-    setNotifications((data ?? []) as Notification[]);
+    const sequence = ++request.current;
+    const client = getSupabaseBrowserClient();
+    const [list, unread] = await Promise.all([
+      client.from("member_notifications").select("id, kind, title, body, href, read_at, created_at")
+        .order("created_at", { ascending: false }).limit(50),
+      client.from("member_notifications").select("id", { count: "exact", head: true }).is("read_at", null),
+    ]);
+    if (sequence !== request.current) return;
+    const items = (list.data ?? []) as Notification[];
+    if (!list.error) setNotifications(items);
+    if (unread.count !== null) setTotalUnread(unread.count);
+    else if (!list.error) setTotalUnread(items.filter(row => !row.read_at).length);
   }, [configured]);
 
   useEffect(() => {
@@ -47,7 +55,7 @@ export function NotificationBell({ readOnlyNotices }: { readOnlyNotices?: Notifi
       const { data } = await supabase.auth.getUser();
       setMemberId(data.user?.id ?? null);
       if (data.user) await loadNotifications();
-      else setNotifications([]);
+      else { ++request.current; setNotifications([]); setTotalUnread(0); }
     };
     void syncMember();
     const deferredSync = createDeferredAuthSync(syncMember);
@@ -84,39 +92,49 @@ export function NotificationBell({ readOnlyNotices }: { readOnlyNotices?: Notifi
   }, []);
 
   const markRead = useCallback(async (id?:string) => {
-    const unreadIds = notifications.filter((notification) => !notification.read_at && (!id || notification.id===id)).map((notification) => notification.id);
-    if (!unreadIds.length || !configured) return;
+    if (!configured || !memberId || (id && !notifications.some(item => item.id === id && !item.read_at))) return;
+    ++request.current;
     const readAt = new Date().toISOString();
-    setNotifications((current) => current.map((notification) =>
-      unreadIds.includes(notification.id) ? { ...notification, read_at: readAt } : notification,
-    ));
-    const { error } = await getSupabaseBrowserClient().from("member_notifications").update({ read_at: readAt }).in("id", unreadIds);
+    setNotifications(current => current.map(item =>
+      !item.read_at && (!id || item.id === id) ? { ...item, read_at: readAt } : item));
+    setTotalUnread(current => id ? Math.max(0, current - 1) : 0);
+    const update = getSupabaseBrowserClient().from("member_notifications").update({ read_at: readAt })
+      .eq("recipient_id", memberId).is("read_at", null);
+    const { error } = await (id ? update.eq("id", id) : update);
     if (error) await loadNotifications();
-  }, [configured, loadNotifications, notifications]);
+  }, [configured, loadNotifications, memberId, notifications]);
 
   const toggle = () => {
     setOpen(!open);
   };
 
   const remove = async (id: string) => {
-    setNotifications((current) => current.filter((notification) => notification.id !== id));
-    if (configured) await getSupabaseBrowserClient().from("member_notifications").delete().eq("id", id);
+    if (!configured) return;
+    ++request.current;
+    const unseen = notifications.some(item => item.id === id && !item.read_at);
+    if (unseen) setTotalUnread(current => Math.max(0, current - 1));
+    setNotifications(current => current.filter(item => item.id !== id));
+    const { error } = await getSupabaseBrowserClient().from("member_notifications").delete().eq("id", id);
+    if (error) await loadNotifications();
   };
 
   const clear = async () => {
+    if (!configured || !memberId) return;
+    ++request.current;
     setNotifications([]);
-    if (configured && memberId) {
-      await getSupabaseBrowserClient().from("member_notifications").delete().eq("recipient_id", memberId);
-    }
+    setTotalUnread(0);
+    const { error } = await getSupabaseBrowserClient().from("member_notifications").delete().eq("recipient_id", memberId);
+    if (error) await loadNotifications();
   };
 
   if (!readOnly && (!configured || !memberId)) return null;
-  const unreadCount = notifications.filter((notification) => !notification.read_at).length;
+  const unreadCount = readOnly ? notifications.filter(item => !item.read_at).length : totalUnread;
 
   return (
     <aside className="notification-bell" ref={panelRef} aria-label="Notifications">
       <button
         className="notification-bell__trigger"
+        data-unread={unreadCount > 0 || undefined}
         ref={triggerRef}
         type="button"
         onClick={toggle}
@@ -143,10 +161,16 @@ export function NotificationBell({ readOnlyNotices }: { readOnlyNotices?: Notifi
             ) : (
               <ul>{notifications.map((notification) => {
                 const present=notificationPresentation(notification.kind,notification.title);
+                const href = notificationHref(notification.href);
+                const isEmailAction = !readOnly && href === emailPreferencesPath;
                 return <li key={notification.id} className={notification.read_at ? "" : "is-unread"} data-variant={present.variant}>
-                  <Link href={notificationHref(notification.href)} onClick={() => { void markRead(notification.id); setOpen(false); }}>
+                  <Link href={href} onClick={() => {
+                    void markRead(notification.id);
+                    if (isEmailAction && window.location.pathname === "/compte") window.dispatchEvent(new Event(emailPreferencesReveal));
+                    setOpen(false);
+                  }}>
                     <i className="notification-icon" aria-hidden="true"><span>{present.glyph}</span><Image src={iconPath(present.icon)} alt="" width={32} height={32} onError={event=>{event.currentTarget.hidden=true;}} /></i>
-                    <span><b>{notification.title}</b><small>{notification.body}</small><time dateTime={notification.created_at}>{formatDate(notification.created_at)}</time>{!notification.read_at&&<small className="notification-unread">Non lue</small>}</span>
+                    <span><b>{notification.title}</b><small>{notification.body}</small>{isEmailAction && <small className="notification-email-action">{notificationEmailAction(notification.title)} ↗</small>}<time dateTime={notification.created_at}>{formatDate(notification.created_at)}</time>{!notification.read_at&&<small className="notification-unread">Non lue</small>}</span>
                   </Link>
                   {!readOnly && <button type="button" onClick={() => void remove(notification.id)} aria-label={`Supprimer : ${notification.title}`} title="Supprimer">×</button>}
                 </li>;

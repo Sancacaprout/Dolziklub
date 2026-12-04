@@ -31,6 +31,14 @@ export function notificationPresentation(kind: string,title: string) {
   return { icon: override ?? icon,label,variant,glyph };
 }
 
+export const emailPreferencesReveal = "dolziklub:show-notification-email";
+
+export function notificationEmailAction(title: string) {
+  if (title === "Ton adresse de notification est prête") return "Gérer mon adresse e-mail";
+  if (title === "Vérifie ton adresse de notification") return "Vérifier mon adresse e-mail";
+  return "Renseigner mon adresse e-mail";
+}
+
 export function notificationHref(value: string) {
   if (!value.startsWith("/") || value.startsWith("//") || /[\\\x00-\x1f]/.test(value)) return "/compte";
   return value;

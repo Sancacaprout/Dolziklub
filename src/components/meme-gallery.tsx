@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import type { FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { FormEvent, MouseEvent } from "react";
+import "@/app/memes/meme-dialog.css";
 import type { Meme } from "@/types/meme";
 import { getMemberDisplayName } from "@/data/members";
 import { ImageUploadField } from "@/components/image-upload-field";
@@ -75,7 +76,11 @@ export function MemeGallery({ memes, initialId, openComments }: { memes: Meme[];
   const [memeFile, setMemeFile] = useState<File | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
-  const [commentText, setCommentText] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const commentText = activeId ? drafts[activeId] ?? "" : "";
+  const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const pressedBackdrop = useRef(false);
   const [isAnonymous, setIsAnonymous] = useState(true);
 
   const displayedMemes = useMemo<DisplayedMeme[]>(() => {
@@ -98,6 +103,42 @@ export function MemeGallery({ memes, initialId, openComments }: { memes: Meme[];
   }, [configured, memeAuthors, memes, uploadedMemes]);
 
   const activeMeme = displayedMemes.find((meme) => meme.id === activeId) ?? null;
+  const hasActiveMeme = Boolean(activeMeme);
+  useLayoutEffect(() => {
+    const panel = dialog.current;
+    if (!hasActiveMeme || !panel) return;
+    const previous = opener.current ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    const root = document.documentElement;
+    const previousOverflow = root.style.overflow;
+    const x = window.scrollX;
+    const y = window.scrollY;
+    const pathname = window.location.pathname;
+    root.style.overflow = "hidden";
+    panel.showModal();
+    return () => {
+      if (panel.open) panel.close();
+      root.style.overflow = previousOverflow;
+      if (window.location.pathname === pathname) {
+        if (previous?.isConnected) previous.focus({ preventScroll: true });
+        window.scrollTo({ left: x, top: y, behavior: "instant" });
+      }
+    };
+  }, [hasActiveMeme]);
+
+  const openMeme = (id: string, trigger: HTMLElement, comments = false) => {
+    opener.current = trigger;
+    pressedBackdrop.current = false;
+    setActiveId(id);
+    setFocusComments(comments);
+    setMessage("");
+  };
+
+  const outsideDialog = (event: MouseEvent<HTMLDialogElement>) => {
+    if (event.target !== event.currentTarget) return false;
+    const rect = event.currentTarget.getBoundingClientRect();
+    return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+  };
+
   const commentCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const comment of comments) counts.set(comment.meme_id, (counts.get(comment.meme_id) ?? 0) + 1);
@@ -164,7 +205,6 @@ export function MemeGallery({ memes, initialId, openComments }: { memes: Meme[];
     return () => listener.subscription.unsubscribe();
   }, [configured]);
   useEffect(() => { const timer = setTimeout(() => void loadSocial(), 0); return () => clearTimeout(timer); }, [loadSocial]);
-  useEffect(() => { const close = (event: KeyboardEvent) => event.key === "Escape" && setActiveId(null); addEventListener("keydown", close); return () => removeEventListener("keydown", close); }, []);
 
   const reactToMeme = async (memeId: string, value: 1 | -1) => {
     if (!configured) return;
@@ -187,7 +227,7 @@ export function MemeGallery({ memes, initialId, openComments }: { memes: Meme[];
     if (!memberId || !activeMeme || !commentText.trim()) return;
     const { error } = await getSupabaseBrowserClient().from("meme_comments").insert({ meme_id: activeMeme.id, author_id: memberId, body: commentText.trim(), is_anonymous: isAnonymous });
     if (error) setMessage("Le commentaire n'a pas pu être ajouté.");
-    else { setCommentText(""); setMessage(""); notifyMemeChanged(); await loadSocial(); }
+    else { setDrafts(current => ({...current, [activeMeme.id]: ""})); setMessage(""); notifyMemeChanged(); await loadSocial(); }
   };
 
   const deleteComment = async (commentId: string) => {
@@ -245,7 +285,7 @@ export function MemeGallery({ memes, initialId, openComments }: { memes: Meme[];
   return <section className="meme-gallery-section">
     <div className="meme-gallery-actions">
       <a className="button meme-create-button" href="https://imgflip.com/memetemplates" target="_blank" rel="noopener noreferrer">Créer un mème</a>
-      {memberId ? <button className="button meme-add-button" onClick={() => setIsUploadOpen((open) => !open)}>{isUploadOpen ? "Fermer l'ajout" : "Ajouter un mème ↗"}</button> : <Link className="button meme-add-button" href="/connexion">Connexion pour ajouter ↗</Link>}
+      {memberId ? <button className="button meme-add-button" disabled={uploading} onClick={() => setIsUploadOpen((open) => !open)}>{isUploadOpen ? "Fermer l'ajout" : "Ajouter un mème ↗"}</button> : <Link className="button meme-add-button" href="/connexion">Connexion pour ajouter ↗</Link>}
     </div>
     {isUploadOpen && <form className="meme-upload" onSubmit={uploadMeme}>
       <ImageUploadField
@@ -267,18 +307,19 @@ export function MemeGallery({ memes, initialId, openComments }: { memes: Meme[];
       />
       <label>Texte facultatif<textarea name="caption" maxLength={280} placeholder="Une légende pour le musée…" /></label>
       <button className="button" type="submit" disabled={uploading}>{uploading ? "Ajout en cours…" : "Publier le mème"}</button>
+      {message && <p className="meme-message" role="status">{message}</p>}
     </form>}
-    {message && <p className="meme-message" role="status">{message}</p>}
+    {message && !isUploadOpen && !activeMeme && <p className="meme-message" role="status">{message}</p>}
     <div className="meme-grid">
       {displayedMemes.map((meme) => {
         const summary = reactionSummary(meme.id);
         return <div className="meme-tile" key={meme.id}>
-          <button className="meme-tile__image" onClick={() => { setActiveId(meme.id); setMessage(""); }} aria-label={meme.title}><Image src={meme.src} alt={meme.alt} width={600} height={600} sizes="(max-width: 700px) 100vw, 33vw" /></button>
+          <button className="meme-tile__image" onClick={(event) => openMeme(meme.id, event.currentTarget)} aria-label={meme.title}><Image src={meme.src} alt={meme.alt} width={600} height={600} sizes="(max-width: 700px) 100vw, 33vw" /></button>
           <div className="meme-tile__details">
             {meme.createdByName && <MemeAuthorCredit username={meme.createdByName} />}
             <div className="meme-tile__actions">
               <ReactionButtons compact likes={summary.likes} dislikes={summary.dislikes} ownReaction={summary.own} onReact={(value) => void reactToMeme(meme.id, value)} />
-              <button type="button" className="meme-comment-count" onClick={() => { setActiveId(meme.id); setFocusComments(true); setMessage(""); }}>
+              <button type="button" className="meme-comment-count" onClick={(event) => openMeme(meme.id, event.currentTarget, true)}>
                 <MemeCommentCount count={commentCounts.get(meme.id) ?? 0} />
               </button>
             </div>
@@ -289,22 +330,30 @@ export function MemeGallery({ memes, initialId, openComments }: { memes: Meme[];
     </div>
     {activeMeme && (() => {
       const summary = reactionSummary(activeMeme.id);
-      return <div className="lightbox" role="dialog" aria-modal="true" aria-label={activeMeme.title} onMouseDown={() => setActiveId(null)}>
-        <div className="lightbox__content" onMouseDown={(event) => event.stopPropagation()}>
-          <div className="meme-modal-actions">
-            {mayDeleteActiveMeme && <button className="meme-delete-button" onClick={() => void deleteMeme(activeMeme)} disabled={deletingId === activeMeme.postId}>{deletingId === activeMeme.postId ? "Suppression…" : "Supprimer ce mème"}</button>}
-            <button className="lightbox__close" onClick={() => setActiveId(null)}>Fermer ×</button>
-          </div>
-          <Image src={activeMeme.src} alt={activeMeme.alt} width={1200} height={900} sizes="(max-width: 800px) 94vw, 900px" />
+      return <dialog ref={dialog} className="meme-detail" aria-labelledby="meme-detail-title"
+        onCancel={event => { event.preventDefault(); setActiveId(null); }}
+        onMouseDown={event => { pressedBackdrop.current = outsideDialog(event); }}
+        onClick={event => {
+          if (pressedBackdrop.current && outsideDialog(event) && !commentText && !deletingId) setActiveId(null);
+          pressedBackdrop.current = false;
+        }}>
+        <header className="meme-detail__header">
+          <h2 id="meme-detail-title">{activeMeme.title}</h2>
+          <button type="button" className="meme-detail__close" aria-label="Fermer le mème" onClick={() => setActiveId(null)}>×</button>
+        </header>
+        <div className="meme-detail__body">
+          <Image className="meme-detail__media" src={activeMeme.src} alt={activeMeme.alt} width={1200} height={900} sizes="(max-width: 800px) 94vw, 736px" />
+          {message && <p className="meme-message" role="status">{message}</p>}
           {activeMeme.createdByName && <MemeAuthorCredit username={activeMeme.createdByName} />}
           {activeMeme.caption && <p className="meme-caption">“ {activeMeme.caption} ”</p>}
           <div className="meme-social">
+            {mayDeleteActiveMeme && <button type="button" className="meme-delete-button" onClick={() => void deleteMeme(activeMeme)} disabled={deletingId === activeMeme.postId}>{deletingId === activeMeme.postId ? "Suppression…" : "Supprimer ce mème"}</button>}
             <ReactionButtons likes={summary.likes} dislikes={summary.dislikes} ownReaction={summary.own} onReact={(value) => void reactToMeme(activeMeme.id, value)} />
             <VoterList likeVoters={summary.likeVoters} dislikeVoters={summary.dislikeVoters} />
             <section id="meme-dialog-comments" tabIndex={-1} aria-label="Commentaires">
             <h2><MemeCommentCount count={activeComments.length} /></h2>
             {memberId ? <form className="meme-comment-form" onSubmit={addComment}>
-              <label>Ajouter un mot au dossier<textarea value={commentText} onChange={(event) => setCommentText(event.target.value)} maxLength={280} placeholder="Ton commentaire, en une phrase bien sentie…" required /></label>
+              <label>Ajouter un mot au dossier<textarea value={commentText} onChange={(event) => { const value = event.target.value; setDrafts(current => ({...current, [activeMeme.id]: value})); }} maxLength={280} placeholder="Ton commentaire, en une phrase bien sentie…" required /></label>
               <label className="meme-anonymous-control"><input type="checkbox" checked={isAnonymous} onChange={(event) => setIsAnonymous(event.target.checked)} />Mode anonyme</label>
               <button className="button" type="submit">Publier</button>
             </form> : <p className="meme-login-prompt"><Link href="/connexion">Connecte-toi</Link> pour laisser un commentaire.</p>}
@@ -318,7 +367,7 @@ export function MemeGallery({ memes, initialId, openComments }: { memes: Meme[];
             </section>
           </div>
         </div>
-      </div>;
+      </dialog>;
     })()}
   </section>;
 }

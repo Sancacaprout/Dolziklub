@@ -4,6 +4,7 @@ import "./globals.css";
 import "./upload-fields.css";
 import "./profile-themes-v2.css";
 import "./club-email.css";
+import "./rating-colors.css";
 import "./sheet-bonus-reviews.css";
 import "./club-layout.css";
 import "./artwork-atmosphere.css";

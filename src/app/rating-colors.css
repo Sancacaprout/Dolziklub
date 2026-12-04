@@ -1,0 +1,11 @@
+.rating-value {
+  --rating-ink:#111;
+  display:inline-block;
+  max-width:100%;
+  padding:.08em .25em;
+  line-height:1.08;
+  font-variant-numeric:tabular-nums;
+}
+@media (forced-colors:active) {
+  .rating-value { outline:1px solid CanvasText; }
+}

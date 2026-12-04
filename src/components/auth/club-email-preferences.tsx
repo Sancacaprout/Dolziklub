@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { emailPreferencesReveal } from "@/lib/internal-notifications";
 import { emailKeys, emailTypes, type EmailType } from "@/lib/club-email/catalog";
 
 type Preferences = {
@@ -19,6 +20,7 @@ const optional = emailKeys.filter(key => key !== "draw");
 const endpoint = "/api/club-email/member";
 
 export function ClubEmailPreferences() {
+  const panel = useRef<HTMLElement>(null);
   const [state,setState] = useState<Preferences | null>(null);
   const [selected,setSelected] = useState<EmailType[]>([]);
   const [address,setAddress] = useState("");
@@ -36,6 +38,37 @@ export function ClubEmailPreferences() {
     }).catch(() => null);
     return () => controller.abort();
   },[]);
+
+  const ready = state !== null;
+  useEffect(() => {
+    if (!ready) return;
+    let frame = 0;
+    let highlight = 0;
+    const reveal = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const section = panel.current;
+        if (!section) return;
+        const header = document.querySelector(".site-header");
+        const offset = (header?.getBoundingClientRect().height ?? 0) + 16;
+        section.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+        window.scrollBy({top:section.getBoundingClientRect().top - offset,behavior:"instant"});
+        section.dataset.emailHighlight = "true";
+        window.clearTimeout(highlight);
+        highlight = window.setTimeout(() => { delete section.dataset.emailHighlight; }, 2100);
+      });
+    };
+    const onHash = () => { if (location.hash === "#notifications-email") reveal(); };
+    onHash();
+    window.addEventListener("hashchange", onHash);
+    window.addEventListener(emailPreferencesReveal, reveal);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(highlight);
+      window.removeEventListener("hashchange", onHash);
+      window.removeEventListener(emailPreferencesReveal, reveal);
+    };
+  }, [ready]);
 
   const submit = async (action: string, input: Record<string,unknown> = {}) => {
     if (busy) return;
@@ -66,9 +99,9 @@ export function ClubEmailPreferences() {
     : state.withdrawn ? "Retirée" : "Non renseignée";
 
   return (
-    <section className="club-email-panel club-email-preferences" aria-labelledby="notifications-email-heading">
+    <section ref={panel} className="club-email-panel club-email-preferences" aria-labelledby="notifications-email-heading">
       <header className="club-email-preferences__header">
-        <h2 id="notifications-email-heading">Notifications par e-mail</h2>
+        <h2 id="notifications-email-heading" tabIndex={-1}>Notifications par e-mail</h2>
         <p>Reçois les annonces du club et choisis les rappels qui te sont utiles.</p>
       </header>
 
