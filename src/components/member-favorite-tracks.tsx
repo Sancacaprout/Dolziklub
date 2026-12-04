@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { inAssistance } from "@/lib/assistance-routing";
+
 import { useEffect, useState } from "react";
 import { MusicTrackChoiceButton } from "@/components/music-player";
 import { decodeHtmlEntities } from "@/lib/html-entities";
@@ -40,6 +42,7 @@ export function MemberFavoriteTracks({ username }: { username: string | null }) 
       setLoaded(true);
     };
     void load();
+    if (inAssistance(window.location.pathname)) return;
     const channel = supabase
       .channel(`member-favorite-tracks-${username}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "profile_favorite_tracks" }, () => void load())

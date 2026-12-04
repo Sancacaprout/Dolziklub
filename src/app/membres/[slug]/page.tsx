@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/club-link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { AlbumCard } from "@/components/album-card";
 import { LiveClubRefresh } from "@/components/live-club-refresh";

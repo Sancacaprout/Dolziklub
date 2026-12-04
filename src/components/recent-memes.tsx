@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/club-link";
 import { createClient } from "@supabase/supabase-js";
 import { MemeCommentCount } from "@/components/meme-comment-count";
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { inAssistance } from "@/lib/assistance-routing";
+
 import { useEffect, useState } from "react";
 import { YouTubeClipEmbed } from "@/components/youtube-clip-embed";
 import {
@@ -24,6 +26,7 @@ export function MemberFavoriteClip({ username }: { username: string | null }) {
       setVideoId(isYouTubeVideoId(data?.favorite_clip_youtube_id) ? data.favorite_clip_youtube_id : null);
     };
     void load();
+    if (inAssistance(window.location.pathname)) return;
     const channel = supabase
       .channel("member-favorite-clip-" + username)
       .on("postgres_changes", {

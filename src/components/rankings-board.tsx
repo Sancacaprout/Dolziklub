@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/club-link";
 import Image from "next/image";
 import { AlbumContextLink } from "@/components/album-context-link";
 import { minimumRankingSample } from "@/lib/ranking-samples";

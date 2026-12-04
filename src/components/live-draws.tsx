@@ -1,7 +1,7 @@
 "use client";
 
 import { recentDrawFirst } from "@/lib/draw-participation";
-import Link from "next/link";
+import Link from "@/components/club-link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { RatingDisplay } from "@/components/rating-display";
 import { ReviewPreview } from "@/components/review-preview";

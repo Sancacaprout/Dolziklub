@@ -1,0 +1,4 @@
+.assistance-session-banner { position:sticky; top:0; z-index:200; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.3rem 1rem; padding:.45rem max(.75rem,calc((100vw - 1200px)/2)); background:#a62522; color:white; font-size:.85rem; }
+.assistance-session-banner button { min-height:34px; padding:.25rem .7rem; border:1px solid currentColor; background:transparent; color:inherit; font:inherit; cursor:pointer; }
+.assistance-avatar { vertical-align:middle; object-fit:cover; border-radius:50%; margin-inline-end:.4rem; }
+.assistance-selection { min-inline-size:0; margin:0; padding:0; border:0; }

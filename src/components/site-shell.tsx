@@ -1,0 +1,16 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { inAssistance } from "@/lib/assistance-routing";
+import { MusicPlayerProvider } from "@/components/music-player";
+import { SiteHeader } from "@/components/site-header";
+import { Footer } from "@/components/footer";
+import { NotificationBell } from "@/components/notification-bell";
+
+export function SiteShell({ children }: { children: ReactNode }) {
+  const assistance = inAssistance(usePathname());
+  return <MusicPlayerProvider readOnly={assistance}>{!assistance && <SiteHeader />}{children}
+    {!assistance && <><Footer /><NotificationBell /></>}
+  </MusicPlayerProvider>;
+}

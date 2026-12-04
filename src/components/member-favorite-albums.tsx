@@ -1,5 +1,7 @@
 "use client";
 
+import { inAssistance } from "@/lib/assistance-routing";
+
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useState } from "react";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -37,6 +39,7 @@ export function MemberFavoriteAlbums({ username }: { username: string | null }) 
       setLoaded(true);
     };
     void load();
+    if (inAssistance(window.location.pathname)) return;
     const channel = supabase.channel(`member-favorites-${username}`).on("postgres_changes", { event: "*", schema: "public", table: "profile_favorite_albums" }, () => void load()).subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [configured, username]);

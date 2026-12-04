@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/club-link";
 import { AlbumCard } from "@/components/album-card";
 import type { Album } from "@/types/album";
 

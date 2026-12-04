@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminAccess } from "@/lib/admin-access";
-import { assistanceCookie, assistanceCookieOptions, assistanceHash, assistancePath, createAssistanceToken, isAssistanceSameOrigin } from "@/lib/admin-assistance";
+import { assistanceBase } from "@/lib/assistance-routing";
+import { assistanceCookie, assistanceCookieOptions, assistanceHash, createAssistanceToken, isAssistanceSameOrigin } from "@/lib/admin-assistance";
 
 const json = (value: unknown, status = 200) =>
   NextResponse.json(value, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
   if (data === "target") return json({ error: "Ce compte ne peut pas être assisté." }, 409);
   if (data !== "started") return json({ error: "Accès à l’assistance refusé." }, 403);
 
-  const response = json({ href: assistancePath });
+  const response = json({ href: assistanceBase });
   response.cookies.set(assistanceCookie, token, assistanceCookieOptions);
   return response;
 }

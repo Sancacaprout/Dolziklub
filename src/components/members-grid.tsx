@@ -1,7 +1,9 @@
 "use client";
 
+import { inAssistance } from "@/lib/assistance-routing";
+
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/club-link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { Member } from "@/types/member";
@@ -37,6 +39,7 @@ export function MembersGrid({ items }: { items: MemberGridItem[] }) {
     const timer = window.setTimeout(() => void refreshProfiles(), 0);
     if (!configured) return () => window.clearTimeout(timer);
     const supabase = getSupabaseBrowserClient();
+    if (inAssistance(window.location.pathname)) return () => window.clearTimeout(timer);
     const channel = supabase
       .channel("member-avatar-cards")
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "member_public_profiles" }, () => void refreshProfiles())

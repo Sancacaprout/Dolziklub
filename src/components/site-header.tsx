@@ -1,7 +1,10 @@
 "use client";
 
 import type { AuthChangeEvent } from "@supabase/supabase-js";
-import Link from "next/link";
+import Link from "@/components/club-link";
+import Image from "next/image";
+import { assistanceBase } from "@/lib/assistance-routing";
+import type { AssistanceIdentity } from "@/lib/assistance-context";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -13,14 +16,15 @@ const links = [
   ["Mises à jour", "/mises-a-jour"], ["Idées", "/idees"],
 ] as const;
 
-export function SiteHeader() {
-  const pathname = usePathname();
+export function SiteHeader({ member }: { member?: AssistanceIdentity } = {}) {
+  const currentPath = usePathname();
+  const pathname = member ? currentPath.slice(assistanceBase.length) || "/" : currentPath;
   const [open, setOpen] = useState(false);
   const [accountLabel, setAccountLabel] = useState("Connexion");
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
-    if (!isSupabaseConfigured()) return;
+    if (member || !isSupabaseConfigured()) return;
     const supabase = getSupabaseBrowserClient();
     let request: AbortController | null = null;
     let verifiedActor: string | null = null;
@@ -62,9 +66,9 @@ export function SiteHeader() {
       listener.subscription.unsubscribe();
       window.removeEventListener("focus", onFocus);
     };
-  }, []);
+  }, [member]);
 
-  const accountHref = accountLabel === "Connexion" ? "/connexion" : "/compte";
+  const accountHref = member || accountLabel !== "Connexion" ? "/compte" : "/connexion";
 
   const currentPage = (href: string) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)) ? "page" : undefined;
   const closeMenu = () => setOpen(false);
@@ -76,8 +80,10 @@ export function SiteHeader() {
         <button type="button" className="menu-toggle" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="main-nav">Menu</button>
         <nav id="main-nav" className={open ? "open" : ""} aria-label="Navigation principale">
           {links.filter(([,href])=>href!=="/jukebox"||accountHref==="/compte").map(([label, href]) => <Link key={href} href={href} aria-current={currentPage(href)} onClick={closeMenu}>{label}</Link>)}
-          {isAdmin && <Link className="admin-nav-link" href="/admin" prefetch={false} aria-current={currentPage("/admin")} onClick={closeMenu}>ADMIN</Link>}
-          <Link href={accountHref} aria-current={currentPage(accountHref)} onClick={closeMenu}>{accountLabel}</Link>
+          {!member && isAdmin && <Link className="admin-nav-link" href="/admin" prefetch={false} aria-current={currentPage("/admin")} onClick={closeMenu}>ADMIN</Link>}
+          <Link href={accountHref} aria-current={currentPage(member ? "/profil" : accountHref)} onClick={closeMenu}>
+            {member ? <>{member.avatarUrl && <Image unoptimized src={member.avatarUrl} alt="" width={24} height={24} className="assistance-avatar" />}Mon profil · @{member.username}</> : accountLabel}
+          </Link>
           <Link className="random-link" href="/hasard" aria-current={currentPage("/hasard")} onClick={closeMenu}>Album au hasard ↗</Link>
         </nav>
       </div>

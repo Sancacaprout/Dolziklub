@@ -1,5 +1,7 @@
 "use client";
 
+import { inAssistance } from "@/lib/assistance-routing";
+
 import { useEffect, useState } from "react";
 import {
   FavoriteArtistsPodium,
@@ -32,6 +34,7 @@ export function MemberFavoriteArtists({ username }: { username: string | null })
       setArtists((data ?? []) as FavoriteArtist[]);
     };
     void load();
+    if (inAssistance(window.location.pathname)) return;
     const channel = supabase
       .channel("member-favorite-artists-" + username)
       .on("postgres_changes", {

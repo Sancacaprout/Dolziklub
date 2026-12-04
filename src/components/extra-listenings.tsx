@@ -3,7 +3,7 @@
 import { dispatchClubEmail } from "@/lib/club-email/kick";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/club-link";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlbumTitlePreview } from "@/components/album-title-preview";
 import { ProposalAssistantCard, ReviewAssistantCard, type AssistedProposalPayload, type AssistedReviewPayload } from "@/components/music-selection-cards";

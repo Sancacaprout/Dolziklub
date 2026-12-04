@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { inAssistance } from "@/lib/assistance-routing";
 import { BadgeArt } from "@/components/badge-art";
 import type { BadgeCollectionPayload, MemberBadge } from "@/lib/badges/types";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -8,13 +10,14 @@ import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/c
 const sessionKey = "dol-badges-seen";
 
 export function BadgeUnlockQueue() {
+  const readOnly = inAssistance(usePathname());
   const [queue, setQueue] = useState<MemberBadge[]>([]);
   const [claiming, setClaiming] = useState(false);
   const [claimError, setClaimError] = useState<string | null>(null);
   const seen = useRef(new Set<string>());
 
   const refresh = useCallback(async () => {
-    if (!isSupabaseConfigured()) return;
+    if (readOnly || !isSupabaseConfigured()) return;
     const supabase = getSupabaseBrowserClient();
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) return;
@@ -31,9 +34,10 @@ export function BadgeUnlockQueue() {
         ...unlocked.filter((badge) => !current.some((item) => item.key === badge.key)),
       ]);
     }
-  }, []);
+  }, [readOnly]);
 
   useEffect(() => {
+    if (readOnly) return;
     const timer = window.setTimeout(() => void refresh(), 350);
     const poller = window.setInterval(() => void refresh(), 15_000);
     const onRefresh = () => void refresh();
@@ -45,7 +49,7 @@ export function BadgeUnlockQueue() {
       window.removeEventListener("dol-badges-refresh", onRefresh);
       window.removeEventListener("focus", onRefresh);
     };
-  }, [refresh]);
+  }, [readOnly, refresh]);
 
   const current = queue[0];
   const remember = (badge: MemberBadge) => {
@@ -69,7 +73,7 @@ export function BadgeUnlockQueue() {
     }
   };
 
-  if (!current) return null;
+  if (readOnly || !current) return null;
   return (
     <div className="badge-reveal" role="dialog" aria-modal="true" aria-labelledby="badge-reveal-title">
       <div className="badge-reveal__particles" aria-hidden="true" />

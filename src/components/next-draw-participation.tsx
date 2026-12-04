@@ -41,11 +41,12 @@ function VoteCard({ vote, disabled, onAnswer }: {
   </article>;
 }
 
-export function NextDrawParticipation({ offer, onDismiss, refreshKey, showCards }: {
+export function NextDrawParticipation({ offer, onDismiss, refreshKey, showCards, readOnly = false }: {
   offer: DrawOffer | null;
   onDismiss: () => void;
   refreshKey: string;
   showCards: boolean;
+  readOnly?: boolean;
 }) {
   const [vote,setVote]=useState<DrawParticipation | null>(null);
   const [busy,setBusy]=useState(false);
@@ -81,7 +82,7 @@ export function NextDrawParticipation({ offer, onDismiss, refreshKey, showCards 
   },[pendingOffer]);
 
   const respond=async(answer:boolean)=>{
-    if (!vote || submitting.current || vote.answer===answer) return;
+    if (readOnly || !vote || submitting.current || vote.answer===answer) return;
     submitting.current=true;
     ++request.current;
     setBusy(true);
@@ -100,7 +101,7 @@ export function NextDrawParticipation({ offer, onDismiss, refreshKey, showCards 
     finally { submitting.current=false; setBusy(false); }
   };
 
-  const card=vote && <VoteCard vote={vote} disabled={busy} onAnswer={answer=>void respond(answer)} />;
+  const card=vote && <VoteCard vote={vote} disabled={busy || readOnly} onAnswer={answer=>void respond(answer)} />;
   return <>
     {showCards && <section className="next-draw-section" aria-labelledby="next-draw-title">
       <h2 id="next-draw-title">Tes prochains tirages</h2>

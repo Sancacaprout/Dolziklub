@@ -1,19 +1,19 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/club-link";
 import { useEffect, useState } from "react";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { createDeferredAuthSync } from "@/lib/supabase/deferred-auth-sync";
 
 const paypalUrl = "https://paypal.me/TMeyro";
 
-export function Footer() {
+export function Footer({ readOnly = false }: { readOnly?: boolean } = {}) {
   const [isSupportOpen, setIsSupportOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
-    if (!isSupabaseConfigured()) return;
+    if (readOnly || !isSupabaseConfigured()) return;
     let active = true;
     const syncAdmin = async () => {
       const supabase = getSupabaseBrowserClient();
@@ -26,7 +26,7 @@ export function Footer() {
     const deferredSync = createDeferredAuthSync(syncAdmin);
     const { data: listener } = getSupabaseBrowserClient().auth.onAuthStateChange(deferredSync.schedule);
     return () => { active = false; deferredSync.cancel(); listener.subscription.unsubscribe(); };
-  }, []);
+  }, [readOnly]);
   useEffect(() => {
     if (!isSupportOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {

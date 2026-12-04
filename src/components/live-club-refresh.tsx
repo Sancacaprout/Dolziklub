@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { inAssistance } from "@/lib/assistance-routing";
 import { memeChangedEvent } from "@/components/meme-comment-count";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
@@ -9,9 +10,10 @@ let seenMemeChange: string | null = null;
 
 export function LiveClubRefresh({ watchMemes = false }: { watchMemes?: boolean }) {
   const router = useRouter();
+  const readOnly = inAssistance(usePathname());
 
   useEffect(() => {
-    if (!isSupabaseConfigured()) return;
+    if (readOnly || !isSupabaseConfigured()) return;
     const supabase = getSupabaseBrowserClient();
     let refreshTimer: ReturnType<typeof setTimeout> | null = null;
     const refresh = () => {
@@ -50,7 +52,7 @@ export function LiveClubRefresh({ watchMemes = false }: { watchMemes?: boolean }
       window.removeEventListener("storage", onMemeChanged);
       void supabase.removeChannel(channel);
     };
-  }, [router, watchMemes]);
+  }, [readOnly, router, watchMemes]);
 
   return null;
 }

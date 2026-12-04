@@ -7,7 +7,7 @@ import { albumCoverPalette } from "@/lib/album-cover-palette";
 import { albumIdentityKey } from "@/lib/album-live-sync";
 import { jukeboxVisualTheme } from "@/lib/jukebox-visual-theme";
 import "./album-atmosphere.css";
-import Link from "next/link";
+import Link from "@/components/club-link";
 import { notFound } from "next/navigation";
 import { albumReturn } from "@/lib/album-navigation";
 import { AlbumCard } from "@/components/album-card";

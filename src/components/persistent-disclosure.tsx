@@ -1,13 +1,16 @@
 "use client";
 
 import { useCallback, useSyncExternalStore, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { inAssistance } from "@/lib/assistance-routing";
 import styles from "./collapsible-workspace.module.css";
 
 const preferenceEvent = "dolziklub:disclosure";
 const memory = new Map<string, boolean>();
 
 export function useStoredDisclosure(scope: string, memberId?: string | null) {
-  const key = `dolziklub:disclosure:v1:${memberId ?? "guest"}:${scope}`;
+  const readOnly = inAssistance(usePathname());
+  const key = `dolziklub:${readOnly ? "assistance:" : ""}disclosure:v1:${memberId ?? "guest"}:${scope}`;
   const subscribe = useCallback((notify: () => void) => {
     window.addEventListener(preferenceEvent, notify);
     window.addEventListener("storage", notify);
@@ -18,18 +21,24 @@ export function useStoredDisclosure(scope: string, memberId?: string | null) {
   }, []);
   const read = useCallback(() => {
     if (memory.has(key)) return memory.get(key) ?? true;
+    if (readOnly) return true;
     try { return localStorage.getItem(key) !== "closed"; }
     catch { return true; }
-  }, [key]);
+  }, [key, readOnly]);
   const open = useSyncExternalStore(subscribe, read, () => true);
   const setOpen = useCallback((next: boolean) => {
+    if (readOnly) {
+      memory.set(key, next);
+      window.dispatchEvent(new Event(preferenceEvent));
+      return;
+    }
     try {
       localStorage.setItem(key, next ? "open" : "closed");
       memory.delete(key);
     }
     catch { memory.set(key, next); }
     window.dispatchEvent(new Event(preferenceEvent));
-  }, [key]);
+  }, [key, readOnly]);
   return { open, setOpen };
 }
 

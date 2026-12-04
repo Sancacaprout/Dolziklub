@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/club-link";
+import type { AssistanceNotice } from "@/lib/assistance-context";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -8,15 +9,7 @@ import { createDeferredAuthSync } from "@/lib/supabase/deferred-auth-sync";
 import { notificationHref, notificationPresentation } from "@/lib/internal-notifications";
 import { iconPath } from "@/lib/club-email/catalog";
 
-type Notification = {
-  id: string;
-  kind: string;
-  title: string;
-  body: string;
-  href: string;
-  read_at: string | null;
-  created_at: string;
-};
+type Notification = AssistanceNotice;
 
 function formatDate(date: string) {
   const difference = Date.now() - new Date(date).getTime();
@@ -28,10 +21,11 @@ function formatDate(date: string) {
   return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" }).format(new Date(date));
 }
 
-export function NotificationBell() {
-  const configured = isSupabaseConfigured();
+export function NotificationBell({ readOnlyNotices }: { readOnlyNotices?: Notification[] } = {}) {
+  const readOnly = readOnlyNotices !== undefined;
+  const configured = !readOnly && isSupabaseConfigured();
   const [memberId, setMemberId] = useState<string | null>(null);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>(readOnlyNotices ?? []);
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -116,7 +110,7 @@ export function NotificationBell() {
     }
   };
 
-  if (!configured || !memberId) return null;
+  if (!readOnly && (!configured || !memberId)) return null;
   const unreadCount = notifications.filter((notification) => !notification.read_at).length;
 
   return (
@@ -140,8 +134,8 @@ export function NotificationBell() {
             <header>
               <div><span>BOÎTE DU KLUB</span><h2>Notifications</h2></div>
               <div>
-                {unreadCount > 0 && <button className="notification-bell__clear" type="button" onClick={() => void markRead()}>Tout marquer comme lu</button>}
-                {notifications.length > 0 && <button className="notification-bell__clear" type="button" onClick={() => void clear()} title="Vider la corbeille">Vider</button>}
+                {!readOnly && unreadCount > 0 && <button className="notification-bell__clear" type="button" onClick={() => void markRead()}>Tout marquer comme lu</button>}
+                {!readOnly && notifications.length > 0 && <button className="notification-bell__clear" type="button" onClick={() => void clear()} title="Vider la corbeille">Vider</button>}
               </div>
             </header>
             {notifications.length === 0 ? (
@@ -154,7 +148,7 @@ export function NotificationBell() {
                     <i className="notification-icon" aria-hidden="true"><span>{present.glyph}</span><Image src={iconPath(present.icon)} alt="" width={32} height={32} onError={event=>{event.currentTarget.hidden=true;}} /></i>
                     <span><b>{notification.title}</b><small>{notification.body}</small><time dateTime={notification.created_at}>{formatDate(notification.created_at)}</time>{!notification.read_at&&<small className="notification-unread">Non lue</small>}</span>
                   </Link>
-                  <button type="button" onClick={() => void remove(notification.id)} aria-label={`Supprimer : ${notification.title}`} title="Supprimer">×</button>
+                  {!readOnly && <button type="button" onClick={() => void remove(notification.id)} aria-label={`Supprimer : ${notification.title}`} title="Supprimer">×</button>}
                 </li>;
               })}</ul>
             )}

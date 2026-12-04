@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { assistanceBase } from "@/lib/assistance-routing";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import styles from "./admin.module.css";
 
@@ -56,7 +57,7 @@ export function AdminMemberList({ members, assistanceError, recoveryReady }: { m
         setReauth(response.status === 428);
         throw new Error(result.error);
       }
-      window.location.assign("/admin/assistance");
+      window.location.assign(assistanceBase);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "L’assistance est momentanément indisponible.");
       setBusy(false);
@@ -113,7 +114,7 @@ export function AdminMemberList({ members, assistanceError, recoveryReady }: { m
         <span className={styles.role}>{member.role === "admin" ? "Administrateur" : "Membre"}</span>
         <div className={styles.memberActions}>
           {member.canAssist && <button className={styles.assist} type="button" disabled={busy}
-            onClick={(event) => select(member, "assist", event.currentTarget)}>Consulter en lecture seule</button>}
+            onClick={(event) => select(member, "assist", event.currentTarget)}>Ouvrir le compte en lecture seule</button>}
           {member.recoveryAddress ? <button className={styles.assist} type="button" disabled={busy}
             onClick={(event) => select(member, "reset", event.currentTarget)}>Envoyer un lien de réinitialisation</button>
             : recoveryReady && member.role === "member" && <small>Aucune adresse de récupération vérifiée</small>}

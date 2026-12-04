@@ -1,5 +1,7 @@
 "use client";
 
+import { inAssistance } from "@/lib/assistance-routing";
+
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
@@ -26,6 +28,7 @@ export function MemberPublicProfile({ displayName, username, role }: { displayNa
       if (data) setProfile({ id: data.id, avatar_path: data.avatar_path, bio: data.bio, kouize: readKouize(data.kouize), updated_at: data.updated_at, profile_color: data.profile_color });
     };
     void refreshProfile();
+    if (inAssistance(window.location.pathname)) return;
     const channel = supabase.channel(`member-profile-${username}`).on("postgres_changes",
       { event: "UPDATE", schema: "public", table: "member_public_profiles", filter: `username=eq.${username}` }, () => void refreshProfile()).subscribe();
     window.addEventListener("focus", refreshProfile);
