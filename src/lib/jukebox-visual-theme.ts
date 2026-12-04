@@ -304,11 +304,11 @@ export const jukeboxSceneTiming = { history: 160, sunday: 6_400, sundaySleeve: 4
 const defaultTheme = composeTheme(null, []);
 const cache = new Map<string, JukeboxVisualTheme>();
 
-export function jukeboxVisualTheme(input?: string[], trackId?: number): JukeboxVisualTheme {
+export function jukeboxVisualTheme(input?: string[], artworkId?: number | string): JukeboxVisualTheme {
   if (!input?.length) return defaultTheme;
   const palette = [...new Set(input.filter(value => typeof value === "string" && /^#[a-f0-9]{6}$/i.test(value)).map(value => value.toLowerCase()))].slice(0, 8);
   if (!palette.length) return defaultTheme;
-  const identity = trackId === undefined ? "" : String(trackId);
+  const identity = artworkId === undefined ? "" : String(artworkId);
   const paletteKey = palette.join(",");
   const key = identity ? `${paletteKey}:${identity}` : paletteKey;
   const cached = cache.get(key);

@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import { cache } from "react";
-import Image from "next/image";
+import { AlbumAtmosphere } from "@/components/album-atmosphere";
+import { AlbumCoverArt } from "@/components/album-cover-art";
+import { albumCoverPalette } from "@/lib/album-cover-palette";
+import { albumIdentityKey } from "@/lib/album-live-sync";
+import { jukeboxVisualTheme } from "@/lib/jukebox-visual-theme";
+import "./album-atmosphere.css";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { albumReturn } from "@/lib/album-navigation";
@@ -57,6 +63,7 @@ export default async function AlbumPage({
   let album = await resolveAlbum((await params).slug);
   if (!album) notFound();
 
+  const palette=albumCoverPalette(album.cover);
   const archivedReview = album.id.startsWith("archive-")
     ? await getArchivedReviewOverride(album.id).catch(() => null)
     : null;
@@ -95,24 +102,18 @@ export default async function AlbumPage({
   const trackLink = (track: string | null, storedUrl: string | null = null) =>
     track ? storedUrl ?? youtubeMusicSearchUrl(track, album.artist, album.title) : null;
 
+  const theme=jukeboxVisualTheme(await palette,albumIdentityKey(album.title,album.artist));
   return (
-    <main className="page album-page">
+    <main className="page album-page" data-album-family={theme.family}
+      data-album-tone={theme.colors ? theme.colors.dark ? "dark" : "light" : undefined}
+      style={theme.vars as CSSProperties}>
+      <AlbumAtmosphere theme={theme}/>
       <LiveClubRefresh />
       <Link className="back" href={back.href}>
         ← {back.label}
       </Link>
       <section className="album-sheet">
-        <div className="album-sheet__cover">
-          {album.cover && (
-            <Image
-              src={album.cover}
-              alt={`Pochette de ${album.title}`}
-              fill
-              sizes="(max-width: 700px) 90vw, 40vw"
-              priority
-            />
-          )}
-        </div>
+        <AlbumCoverArt key={album.cover ?? ""} cover={album.cover} title={album.title}/>
         <div className="album-sheet__info">
           <p className="eyebrow">
             {isCurrentDraw || album.id.startsWith("live-") ? "FICHE DU TIRAGE" : "FICHE D’ARCHIVE"}
@@ -125,7 +126,7 @@ export default async function AlbumPage({
               sourceUrl={albumUrl}
               externalUrl={albumUrl}
             >
-              {album.title}
+              <span className="album-title__name">{album.title}</span>
               <br />
               <em>{album.artist}</em>
             </MusicChoiceButton>

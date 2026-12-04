@@ -1,8 +1,8 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import sharp from "sharp";
+import { getPublicArtworkPalette } from "@/lib/artwork-palette-server";
 import { searchDeezerCatalog } from "@/lib/deezer-catalog";
-import { deezerReleaseYear, dominantJukeboxColors, jukeboxDisc } from "@/lib/jukebox-appearance";
+import { deezerReleaseYear, jukeboxDisc } from "@/lib/jukebox-appearance";
 import { deezerTrackId, type JukeboxTrack } from "@/lib/jukebox";
 import { getOptionalSupabaseServerReader } from "@/lib/supabase/server-reader";
 
@@ -39,32 +39,9 @@ function track(raw: RawTrack | null): JukeboxTrack | null {
   };
 }
 
-const cachedCoverPalette = unstable_cache(async (url: string) => {
-  const response = await fetch(url, { signal: AbortSignal.timeout(2200), redirect: "error", cache: "no-store" });
-  if (!response.ok || !response.body || !response.headers.get("content-type")?.startsWith("image/")) {
-    throw new Error("cover_unavailable");
-  }
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    length += value.byteLength;
-    if (length > 700_000) {
-      await reader.cancel();
-      throw new Error("cover_too_large");
-    }
-    chunks.push(value);
-  }
-  const pixels = await sharp(Buffer.concat(chunks), { limitInputPixels: 2_000_000 })
-    .resize(96, 96, { fit:"fill" }).toColourspace("srgb").removeAlpha().raw().toBuffer();
-  return dominantJukeboxColors(pixels);
-}, ["jukebox-cover-palette-v3"], { revalidate:604_800 });
-
 function coverPalette(value: string | null) {
   const url = safeMedia(value, true);
-  return url ? cachedCoverPalette(url).catch(() => []) : Promise.resolve([]);
+  return url ? getPublicArtworkPalette(url) : Promise.resolve([]);
 }
 
 const albumYear = unstable_cache(async (id: number) => {

@@ -1,0 +1,320 @@
+body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) {
+  --paper:var(--album-surface);
+  --ink:var(--album-text);
+  --blue:var(--album-accent);
+  --line:2px solid var(--album-border);
+  --relief-ink:var(--album-shadow);
+  --relief-focus:var(--album-focus);
+  --album-danger:#861c22;
+  --album-success:#13583b;
+  isolation:isolate;
+  background:var(--album-base);
+  color:var(--album-text);
+}
+body:has(> .album-page[data-album-tone="dark"]):not(:has(> .album-page [data-cover-missing])) {
+  --album-danger:#ffb6b1;
+  --album-success:#9be0b8;
+}
+body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) > .site-header {
+  background:var(--album-shell);
+  border-color:var(--album-border);
+  color:var(--album-text);
+  --profile-nav-accent:var(--album-alternate);
+}
+body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) > .site-header :is(.logo i, nav a:hover) {
+  color:var(--album-accent);
+}
+body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) > .site-header nav .admin-nav-link {
+  color:var(--album-danger);
+}
+body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) > .site-header nav .random-link {
+  background:var(--album-accent);
+  color:var(--album-onAccent);
+  border-color:var(--album-border);
+}
+body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) > .footer--site {
+  border-color:var(--album-border);
+  color:var(--album-text);
+}
+body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) > .footer--site :is(.footer-brand p,.footer-bottom small) {
+  color:var(--album-muted);
+}
+body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) > .footer--site :is(.footer-column h2,.footer-support__eyebrow,.footer-brand>a:hover,.footer-legal a:hover) {
+  color:var(--album-accent);
+}
+body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) > .footer--site .footer-support {
+  background:var(--album-shell);
+}
+body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) > .footer--site .coffee-button:hover {
+  color:var(--album-onAccent);
+}
+@media (max-width:1220px) {
+  body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) > .site-header nav {
+    background:var(--album-shell);
+    border-color:var(--album-border);
+    box-shadow:5px 5px 0 var(--album-shadow);
+  }
+  body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) > .site-header nav a {
+    border-bottom-color:var(--album-border);
+  }
+}
+
+.album-page .album-sheet__cover {
+  background:var(--album-shell,var(--paper));
+  aspect-ratio:1 / 1;
+  overflow:hidden;
+}
+.album-page .album-sheet__cover img { object-fit:contain; }
+.album-cover-placeholder {
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  text-align:center;
+  padding:1rem;
+  font:500 .8rem/1.5 var(--font-mono,monospace);
+  text-transform:uppercase;
+}
+.album-page:has([data-cover-missing]) .album-atmosphere { display:none; }
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .album-sheet__cover {
+  border-color:var(--album-border);
+  border-radius:var(--jb-frame-radius);
+  box-shadow:var(--jb-cover-shadow) 0 var(--album-shadow);
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .album-sheet__info {
+  padding:clamp(.85rem,2.4vw,2rem);
+  border:1px solid var(--album-border);
+  border-radius:var(--jb-feature-radius);
+  background:var(--album-reader);
+  box-shadow:calc(var(--jb-feature-depth) * .75) var(--jb-feature-depth) 0 var(--album-shadow);
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .album-sheet__info h1 {
+  margin:.25rem 0 1rem;
+  font:var(--jb-title-slant) var(--jb-title-weight) calc(var(--jb-title-size)*1.18)/var(--jb-title-leading) var(--jb-title-font);
+  letter-spacing:var(--jb-title-tracking);
+  text-wrap:balance;
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .album-title-link {
+  text-align:start;
+  max-width:100%;
+  color:var(--album-title);
+  overflow-wrap:anywhere;
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .album-title__name {
+  -webkit-text-stroke:var(--jb-signature-outline) var(--album-title);
+}
+.album-page:is([data-album-family="warm"],[data-album-family="cool"])[data-album-tone]:not(:has([data-cover-missing])) .album-title__name {
+  background:linear-gradient(var(--jb-signature-angle),var(--album-title),var(--album-artist));
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .album-title-link em {
+  color:var(--album-artist);
+  font:var(--jb-artist-slant) var(--jb-artist-weight) calc(var(--jb-artist-size)*1.6)/var(--jb-artist-leading) var(--jb-artist-font);
+  letter-spacing:var(--jb-artist-tracking);
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .album-sheet__info h1::after {
+  content:var(--jb-ornament-content);
+  display:block;
+  margin-top:.65rem;
+  width:var(--jb-rule-width);
+  height:min(.7rem,var(--jb-rule-height));
+  color:var(--album-signature);
+  background:var(--jb-ornament-art);
+  pointer-events:none;
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .album-title-link:hover {
+  text-decoration:underline;
+  text-decoration-thickness:.045em;
+  text-underline-offset:.1em;
+  transform:none;
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) :is(.album-sheet__info dt,.album-description li b,.eyebrow) {
+  color:var(--album-alternate);
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .album-sheet dl {
+  gap:.65rem;
+  margin:1.55rem 0;
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .album-sheet dl>div {
+  min-width:0;
+  padding:.55rem .65rem;
+  border-inline-start:var(--jb-divider-width) solid var(--album-border);
+  background:var(--album-surface);
+  overflow-wrap:anywhere;
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .rating:not(.rating--pending) {
+  background:var(--album-accent);
+  color:var(--album-onAccent);
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .rating--pending {
+  background:var(--album-text);
+  color:var(--album-surface);
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .music-link {
+  min-height:44px;
+  max-width:100%;
+  background:var(--album-accent);
+  color:var(--album-onAccent);
+  border-color:var(--album-border);
+  text-align:start;
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .music-link:hover {
+  background:var(--album-shell);
+  color:var(--album-accent);
+}
+
+.album-page[data-album-tone]:not(:has([data-cover-missing])) :is(.album-description,.review-sheet,.album-editorial-admin) {
+  color:var(--album-text);
+  background:var(--album-surface);
+  border:1px solid var(--album-border);
+  border-radius:var(--jb-card-radius);
+  box-shadow:4px 5px 0 var(--album-shadow);
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .album-description li { border-color:var(--album-border); }
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .review-sheet {
+  background:var(--album-reader);
+  grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .review-quote blockquote {
+  font:500 clamp(1.35rem,3vw,2.7rem)/1.2 var(--jb-title-font);
+  letter-spacing:-.03em;
+  overflow-wrap:anywhere;
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .review-quote blockquote::before {
+  color:var(--album-signature);
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .review-detail {
+  overflow-wrap:anywhere;
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .review-detail::before,
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .review-detail::after { color:var(--album-signature); }
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .track-card {
+  background:var(--album-shell);
+  border-color:var(--album-border);
+  box-shadow:3px 4px 0 var(--album-shadow);
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .track-card--best {
+  border-inline-start-color:var(--album-success);
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .track-card--worst {
+  border-inline-start-color:var(--album-danger);
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .track-card :is(a,.music-choice-trigger) {
+  color:var(--album-text);
+  text-align:start;
+  overflow-wrap:anywhere;
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .track-card :is(a,.music-choice-trigger):hover {
+  color:var(--album-accent);
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .track-card :is(small,p) { color:var(--album-muted); }
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .track-card>span { border-bottom-color:var(--album-border); }
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .track-card--best>span { color:var(--album-success); }
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .track-card--worst>span { color:var(--album-danger); }
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .album-editorial-admin {
+  border-inline-start:4px solid var(--album-danger);
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .album-editorial-admin__header .eyebrow {
+  color:var(--album-danger);
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .album-editorial-admin .button:not(.button--dark) {
+  background:var(--album-accent);
+  color:var(--album-onAccent);
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .album-editorial-admin__message {
+  background:var(--album-shell);
+  border-inline-start-color:var(--album-danger);
+  color:var(--album-text);
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .album-card .cover-frame {
+  box-shadow:4px 5px 0 var(--album-shadow);
+  background:var(--album-shell);
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .album-card__copy h3 {
+  color:var(--album-text);
+}
+.album-page[data-album-tone]:not(:has([data-cover-missing])) .album-card__copy>p:not(.eyebrow) {
+  color:var(--album-muted);
+}
+
+body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) :is(.music-choice__dialog,.club-player) {
+  background:var(--album-shell);
+  color:var(--album-text);
+  border-color:var(--album-border);
+  box-shadow:6px 6px 0 var(--album-shadow);
+}
+body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) .music-choice__player {
+  background:var(--album-accent);
+  color:var(--album-onAccent);
+}
+body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) .music-choice__external {
+  background:#ffdfdf;
+  border-color:#af151d;
+  color:#82101a;
+}
+body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) .music-choice__unavailable {
+  color:#551012;
+}
+body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) :is(.club-player__bar span,.club-player__deezer-link) {
+  color:var(--album-accent);
+}
+body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) :is(.club-player__bar small,.club-player__preview small,.club-player__controls output) {
+  color:var(--album-muted);
+}
+body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) .club-player__preview {
+  background:var(--album-reader);
+  border-color:var(--album-border);
+}
+body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) .club-player__controls button {
+  background:var(--album-accent);
+  color:var(--album-onAccent);
+}
+body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) .club-player__controls label {
+  color:var(--album-text);
+}
+body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) .club-player__controls input {
+  accent-color:var(--album-accent);
+}
+body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) :where(.album-page,.site-header,.footer--site,.music-choice,.club-player) :focus-visible {
+  outline:2px solid var(--album-focus);
+  outline-offset:3px;
+}
+.album-page[data-album-tone="dark"]:not(:has([data-cover-missing])) { color-scheme:dark; }
+@media (max-width:700px) {
+  .album-page[data-album-tone]:not(:has([data-cover-missing])) .review-sheet {
+    grid-template-columns:minmax(0,1fr);
+  }
+  .album-page[data-album-tone]:not(:has([data-cover-missing])) .album-sheet__info h1 {
+    font-size:clamp(2rem,10vw,4.35rem);
+  }
+}
+@media (max-width:380px) {
+  .album-page[data-album-tone]:not(:has([data-cover-missing])) .album-sheet dl {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-missing])) { transition:background-color 460ms ease; }
+  .album-atmosphere { animation:album-atmosphere-in 460ms ease-out; }
+  .album-page[data-album-tone]:not(:has([data-cover-missing])) :is(.album-sheet__cover,.album-title__name,.album-title-link em) {
+    animation:album-art-in 460ms var(--jb-motion-ease) both;
+  }
+  .album-page[data-album-tone]:not(:has([data-cover-missing])) .album-title-link :is(.album-title__name,em) {
+    display:inline-block;
+    max-width:100%;
+  }
+  .album-page[data-album-tone]:not(:has([data-cover-missing])) .album-title-link em { animation-delay:75ms; }
+}
+@keyframes album-atmosphere-in { from { opacity:0; } }
+@keyframes album-art-in {
+  from { opacity:.76; transform:translateY(min(5px,var(--jb-motion-distance))); }
+}
+@media (forced-colors:active) {
+  .album-atmosphere { display:none; }
+  .album-page:is([data-album-family="warm"],[data-album-family="cool"])[data-album-tone]:not(:has([data-cover-missing])) .album-title__name {
+    background:none;
+    -webkit-text-fill-color:CanvasText;
+    -webkit-text-stroke:0;
+  }
+}
