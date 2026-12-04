@@ -12,9 +12,11 @@ export function wrappedFixture(mode:WrappedFixtureMode, year:number, memberName:
   const catalogue:WrappedCatalogue={albums:{},memes:{}};
   const count=mode==="empty"?0:mode==="light"?1:4;
   for (let index=0;index<count;index++) {
-    const title=`Disque fictif ${index+1}`,artist=`Groupe fictif ${index%2+1}`,archive=`archive-simu-${index}`;
+    const title=index===0&&mode==="active"?"Disque fictif aux longues légendes et aux prises de studio retrouvées dans les archives":`Disque fictif ${index+1}`,artist=`Groupe fictif ${index%2+1}`,archive=`archive-simu-${index}`;
     const occurrence=`global:${index+1}`,ref=`demo-${index}`,known=mode!=="missing"&&index%3!==2;
-    catalogue.albums[archive]={title,artist,cover:null,href:null,year:known?1973+index*10:null,genres:known?["Soul","Rock"]:[],duration:known?2350+index*120:null};
+    const pictures=["1.6 Live - TIF.png","15th Anniversary Best - Maiko Fujita.png","Black Sunday - Cypress Hill.png","6 Feet Beneath the Moon - King Krule.png"];
+    catalogue.albums[archive]={title,artist,cover:mode==="active"?`/covers/${encodeURIComponent(pictures[index])}`:null,href:null,
+      year:known?1973+index*10:null,genres:known?["Soul","Rock"]:[],duration:known?2350+index*120:null};
     const width=mode==="light"?1:2;
     for (let listener=0;listener<width;listener++) {
       const entry=`${ref}-${listener}`;

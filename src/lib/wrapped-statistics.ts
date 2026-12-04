@@ -3,7 +3,7 @@ import { albumIdentityKey } from "./album-live-sync";
 
 type DateString = string;
 export type WrappedWindow = { edition:number; from:DateString | null; until:DateString };
-export type WrappedMember = { id:string; name:string; username:string; at:DateString };
+export type WrappedMember = { id:string; name:string; username:string; at:DateString; profileHref?:string; avatar?:string };
 type Entry = { id:string; occurrence:string; draw:number; kind:string; at:DateString|null; deadline:string|null;
   proposer:string|null; listener:string|null; title:string; artist:string; archive:string|null; year:number|null; genres:string[]|null };
 type AlbumVerdict = { occurrence:string; reference:string; member:string; rating:number; at:DateString; deadline:string|null; words:number };
@@ -18,14 +18,14 @@ export type WrappedSource = {
   comments:(Activity & {id:string;meme:string})[]; runs:Activity[]; records:(Activity & {score:number})[];
 };
 export type WrappedMedia = { title:string; artist:string; cover:string|null; href:string|null; year:number|null;
-  genres:string[]; duration:number|null };
+  genres:string[]; duration:number|null; bestTrack?:{title:string;url:string|null}; trackId?:number };
 export type WrappedCatalogue = { albums:Record<string,WrappedMedia>; memes:Record<string,{title:string;src:string}> };
 type Rating = { work:string; occurrence:string; member:string; score:number; words:number; at:DateString|null; deadline:string|null };
 type Proposal = { work:string; occurrence:string; owner:string|null; at:DateString|null; kind:"classique"|"global"|"supplémentaire"|"jukebox" };
-type Candidate = { id:string; title:string; value:number; count:number; media?:WrappedMedia; detail?:string };
+type Candidate = { id:string; title:string; value:number; count:number; media?:WrappedMedia; detail?:string; profileHref?:string; avatar?:string };
 export type WrappedRank = Candidate & { rank:number };
-export type WrappedChapter = "intro"|"albums"|"jukebox"|"chronologie"|"relations"|"communaute"|"personnalite"|"recap";
-export const wrappedChapters: readonly WrappedChapter[] = ["intro","albums","jukebox","chronologie","relations","communaute","personnalite","recap"];
+export type WrappedChapter = "intro"|"albums"|"jukebox"|"critique"|"chronologie"|"relations"|"communaute"|"personnalite"|"recap";
+export const wrappedChapters: readonly WrappedChapter[] = ["intro","albums","jukebox","critique","chronologie","relations","communaute","personnalite","recap"];
 export type WrappedProgress = { shared:boolean; chapter:WrappedChapter|null; opened:boolean };
 const average = (values:number[]) => values.length ? values.reduce((a,b)=>a+b,0)/values.length : null;
 const score = (value:unknown):value is number => typeof value==="number"&&Number.isFinite(value)&&value>=0&&value<=5;
@@ -90,6 +90,7 @@ const characters: PersonalityRule[] = [
 export function calculateWrapped(source:WrappedSource, catalogue:WrappedCatalogue, window:WrappedWindow) {
   const members=source.members.filter(member=>inPeriod(member.at,{...window,from:null}));
   const names=new Map(members.map(member=>[member.id,member.name]));
+  const profiles=new Map(members.map(member=>[member.id,{profileHref:member.profileHref,avatar:member.avatar}]));
   const validMember=(id:string)=>names.has(id);
   const albumWorks=new Map<string,WrappedMedia>();
   const trackWorks=new Map<string,WrappedMedia>();
@@ -129,7 +130,8 @@ export function calculateWrapped(source:WrappedSource, catalogue:WrappedCatalogu
   for (const track of source.tracks) {
     const work=String(track.track_id);
     tracks.set(track.id,work);
-    trackWorks.set(work,{...blankMedia(track.title,track.artist),cover:track.cover,href:`https://www.deezer.com/track/${work}`});
+    trackWorks.set(work,{...blankMedia(track.title,track.artist),cover:track.cover,trackId:track.track_id,
+      href:`/jukebox?morceau=${track.id}`});
     proposals.push({work,occurrence:track.id,owner:track.proposer,at:track.at,kind:"jukebox"});
   }
   const trackRatings=unique(source.verdicts.flatMap((verdict):Rating[]=>{
@@ -180,7 +182,7 @@ export function calculateWrapped(source:WrappedSource, catalogue:WrappedCatalogu
   }
   const personCandidates=(scores:Map<string,number[]>)=>[...scores].flatMap(([id,values])=>{
     const value=average(values);
-    return value!==null&&validMember(id)?[{id,title:names.get(id)!,value,count:values.length}]:[];
+    return value!==null&&validMember(id)?[{id,title:names.get(id)!,value,count:values.length,...profiles.get(id)}]:[];
   });
   const curatedClubRates=(id:string)=>[...ratedByOccurrence].flatMap(([key,rows])=>{
     const proposal=canonicalProposals.get(key);
@@ -202,7 +204,7 @@ export function calculateWrapped(source:WrappedSource, catalogue:WrappedCatalogu
     const compatibility=members.flatMap(other=>{
       if (other.id===id) return [];
       const value=wrappedCompatibility(personalMean,memberAverages.get(other.id)!);
-      return value?[{...value,id:other.id,title:other.name,detail:value.count===1?"Faible échantillon · un album commun":undefined}]:[];
+      return value?[{...value,id:other.id,title:other.name,...profiles.get(other.id),detail:value.count===1?"Faible échantillon · un album commun":undefined}]:[];
     });
     const tasteGap=[...personalMean].flatMap(([work,value])=>{
       const others=(clubMeans.get(work)??[]).filter(row=>row.member!==id);
@@ -267,6 +269,7 @@ export function calculateWrapped(source:WrappedSource, catalogue:WrappedCatalogu
     const chapters:WrappedChapter[]=["intro"];
     if (ratedWorks.length||signal.proposals||receivedAlbums.length) chapters.push("albums");
     if (myTracks.length||receivedTracks.length||owned.some(row=>row.kind==="jukebox")) chapters.push("jukebox");
+    if (albums.length||jukebox.length||receivedAlbums.length||receivedTracks.length) chapters.push("critique");
     if (activeMonths.length) chapters.push("chronologie");
     if (compatibility.length||reciprocal.length||receivedAlbums.length) chapters.push("relations");
     if (Object.values(community).some(Boolean)) chapters.push("communaute");
@@ -274,7 +277,8 @@ export function calculateWrapped(source:WrappedSource, catalogue:WrappedCatalogu
     const topMonth=Math.max(0,...activeMonths.map(row=>row.count));
     const recap={albumsProposed:signal.proposals, albumsRated:ratedWorks.length, tracksRated:myTracks.length,
       albumVerdicts:albums.length, jukeboxVerdicts:jukebox.length, givenAverage, personality:personality.name};
-    return {name:member.name,chapters,empty:!activity,scope,recap,
+    return {name:member.name,username:member.username,avatar:member.avatar,chapters,empty:!activity,scope,recap,
+      distribution:Array.from({length:11},(_,index)=>({score:index/2,count:albums.filter(row=>row.score===index/2).length})),
       proposals:{classique:owned.filter(row=>row.kind==="classique").length,global:owned.filter(row=>row.kind==="global").length,
         supplemental:owned.filter(row=>row.kind==="supplémentaire").length,jukebox:owned.filter(row=>row.kind==="jukebox").length},
       totals:{...recap, verdicts:albums.length+jukebox.length,jukeboxGivenAverage:average(jukebox.map(row=>row.score)),
@@ -291,7 +295,7 @@ export function calculateWrapped(source:WrappedSource, catalogue:WrappedCatalogu
         discoveredGenres:[...genreFirst].map(([genre,month])=>({genre,month})).sort((a,b)=>a.month.localeCompare(b.month))},
       relations:{proposers:wrappedRank(averagesFor(proposerRatings),-1,1),compatibility:wrappedRank(compatibility,-1,1),
         opposite:wrappedRank(compatibility,1,1),exchanges:wrappedRank([...group(reciprocal,row=>row.member)].flatMap(([id,rows])=>
-          validMember(id)?[{id,title:names.get(id)!,value:rows.length,count:rows.length,
+          validMember(id)?[{id,title:names.get(id)!,value:rows.length,count:rows.length,...profiles.get(id),
             detail:`${rows.filter(row=>row.direction==="proposé").length} proposés · ${rows.filter(row=>row.direction==="reçu").length} reçus`}]:[]),-1,1),
         bestReceived:wrappedRank(averagesFor(receivedAlbums.map(row=>({member:row.member,score:row.score}))),-1,1),
         worstReceived:wrappedRank(averagesFor(receivedAlbums.map(row=>({member:row.member,score:row.score}))),1,1)},
@@ -311,7 +315,7 @@ export function calculateWrapped(source:WrappedSource, catalogue:WrappedCatalogu
   const activeCandidates=weightTotal?rawActivity.flatMap(row=>{
     const count=categories.reduce((sum,key)=>sum+row[key],0);
     const value=categories.reduce((sum,key,index)=>sum+(maxima[index]>0?row[key]/maxima[index]*weights[key]:0),0)*100/weightTotal;
-    return count?[{id:row.id,title:row.title,value,count,detail:`${row.albums} albums · ${row.jukebox} Jukebox · ${row.memes} mèmes · ${row.wheely} jours Wheely`}]:[];
+    return count?[{id:row.id,title:row.title,value,count,...profiles.get(row.id),detail:`${row.albums} albums · ${row.jukebox} Jukebox · ${row.memes} mèmes · ${row.wheely} jours Wheely`}]:[];
   }):[];
   const memberCritics=personCandidates(new Map([...byAlbumMember].map(([id,rows])=>[id,rows.map(row=>row.score)])));
   const clubAlbums=mediaCandidates(albumRatings,albumWorks);
@@ -338,7 +342,7 @@ export function calculateWrapped(source:WrappedSource, catalogue:WrappedCatalogu
     {id:"genereux",label:"Critique le plus généreux",method:"Moyenne des notes album données la plus élevée.",rows:wrappedRank(memberCritics)},
     {id:"severe",label:"Critique le plus sévère",method:"Moyenne des notes album données la plus faible.",rows:wrappedRank(memberCritics,1)},
     {id:"meme",label:"Mème de l’année",method:"Total des réactions positives et négatives des membres, une par membre et par mème.",rows:wrappedRank(memeCandidates)},
-    {id:"wheely",label:"Champion Wheely",method:"Meilleurs records conservés dont la date tombe dans la période. Historique complet des parties et scores indisponible.",rows:wrappedRank(records.map(row=>({id:row.member,title:names.get(row.member)!,value:row.score,count:1})))},
+    {id:"wheely",label:"Champion Wheely",method:"Meilleurs records conservés dont la date tombe dans la période. Historique complet des parties et scores indisponible.",rows:wrappedRank(records.map(row=>({id:row.member,title:names.get(row.member)!,value:row.score,count:1,...profiles.get(row.member)})))},
     {id:"controverse",label:"Album le plus controversé",method:"Écart-type population, à partir de deux notes et d’une divergence réelle.",rows:wrappedRank(controversy)},
     {id:"artiste",label:"Artiste de l’année",method:"Nombre d’albums distincts évalués pour cet artiste.",rows:wrappedRank(artists)},
   ];

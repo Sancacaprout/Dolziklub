@@ -1,76 +1,126 @@
 "use client";
 
-import { useState } from "react";
-import type { WrappedChapter, WrappedCollective, WrappedPersonal, WrappedProgress, WrappedRank } from "@/lib/wrapped-statistics";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { wrappedCoverPalette, wrappedDate, wrappedMotion, wrappedStyle, type WrappedExcerpt, type WrappedTheme } from "@/lib/wrapped-design";
+import type { WrappedChapter, WrappedCollective, WrappedPersonal, WrappedProgress } from "@/lib/wrapped-statistics";
+import { WrappedCard } from "./wrapped-card";
+import { WrappedCeremony } from "./wrapped-ceremony";
+import { WrappedOpening } from "./wrapped-opening";
+import { ClubScene, CriticScene, MusicScene, RelationsScene, YearScene } from "./wrapped-scenes";
+import { WrappedSound } from "./wrapped-sound";
 
-const chapterTitles:Record<WrappedChapter,string>={intro:"Ton édition",albums:"Albums",jukebox:"Jukebox",chronologie:"Au fil de l’année",
-  relations:"Affinités",communaute:"Vie du club",personnalite:"Personnalité",recap:"Récapitulatif"};
-const decimal=(value:number|null)=>value===null?"Indisponible":value.toLocaleString("fr-FR",{maximumFractionDigits:2});
-const date=(value:string)=>new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Paris"}).format(new Date(value));
+const scenes=[
+  {id:"intro",title:"Ton année commence ici",layout:"figures",component:YearScene},
+  {id:"albums",title:"Ton univers musical",layout:"gallery",component:MusicScene},
+  {id:"critique",title:"Le critique",layout:"critic",component:CriticScene},
+  {id:"relations",title:"Tes relations musicales",layout:"portraits",component:RelationsScene},
+  {id:"chronologie",title:"Ta vie au DOL",layout:"timeline",component:ClubScene},
+  {id:"personnalite",title:"Ton identité musicale",layout:"identity",component:null},
+] as const;
+type Scene=typeof scenes[number]["id"];
+const aliases:Partial<Record<WrappedChapter,Scene>>={jukebox:"albums",communaute:"chronologie",recap:"personnalite"};
 
-function Results({rows}:{rows:WrappedRank[]}) {
-  if (!rows.length) return <p>Aucun résultat calculable.</p>;
-  return <ol>{rows.map(row=><li key={row.id} value={row.rank}>
-    <strong>{row.title}</strong> · {decimal(row.value)} ({row.count}){row.detail&&<> · {row.detail}</>}
-  </li>)}</ol>;
-}
-
-export function WrappedView({data,edition,refreshed,final,progress,onPreference,shareHref}:{
+export function WrappedView({data,edition,refreshed,final,progress,onPreference,shareHref,profile,preview=false,demo=false,loadAudio}:{
   data:WrappedPersonal|WrappedCollective; edition:number; refreshed:string; final:boolean; progress?:WrappedProgress|null;
-  onPreference?:(value:Record<string,unknown>)=>Promise<boolean>; shareHref?:string;
+  onPreference?:(value:Record<string,unknown>)=>Promise<boolean>; shareHref?:string;profile:WrappedTheme;
+  preview?:boolean;demo?:boolean;loadAudio:()=>Promise<WrappedExcerpt[]>;
 }) {
   const personal="chapters" in data?data:null;
-  const [chapter,setChapter]=useState<WrappedChapter>(()=>personal?.chapters.includes(progress?.chapter??"intro")?progress?.chapter??"intro":"intro");
-  const [opened,setOpened]=useState(progress?.opened??false);
-  const [shared,setShared]=useState(progress?.shared??false);
-  const [busy,setBusy]=useState(false);
+  const [opened,setOpened]=useState(Boolean(progress?.opened)||(!onPreference&&!preview));
   const [message,setMessage]=useState("");
-  const go=(next:WrappedChapter)=>{
-    setChapter(next);
-    if (opened) void onPreference?.({action:"chapter",chapter:next});
-  };
-  const launch=async()=>{
+  const [palette,setPalette]=useState<string[]>([]);
+  const cover=(personal?.topAlbums[0]?.media??personal?.topTracks[0]?.media)?.cover;
+  const seed=`${edition}:${personal?.username??"club"}`;
+  const chapters=useMemo(()=>{
+    const ids=new Set(personal?.chapters.map(id=>aliases[id]??id));
+    return scenes.filter(item=>ids.has(item.id));
+  },[personal?.chapters]);
+  const initial=progress?.chapter?(aliases[progress.chapter]??progress.chapter):"intro";
+  const [current,setCurrent]=useState<WrappedChapter>(chapters.some(item=>item.id===initial)?initial:"intro");
+  const saved=useRef<WrappedChapter|null>(progress?.chapter??null);
+  const journey=useRef<HTMLDivElement>(null);
+  const restored=useRef(false);
+  const write=useEffectEvent((chapter:WrappedChapter)=>{
+    if (!onPreference||saved.current===chapter) return;
+    saved.current=chapter;
+    void onPreference({action:"chapter",chapter});
+  });
+  const chaptersReady=Boolean(personal&&!personal.empty&&opened);
+  useEffect(()=>{
+    if (!cover) return;
+    let active=true;
+    void wrappedCoverPalette(cover).then(result=>{if(active)setPalette(result);});
+    return ()=>{active=false;};
+  },[cover]);
+  useEffect(()=>{
+    const node=journey.current;
+    if (!node||!chaptersReady) return;
+    const sections=[...node.querySelectorAll<HTMLElement>("[data-wrapped-scene]")];
+    let saveTimer:number|undefined;
+    const observer=new IntersectionObserver(entries=>{
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const section=entry.target as HTMLElement;
+        section.dataset.entered="true";
+        const id=section.dataset.wrappedScene as WrappedChapter;
+        setCurrent(id);
+        window.clearTimeout(saveTimer);
+        const supported=personal?.chapters.includes(id)?id:id==="albums"?"jukebox":id==="chronologie"?"communaute":id;
+        saveTimer=window.setTimeout(()=>write(supported),wrappedMotion.progressDelay);
+      }
+    },{rootMargin:"-19% 0px -51% 0px"});
+    sections.forEach(section=>observer.observe(section));
+    const frame=requestAnimationFrame(()=>{
+      if (restored.current)return;
+      restored.current=true;
+      const hash=location.hash.match(/^#dw-([a-z]+)$/)?.[1];
+      const resume=hash??(initial!=="intro"?initial:null);
+      if (resume) document.getElementById("dw-"+resume)?.scrollIntoView();
+    });
+    return ()=>{observer.disconnect();window.clearTimeout(saveTimer);cancelAnimationFrame(frame);};
+  },[chaptersReady,initial,personal?.chapters]);
+  const position= Math.max(0,chapters.findIndex(item=>item.id===current));
+  const art=wrappedStyle(profile,palette,seed,current);
+  const reveal=Boolean(personal&&!personal.empty&&!opened&&(onPreference||preview));
+  const finish=()=>{
     setOpened(true);
-    if (onPreference&&!await onPreference({action:"opened"})) setMessage("L’ouverture n’a pas pu être mémorisée.");
+    if (onPreference) void onPreference({action:"opened"}).then(ok=>{if(!ok)setMessage("L’ouverture n’a pas pu être mémorisée.");});
   };
-  const share=async()=>{
-    if (!onPreference||busy) return;
-    setBusy(true);
-    const success=await onPreference({action:"share",shared:!shared});
-    if (success) setShared(!shared);
-    setMessage(success?(shared?"Partage désactivé.":"Partage activé pour les membres connectés."):"Le partage n’a pas pu être modifié.");
-    setBusy(false);
-  };
-  return <section className="note">
-    <h2>{personal?.name??"Cérémonie collective"} · {edition}</h2>
-    <p>{final?"Édition finalisée":"Résultats provisoires"} · Actualisation {date(refreshed)}.</p>
-    <p>Période couverte {data.scope.firstEvent?<>du {date(data.scope.firstEvent)} au {date(data.scope.until)} (borne exclue)</>:"sans événement daté exploitable"}.</p>
+  return <div className="dw-shell" style={art.variables} data-tone={art.dark?"dark":"light"} data-ornament={art.ornament}>
+    <header className="dw-status"><div><strong>DOL WRAPPED</strong><span> / {edition}</span></div>
+      <p>{final?"Édition finalisée":"Résultats provisoires"} · Actualisation {wrappedDate(refreshed)}.</p></header>
     {message&&<p role="status">{message}</p>}
-    {"awards" in data ? <>
-      {data.awards.map(award=><section key={award.id}><h3>{award.label}</h3><p>{award.method}</p><Results rows={award.rows}/></section>)}
-      {!!data.timeline.length&&<details><summary>Frise du club</summary><ul>{data.timeline.map((item,index)=><li key={index}>{date(item.at)} · {item.title}</li>)}</ul></details>}
-    </> : <>
-      {!opened&&<p><button className="button" type="button" onClick={()=>void launch()}>Ouvrir mon Wrapped</button></p>}
-      {opened&&<nav className="sheet-tabs" aria-label="Chapitres du Wrapped">{data.chapters.map(item=><button type="button" key={item}
-        className={item===chapter?"active":undefined} aria-pressed={item===chapter} onClick={()=>go(item)}>{chapterTitles[item]}</button>)}</nav>}
-      {data.empty?<p>Aucune activité exploitable pour cette édition.</p>:opened&&<>
-        {chapter==="intro"&&<p>Retrouve tes propositions, tes verdicts et ton activité au club.</p>}
-        {chapter==="albums"&&<><p>{data.totals.albumsRated} albums évalués · moyenne {decimal(data.totals.givenAverage)}/5 · {data.totals.albumWords} mots.</p>
-          <h3>Albums les mieux notés</h3><Results rows={data.topAlbums}/></>}
-        {chapter==="jukebox"&&<><p>{data.totals.tracksRated} morceaux évalués · moyenne {decimal(data.totals.jukeboxGivenAverage)}/5.</p><Results rows={data.topTracks}/></>}
-        {chapter==="chronologie"&&<ul>{data.time.activity.map(month=><li key={month.month}>{month.month} · {month.count} contributions datées</li>)}</ul>}
-        {chapter==="relations"&&<><h3>Goûts en commun</h3><Results rows={data.relations.compatibility}/><h3>Opposé musical</h3><Results rows={data.relations.opposite}/></>}
-        {chapter==="communaute"&&<p>{data.community.memes} mèmes · {data.community.reactions} réactions · {data.community.wheelyDays} jours Wheely.</p>}
-        {chapter==="personnalite"&&<><h3>{data.personality.name}</h3><p>{data.personality.description}</p></>}
-        {chapter==="recap"&&<p>{data.recap.albumsProposed} albums proposés · {data.recap.albumVerdicts} verdicts album · {data.recap.jukeboxVerdicts} verdicts Jukebox.</p>}
-      </>}
-      {onPreference&&<div>
-        <button className="button button--dark" type="button" aria-pressed={shared} disabled={busy} onClick={()=>void share()}>
-          {shared?"Désactiver le partage":"Partager avec les membres"}</button>
-        {shared&&<p>Ce lien est accessible aux membres connectés et peut être révoqué. Une carte téléchargée et partagée hors site reste chez ses destinataires.
-          {shareHref&&<> <a href={shareHref}>Lien de partage de l’édition</a></>}</p>}
+    {reveal&&personal&&<WrappedOpening name={personal.name} edition={edition} cover={cover} onFinish={finish}/>}
+    {"awards" in data?<WrappedCeremony data={data} edition={edition}/>
+      :data.empty?<section className="dw-scene dw-empty"><p className="dw-eyebrow">{edition} · {data.name}</p><h2>Le premier sillon.</h2>
+        <p>Aucune activité exploitable pour cette édition. Ton prochain verdict pourra ouvrir le récit.</p></section>
+      :<div className="dw-journey" ref={journey}>
+        <nav className="dw-nav" aria-label="Sommaire du Wrapped">
+          <div className="dw-nav__progress" role="progressbar" aria-label="Chapitre actuel" aria-valuenow={position+1} aria-valuemin={1} aria-valuemax={chapters.length}>
+            <span style={{width:`${(position+1)/chapters.length*100}%`}}/></div>
+          <div className="dw-nav__links">{chapters.map((item,index)=><a key={item.id} href={`#dw-${item.id}`} aria-current={current===item.id?"location":undefined}>
+            <span aria-hidden="true">{String(index+1).padStart(2,"0")}</span> {item.title}</a>)}</div>
+        </nav>
+        {chapters.map((item,index)=>{
+          const SceneContent=item.component;
+          const style=wrappedStyle(profile,palette,seed,item.id);
+          return <section className="dw-scene" data-wrapped-scene={item.id} data-layout={item.layout} data-form={style.form}
+            data-ornament={style.ornament} style={style.variables} id={`dw-${item.id}`} key={item.id} aria-labelledby={`dw-title-${item.id}`}>
+            <header><p className="dw-eyebrow">{String(index+1).padStart(2,"0")} / {String(chapters.length).padStart(2,"0")} · {data.name}</p>
+              <h2 id={`dw-title-${item.id}`}>{item.title}</h2></header>
+            {SceneContent?<SceneContent data={data}/>:<>
+              <div className="dw-identity"><p className="dw-eyebrow">Personnalité musicale</p><h3>{data.personality.name}</h3>
+                <p>{data.personality.description}</p><p>{data.totals.albumVerdicts} verdicts album · {data.totals.jukeboxVerdicts} verdicts Jukebox · {data.totals.albumWords} mots sur les albums.</p></div>
+              <WrappedCard data={data} edition={edition} art={style} exportable={Boolean(onPreference||preview)}
+                onPreference={onPreference} shareHref={shareHref} initialShared={progress?.shared??false}/>
+            </>}
+          </section>;
+        })}
       </div>}
-    </>}
-    <details><summary>Couverture des données</summary><ul>{data.scope.limitations.map(limit=><li key={limit}>{limit}</li>)}</ul></details>
-  </section>;
+    {!reveal&&("awards" in data||!data.empty)&&<WrappedSound key={seed} test={preview} demo={demo} load={loadAudio}/>}
+    <details className="dw-coverage"><summary>Couverture des données</summary>
+      <p>{data.scope.firstEvent?<>Première trace le {wrappedDate(data.scope.firstEvent)}. Borne de calcul le {wrappedDate(data.scope.until)} (exclue).</>:"Aucun événement daté exploitable."}</p>
+      <ul>{data.scope.limitations.map(limit=><li key={limit}>{limit}</li>)}</ul>
+    </details>
+  </div>;
 }

@@ -1,8 +1,10 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { albums } from "@/data/albums";
+import { getMemberByIdentity } from "@/data/members";
 import { memes } from "@/data/memes";
 import { albumIdentityKey } from "@/lib/album-live-sync";
+import { getPublishedProfileTheme } from "@/lib/profile-theme-server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { calculateWrapped, type WrappedCatalogue, type WrappedCollective, type WrappedPersonal, type WrappedProgress,
   type WrappedSnapshot, type WrappedSource } from "./wrapped-statistics";
@@ -11,7 +13,8 @@ import { validWrappedEdition, wrappedCalendar, wrappedEnabled, wrappedFirstEditi
 const catalogue:WrappedCatalogue={
   albums:Object.fromEntries(albums.flatMap(album=>{
     const media={title:album.title,artist:album.artist,cover:album.cover,year:album.releaseYear,
-      genres:album.genres,duration:null,href:`/albums/${album.slug}`};
+      genres:album.genres,duration:null,href:`/albums/${album.slug}`,
+      bestTrack:album.bestTrack.title?{title:album.bestTrack.title,url:album.bestTrack.url}:undefined};
     return [[album.id,media],[albumIdentityKey(album.title,album.artist),media]];
   })),
   memes:Object.fromEntries(memes.map(meme=>[meme.id,{title:meme.title,src:meme.src}])),
@@ -30,7 +33,15 @@ async function rpc<T>(name:string, args:Record<string,unknown>) {
 async function compute(edition:number, until:string) {
   const calendar=wrappedCalendar(edition);
   const source=await rpc<WrappedSource>("wrapped_events",{p_from:calendar.from,p_until:until,p_static_memes:staticMemes});
-  return calculateWrapped(source,catalogue,{edition,from:calendar.from,until});
+  const supabase=getSupabaseAdmin() as SupabaseClient;
+  const {data:directoryProfiles}=await supabase.from("member_public_profiles").select("username,avatar_path");
+  const avatars=new Map((directoryProfiles??[]).flatMap(profile=>typeof profile.avatar_path==="string"
+    ? [[profile.username,supabase.storage.from("member-avatars").getPublicUrl(profile.avatar_path).data.publicUrl]] : []));
+  const members=source.members.map(member=>{
+    const directory=getMemberByIdentity(member.username);
+    return {...member,avatar:avatars.get(member.username),profileHref:directory?`/membres/${directory.slug}`:undefined};
+  });
+  return calculateWrapped({...source,members},catalogue,{edition,from:calendar.from,until});
 }
 
 type Meta = { opening:boolean; cutoff:string; refreshed:string; final:boolean };
@@ -61,12 +72,21 @@ export function ensureWrapped(edition:number, now:Date=new Date()) {
   return task;
 }
 
+export async function wrappedLastRefresh(edition:number) {
+  const metadata=await rpc<Meta[]>("wrapped_snapshot_meta",{p_edition:edition});
+  return metadata.find(item=>!item.opening)?.refreshed??null;
+}
+
 export async function maintainWrapped(now:Date=new Date()) {
   if (!wrappedEnabled()) return;
   const current=Number(wrappedParisDay(now).slice(0,4));
   const previous=current-1;
   if (previous>=wrappedFirstEdition&&wrappedParisDay(now).slice(5,7)==="01") await ensureWrapped(previous,now);
   if (wrappedCalendar(current,now).phase==="open") await ensureWrapped(current,now);
+}
+
+export async function wrappedTheme(data:WrappedPersonal|WrappedCollective|null|undefined) {
+  return getPublishedProfileTheme(data&&"username" in data?data.username:null).catch(()=> "dol-ziklub" as const);
 }
 
 export function readWrapped(edition:number, actor:string, owner:string, view:"personal"|"collective") {

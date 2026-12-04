@@ -2,7 +2,7 @@ const parisDay = new Intl.DateTimeFormat("sv-SE", { timeZone:"Europe/Paris", yea
 
 export const wrappedFirstEdition = 2026;
 export const wrappedVersion = 1;
-export const wrappedEnabled = () => process.env.DOL_WRAPPED_ENABLED === "1";
+export const wrappedEnabled = () => process.env.DOL_WRAPPED_ENABLED !== "0";
 export const wrappedParisDay = (at: string | Date) => parisDay.format(at instanceof Date ? at : new Date(at));
 
 function parisMidnight(day: string) {

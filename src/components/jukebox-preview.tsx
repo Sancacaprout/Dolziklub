@@ -9,11 +9,12 @@ const formatTime = (seconds: number) => {
 
 type PreviewStatus = "ready" | "checking" | "missing" | "restricted" | "error";
 
-export function JukeboxPreview({ trackId, source, enabled, test, onPlayingChange }: {
+export function JukeboxPreview({ trackId, source, enabled, test, demo=false, onPlayingChange }:  {
   trackId: number;
   source: string | null;
   enabled: boolean;
   test: boolean;
+  demo?: boolean;
   onPlayingChange: (playing: boolean) => void;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
@@ -51,6 +52,7 @@ export function JukeboxPreview({ trackId, source, enabled, test, onPlayingChange
   const activity = (value: boolean) => { setPlaying(value); onPlayingChange(value); };
   const checkPreview = async () => {
     if (!enabled || request.current) return;
+    if (demo) { setStatus("error"); return; }
     if (requested.current === originalKey) {
       setStatus("error");
       return;
@@ -135,7 +137,7 @@ export function JukeboxPreview({ trackId, source, enabled, test, onPlayingChange
 
   return <section className="jb-preview" aria-label="Lecteur d’extrait Deezer" data-playing={enabled && playing}>
     <header>
-      <span className="eyebrow">Extrait Deezer</span>
+      <span className="eyebrow">{demo ? "Extrait de démonstration" : "Extrait Deezer"}</span>
       <span className="jb-preview__levels" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>
     </header>
     {availability !== "ready" ? <div className="jb-preview__notice">
@@ -145,7 +147,7 @@ export function JukeboxPreview({ trackId, source, enabled, test, onPlayingChange
             : availability === "error" ? "L’extrait n’a pas pu être chargé ou vérifié."
             : status === "missing" ? "Deezer ne fournit pas d’extrait pour ce morceau."
             : "Aucun extrait enregistré pour ce morceau."}</p>
-        {enabled && status === null && <button className="text-link jb-preview__retry"
+        {enabled && !demo && status === null && <button className="text-link jb-preview__retry"
           type="button" onClick={() => void checkPreview()}>Vérifier sur Deezer</button>}
       </>}
     </div> : <>

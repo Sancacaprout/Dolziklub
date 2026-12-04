@@ -14,7 +14,7 @@ export default async function AdminWrapped() {
   if (access.status!=="admin") notFound();
   const edition=Number(wrappedParisDay(new Date()).slice(0,4));
   const roster=await wrappedRoster().catch(()=>[{id:access.actorId,name:"Administrateur"}]);
-  return <main className="page"><h1>DOL WRAPPED</h1>
+  return <main className="page dw-page"><h1 className="dw-sr-only">DOL WRAPPED · mode test</h1>
     <WrappedWorkspace preview edition={edition} owner={access.actorId} member={access.actorId} roster={roster} opens={wrappedCalendar(edition).opens}/>
   </main>;
 }

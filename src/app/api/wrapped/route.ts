@@ -1,8 +1,9 @@
+import { wrappedAudio } from "@/lib/wrapped-audio";
 import { getAdminAccess } from "@/lib/admin-access";
 import { clubMemberAccess, sameOrigin } from "@/lib/club-email/server";
 import { validWrappedEdition, wrappedCalendar, wrappedEnabled } from "@/lib/wrapped-calendar";
 import { ensureWrapped, previewWrapped, readWrapped, repairWrapped, validWrappedMember, wrappedPrivateHeaders,
-  writeWrappedPreference } from "@/lib/wrapped-server";
+  wrappedTheme, writeWrappedPreference } from "@/lib/wrapped-server";
 import { wrappedChapters, type WrappedPersonal } from "@/lib/wrapped-statistics";
 
 export const dynamic = "force-dynamic";
@@ -15,13 +16,15 @@ export async function GET(request:Request) {
   const calendar=wrappedCalendar(year);
   const view=params.get("view")==="collective"?"collective":"personal";
   const owner=params.get("member");
+  const audio=params.get("audio")==="1";
   if (owner!==null&&!validWrappedMember(owner)) return reply({state:"error"},404);
   try {
     if (params.get("preview")==="1") {
       const admin=await getAdminAccess();
       if (admin.status!=="admin") return reply({state:"error"},404);
       const snapshot=await previewWrapped(year,admin.actorId,owner??admin.actorId,view);
-      return snapshot?.data?reply({state:"ready",calendar,snapshot,preview:true}):reply({state:"empty",calendar});
+      if (audio) return snapshot?.data?reply({tracks:await wrappedAudio(snapshot.data)}):reply({tracks:[]},404);
+      return snapshot?.data?reply({state:"ready",calendar,snapshot,preview:true,theme:await wrappedTheme(snapshot.data)}):reply({state:"empty",calendar});
     }
     if (!wrappedEnabled()) return reply({state:"error"},404);
     const access=await clubMemberAccess();
@@ -30,7 +33,8 @@ export async function GET(request:Request) {
     await ensureWrapped(year);
     const snapshot=await readWrapped(year,access.member,owner??access.member,view);
     if (!snapshot?.data&&owner&&owner!==access.member) return reply({state:"error"},404);
-    return reply({state:snapshot?.data?"ready":"empty",calendar,snapshot});
+    if (audio) return snapshot?.data?reply({tracks:await wrappedAudio(snapshot.data)}):reply({tracks:[]},404);
+    return reply({state:snapshot?.data?"ready":"empty",calendar,snapshot,theme:await wrappedTheme(snapshot?.data)});
   } catch { return reply({state:"error"},503); }
 }
 

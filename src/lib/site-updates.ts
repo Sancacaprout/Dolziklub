@@ -99,5 +99,9 @@ export async function getSiteUpdates(): Promise<readonly SiteUpdate[]> {
     const update = readUpdate(row);
     return update ? [update] : [];
   });
+  const wrappedRelease = siteUpdates.find(update => update.id === "dol-wrapped-2026");
+  if (wrappedRelease && parsed.length && !parsed.some(update => update.id === wrappedRelease.id)) {
+    return [...parsed, wrappedRelease].sort((a,b)=>b.date.localeCompare(a.date));
+  }
   return parsed.length ? parsed : siteUpdates;
 }
