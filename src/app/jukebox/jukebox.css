@@ -176,7 +176,11 @@ body[data-jb-atmosphere]:has(> .jukebox-page) > .site-header nav :focus-visible 
 .jb-feature__copy { min-width:0; overflow-wrap:anywhere; }
 .jb-feature__copy .eyebrow { margin-bottom:.65rem; }
 .jb-artist { font:600 1.25rem var(--font-display),Arial,sans-serif; margin-bottom:.35rem; }
-.jb-sleeve { position:relative; isolation:isolate; display:grid; align-items:center; justify-items:start; aspect-ratio:1 / .75; width:100%; overflow:clip; }
+.jb-sleeve {
+  --jb-disc-clearance:max(12px,4%);
+  position:relative; isolation:isolate; display:grid; align-items:center; justify-items:start;
+  aspect-ratio:1 / .75; width:100%; overflow:clip;
+}
 .jb-sleeve .cover-frame { width:var(--jb-cover-width); aspect-ratio:1 / 1; border-radius:var(--jb-frame-radius); }
 .jb-cover { display:block; aspect-ratio:1 / 1; width:100%; height:100%; background:var(--jb-scene-shell,var(--ink)); }
 .jukebox-page img.jb-cover { object-fit:contain; }
@@ -192,7 +196,7 @@ body[data-jb-atmosphere]:has(> .jukebox-page) > .site-header nav :focus-visible 
 }
 .jb-disc {
   position:absolute;
-  right:0;
+  right:var(--jb-disc-clearance);
   top:50%;
   z-index:-1;
   width:var(--jb-disc-width);
@@ -303,7 +307,7 @@ body[data-jb-atmosphere]:has(> .jukebox-page) > .site-header nav :focus-visible 
 }
 @keyframes jb-disc-reveal {
   from { visibility:hidden; right:calc(100% - (var(--jb-cover-width) + var(--jb-disc-width))/2); transform:translateY(-50%) rotate(var(--jb-disc-tilt)); }
-  to { visibility:visible; right:0; transform:translateY(-50%); }
+  to { visibility:visible; right:var(--jb-disc-clearance); transform:translateY(-50%); }
 }
 @keyframes jb-disc-spin { to { transform:rotate(1turn); } }
 @keyframes jb-reveal {
@@ -717,7 +721,7 @@ body[data-jb-atmosphere] .jb-signature::after {
 @keyframes jb-ornament-rise { from { opacity:0; transform:translateY(.16em); } }
 @keyframes jb-ornament-wave { from { opacity:0; clip-path:inset(0 100% 0 0); } to { clip-path:inset(0); } }
 @keyframes jb-sleeve-close {
-  from { visibility:visible; right:0; transform:translateY(-50%); }
+  from { visibility:visible; right:var(--jb-disc-clearance); transform:translateY(-50%); }
   to { visibility:hidden; right:calc(100% - (var(--jb-cover-width) + var(--jb-disc-width))/2); transform:translateY(-50%) rotate(var(--jb-disc-tilt)); }
 }
 @keyframes jb-cover-out { to { opacity:0; transform:translateY(-9px); } }
