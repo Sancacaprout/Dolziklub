@@ -113,16 +113,6 @@ body:has(> .album-page[data-album-tone]):not(:has(> .album-page [data-cover-miss
   font:var(--jb-artist-slant) var(--jb-artist-weight) calc(var(--jb-artist-size)*1.6)/var(--jb-artist-leading) var(--jb-artist-font);
   letter-spacing:var(--jb-artist-tracking);
 }
-.album-page[data-album-tone]:not(:has([data-cover-missing])) .album-sheet__info h1::after {
-  content:var(--jb-ornament-content);
-  display:block;
-  margin-top:.65rem;
-  width:var(--jb-rule-width);
-  height:min(.7rem,var(--jb-rule-height));
-  color:var(--album-signature);
-  background:var(--jb-ornament-art);
-  pointer-events:none;
-}
 .album-page[data-album-tone]:not(:has([data-cover-missing])) .album-title-link:hover {
   text-decoration:underline;
   text-decoration-thickness:.045em;
