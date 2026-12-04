@@ -733,7 +733,7 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
       </div>}
       <header className="jb-page-heading">
         <p className="eyebrow">{admin?"ADMINISTRATION":"DOL ZIKLUB"}</p>
-        <h1><span className="jb-signature-prefix">Le</span>{" "}<span className="jb-signature" data-ornament={visualTheme.decorations.signature}><span className="jb-signature__text">Jukebox</span></span></h1>
+        <h1><span className="jb-signature-prefix">Le</span>{" "}<span className="jb-signature"><span className="jb-signature__text">Jukebox</span></span></h1>
         {admin?<Link className="text-link" href="/admin">← Administration</Link>:<p className="page-lede">Un morceau à partager. Deux jours pour en parler.</p>}
         {!test && (admin || canTest) && <p><Link className="text-link" href={admin ? "/admin/jukebox/test" : "/admin/jukebox/test?depuis=jukebox"}>Ouvrir le mode test</Link></p>}
       </header>
