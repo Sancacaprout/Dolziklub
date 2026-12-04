@@ -17,6 +17,7 @@ export type JukeboxData = {
   now: string; week: string; sunday: boolean; nextChange: string; nextSlot: string | null;
   unavailable: "reserved" | "full" | null; nextOpening: string; schedule: JukeboxSlot[]; archive: JukeboxResult[];
   seenBroadcast?: string | null;
+  seenSunday?: string | null;
 };
 export type JukeboxReview = { id: string; rating: number; comment: string; hidden: boolean; own: boolean; author: JukeboxPerson };
 export type JukeboxDetail = JukeboxEntry & {

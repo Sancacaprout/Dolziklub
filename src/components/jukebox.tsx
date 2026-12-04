@@ -9,7 +9,7 @@ import { editTestReview, generateSundayReviews, simulateJukebox, sundaySlots, te
 import { jukeboxDisc, jukeboxTheme } from "@/lib/jukebox-appearance";
 import { JukeboxSundayTest } from "@/components/jukebox-sunday-test";
 import { JukeboxPreview } from "@/components/jukebox-preview";
-import { jukeboxOutgoingMs, useJukeboxDetailAppearance, useJukeboxReveal } from "@/components/jukebox-reveal";
+import { jukeboxOutgoingMs, jukeboxSundayMs, useJukeboxDetailAppearance, useJukeboxReveal, useJukeboxSundayReveal } from "@/components/jukebox-reveal";
 import { JukeboxAwardArt } from "@/components/jukebox-award-art";
 import { RatingDisplay } from "@/components/rating-display";
 import { JukeboxProposal,jukeboxRequest } from "@/components/jukebox-proposal";
@@ -148,8 +148,9 @@ function TrackFeature({ entry, now, result, avatarBase, onCopyLink, visualOnly, 
   if (!track) return <section className="jb-panel"><h2>Morceau retiré</h2><p>{formatJukeboxDate(entry.slot)}</p></section>;
   const active = Date.parse(now)>=Date.parse(entry.start) && Date.parse(now)<Date.parse(entry.end);
   const disc=jukeboxDisc(track.year);
+  const duration=durationLabel(track.duration);
   const discStyle={ "--jb-disc-label":label } as CSSProperties;
-  return <section className="jb-feature" inert={visualOnly}>
+  return <section className="jb-feature" inert={visualOnly} data-playing={playing && !visualOnly}>
     <div className={disc ? "jb-sleeve" : "jb-sleeve jb-sleeve--cover-only"}>
       {disc && <div className="jb-disc" data-disc={disc} data-playing={playing && !visualOnly} style={discStyle} aria-hidden="true">
         <div className="jb-disc__face" />
@@ -160,13 +161,13 @@ function TrackFeature({ entry, now, result, avatarBase, onCopyLink, visualOnly, 
       <header className="jb-track-heading">
         <p className="eyebrow">{active ? "En diffusion" : formatJukeboxDate(entry.slot)}</p>
         <h2 tabIndex={-1}>{track.title}</h2><p className="jb-artist">{track.artist}</p>
-        <ul className="jb-track-meta">
-          {track.album && <li>{track.album}</li>}
-          <li>{disc ? track.year : "Année inconnue"}</li>
-          {durationLabel(track.duration) && <li>Durée {durationLabel(track.duration)}</li>}
-        </ul>
+        <dl className="jb-track-meta">
+          {track.album && <div><dt>Album</dt><dd>{track.album}</dd></div>}
+          <div><dt>Année</dt><dd>{track.year ?? "Inconnue"}</dd></div>
+          {duration && <div><dt>Durée</dt><dd>{duration}</dd></div>}
+          <div><dt>Proposé par</dt><dd><Avatar person={entry.owner} base={avatarBase} handle /></dd></div>
+        </dl>
       </header>
-      <p className="jb-credit">Proposé par <Avatar person={entry.owner} base={avatarBase} handle /></p>
       {!!distinctions?.length && <p className="jb-muted jb-distinctions">{distinctions.join(" · ")}</p>}
       {entry.note && <blockquote>{entry.note}</blockquote>}
       <div className="jb-track-status">
@@ -416,7 +417,7 @@ function SundayRecap({ results, winners, avatarBase, onOpen }: {
   const votes = results.reduce((sum, entry) => sum + entry.count, 0);
   const hasTie = results.some((row, index) => row.average !== null && row.average === results[index+1]?.average);
   return <section className="jb-panel jb-sunday" aria-labelledby="jb-sunday-title">
-    <h2 id="jb-sunday-title">Bilan du dimanche</h2>
+    <h2 id="jb-sunday-title" tabIndex={-1}>Bilan du dimanche</h2>
     {results.length ? <>
       {hasTie && <p>Les moyennes identiques sont ex æquo.</p>}
       <TrackList results={results} onOpen={onOpen} winners={winners} showOwner />
@@ -591,6 +592,7 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
   const displayed = revealTarget ? reveal.entry : selectedId ? detailReady ? shown : null : tab === "air" ? active : null;
   const originPalette = tab === "air" && !data?.sunday ? (revealTarget ? reveal.entry : active)?.track?.palette : undefined;
   const atmospherePalette = admin ? undefined : detailReady ? detailAppearance.palette : originPalette;
+  const tone = useMemo(() => jukeboxTheme(atmospherePalette)?.tone, [atmospherePalette]);
   useLayoutEffect(() => {
     if (selectedId) window.scrollTo({ top: 0, behavior: "instant" });
     else if (returnScroll.current !== null) {
@@ -650,6 +652,17 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
   const activeResult=displayed?rows.find(row=>row.id===displayed.id):undefined;
   const sundayRank=finished.filter(row=>row.week===data?.week)
     .sort((a,b)=>(b.average??-1)-(a.average??-1)||b.slot.localeCompare(a.slot));
+  const sundayView = data?.sunday && tab === "air" && !selectedId;
+  const sundayBroadcasts = [...sundayRank].sort((a, b) => a.slot.localeCompare(b.slot));
+  const sundayReveal = useJukeboxSundayReveal(sundayView ? data.week : undefined,
+    sundayBroadcasts.map(row => row.track?.cover), admin || test ? undefined : memberId,
+    data?.seenSunday, testSunday && sundayStarted ? replay : undefined);
+  const focusSunday = useRef(false);
+  useLayoutEffect(() => {
+    if (sundayReveal.phase !== "done" || !focusSunday.current) return;
+    focusSunday.current = false;
+    document.getElementById("jb-sunday-title")?.focus({ preventScroll: true });
+  }, [sundayReveal.phase]);
 
 
   const choosePairTrack = useCallback((track: JukeboxTrack) => {
@@ -701,8 +714,8 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
     }));
   };
 
-  return <main className="page jukebox-page" data-reveal-phase={reveal.phase}
-    style={{ "--jb-outgoing-duration": `${jukeboxOutgoingMs}ms` } as CSSProperties}>
+  return <main className="page jukebox-page" data-reveal-phase={reveal.phase} data-tone={tone} data-sunday={sundayView || undefined}
+    style={{ "--jb-outgoing-duration": `${jukeboxOutgoingMs}ms`, "--jb-sunday-duration": `${jukeboxSundayMs}ms` } as CSSProperties}>
       <JukeboxAtmosphere palette={atmospherePalette} fadeDuration={selectedId ? 740 : 1450} />
       {testExit && <div className="jb-test-banner">
         <strong>MODE TEST — ADMINISTRATEUR</strong>
@@ -716,7 +729,7 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
       </div>}
       <header className="jb-page-heading">
         <p className="eyebrow">{admin?"ADMINISTRATION":"DOL ZIKLUB"}</p>
-        <h1>Le <span className="jb-signature">Jukebox</span></h1>
+        <h1><span className="jb-signature-prefix">Le</span>{" "}<span className="jb-signature">Jukebox</span></h1>
         {admin?<Link className="text-link" href="/admin">← Administration</Link>:<p className="page-lede">Un morceau à partager. Deux jours pour en parler.</p>}
         {!test && (admin || canTest) && <p><Link className="text-link" href={admin ? "/admin/jukebox/test" : "/admin/jukebox/test?depuis=jukebox"}>Ouvrir le mode test</Link></p>}
       </header>
@@ -769,7 +782,7 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
             alternateWeek.current = !alternateWeek.current;
           }}
           onClear={() => setWeekReviews({})}
-          onStart={() => {go("air");setSundayStarted(true);}}
+          onStart={() => {go("air");setReplay(value=>value+1);setSundayStarted(true);}}
           onReset={() => {setWeekTracks([null, null, null]);setWeekReviews({});setSundayMessage("");alternateWeek.current = false;}}
         />)}
       {(!testSunday || sundayStarted) && <nav className="sheet-tabs" aria-label="Le Jukebox">
@@ -808,7 +821,20 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
       </button>}
 
       {data && !selectedId && tab==="air" && <>
-        {data.sunday && <SundayRecap results={sundayRank} winners={winning} avatarBase={avatarBase} onOpen={open}/>}
+        {data.sunday && (sundayReveal.phase === "preparing"
+          ? <p className="jb-sunday-loading" role="status">Préparation du bilan du dimanche…</p>
+          : sundayReveal.phase === "revealing"
+            ? <section className="jb-panel jb-week-reveal" aria-labelledby="jb-week-reveal-title">
+                <header><p className="eyebrow">Fin des diffusions</p><h2 id="jb-week-reveal-title">Bilan du dimanche</h2></header>
+                <div className="jb-week-reveal__sleeves" aria-hidden="true">
+                  {sundayBroadcasts.map(row => row.track && <div key={row.id}><Cover track={row.track}/></div>)}
+                </div>
+                <button className="button button--dark" type="button" onClick={() => {
+                  focusSunday.current = true;
+                  sundayReveal.skip();
+                }}>Passer la transition</button>
+              </section>
+            : <SundayRecap results={sundayRank} winners={winning} avatarBase={avatarBase} onOpen={open}/>)}
         {!active && !data.sunday && <section className="jb-idle jb-panel">
           <div className="jb-idle__record" data-morph="true" aria-hidden="true">
             <span className="jb-disc__face" data-disc="vinyl" />
@@ -818,7 +844,7 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
             <p>Les morceaux se révèlent au début de leur créneau.</p>
           </div>
         </section>}
-        {!presenting && <Programme data={data} admin={admin} test={test} avatarBase={avatarBase} actionBusy={actionBusy}
+        {!presenting && sundayReveal.phase === "done" && <Programme data={data} admin={admin} test={test} avatarBase={avatarBase} actionBusy={actionBusy}
           onPropose={entry => void propose(entry)} onOpen={open} onMutation={mutation}/>}
       </>}
 

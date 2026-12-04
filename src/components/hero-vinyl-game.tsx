@@ -1,6 +1,7 @@
 "use client";
 
 import NextImage from "next/image";
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -741,13 +742,14 @@ export function HeroVinylGame({ wallAlbums }: { wallAlbums: WallAlbum[] }) {
     <button className={`hero-vinyl-button${launching ? " is-launching" : ""}`} type="button" onClick={openGame} aria-label="Ouvrir le mini-jeu Wheely">
       <span className="hero-vinyl-button__disc" aria-hidden="true" />
     </button>
-    {launching ? <div className="wheely-launch-loader" role="status" aria-live="polite" aria-label="Chargement du mini-jeu Wheely">
+    {launching && createPortal(<div className="wheely-launch-loader" role="status" aria-live="polite" aria-label="Chargement du mini-jeu Wheely">
       <span className="wheely-launch-loader__disc" aria-hidden="true" />
       <span className="wheely-launch-loader__track" aria-hidden="true">
         <NextImage className="wheely-launch-loader__rider" src="/game/transition/wheely-loading.png" alt="" width={512} height={512} />
       </span>
       <span className="wheely-launch-loader__label">WHEELY SE MET EN PISTE…</span>
-    </div> : null}    {open ? <section className={`vinyl-runner vinyl-runner--${phase}`} aria-label="Wheely sur le vinyle">
+    </div>, document.body)}
+    {open && createPortal(<section className={`vinyl-runner vinyl-runner--${phase}`} aria-label="Wheely sur le vinyle">
 
       <canvas ref={canvasRef} className="vinyl-runner__canvas" onPointerDown={onPointerDown} onPointerUp={onPointerUp} />
       <header className="vinyl-runner__hud" aria-live="polite"><span>SCORE <b>{hud.score}</b></span><span>DISTANCE <b>{hud.distance} M</b></span><span>VITESSE <b>{hud.speed}X</b></span><span>BEST <b>{hud.best}</b></span></header>
@@ -760,22 +762,22 @@ export function HeroVinylGame({ wallAlbums }: { wallAlbums: WallAlbum[] }) {
       {phase === "game-over" || phase === "victory" ? <div className={`vinyl-runner__panel vinyl-runner__panel--small vinyl-runner__results${phase === "victory" ? " vinyl-runner__panel--victory" : ""}`}>
         <p className="eyebrow">{phase === "victory" ? "DISQUE TERMINÉ" : "FIN DE PISTE"}</p>
         <h2>{phase === "victory" ? "Tu as bouclé la face entière." : "Le disque t’a rayé."}</h2>
-        <div className="vinyl-runner__summary">
-          <div><span>SCORE</span><b>{hud.score}</b></div>
-          <div><span>RECORD PERSONNEL</span><b>{resultsPending ? "…" : clubResults?.personal?.score ?? localRecord ?? "—"}</b></div>
-          <div><span>RANG CLUB</span><b>{resultsPending ? "…" : clubResults?.personal?.rank ?? "—"}</b></div>
-        </div>
+        <dl className="vinyl-runner__summary">
+          <div><dt>SCORE</dt><dd>{hud.score}</dd></div>
+          <div><dt>RECORD PERSONNEL</dt><dd>{resultsPending ? "…" : clubResults?.personal?.score ?? localRecord ?? "—"}</dd></div>
+          <div><dt>RANG CLUB</dt><dd>{resultsPending ? "…" : clubResults?.personal?.rank ?? "—"}</dd></div>
+        </dl>
         {resultsMessage ? <p className="vinyl-runner__unlock-status" role="status">{resultsMessage}</p> : null}
         {clubResults?.rider != null ? <p className="vinyl-runner__rider">Wheely Rider · {clubResults.rider ? "1 / 1 · débloqué" : "0 / 1 · termine la face"}</p> : null}
         {clubResults ? <div className="vinyl-runner__club-results">
           <section><h3>Meilleurs scores du club</h3>{clubResults.leaders.length ? <ol>{clubResults.leaders.map((leader) => <li key={leader.username} aria-current={leader.isCurrent ? "true" : undefined}><span>{leader.rank}.</span><span>{leader.name}{leader.isCurrent ? " (toi)" : ""}</span><b>{leader.score} pts</b></li>)}</ol> : <p>Aucun score enregistré.</p>}</section>
-          <section><h3>Face terminée</h3>{clubResults.successes.length ? <ul>{clubResults.successes.map((success) => <li key={`${success.name}:${success.completedAt}`}><span>{success.name} · {new Date(success.completedAt).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}</span><b>{success.score == null ? "Réussi" : `${success.score} pts`}</b></li>)}</ul> : <p>Aucune réussite enregistrée.</p>}</section>
+          <section><h3>Face terminée</h3>{clubResults.successes.length ? <ul>{clubResults.successes.map((success) => <li key={`${success.name}:${success.completedAt}`}><span>{success.name}<time dateTime={success.completedAt}>{new Date(success.completedAt).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}</time></span><b>{success.score == null ? "Réussi" : `${success.score} pts`}</b></li>)}</ul> : <p>Aucune réussite enregistrée.</p>}</section>
         </div> : null}
         <div className="vinyl-runner__result-actions">
           <button type="button" className="vinyl-runner__primary" disabled={resultsPending} onClick={() => void startRun()}>Rejouer →</button>
           <button type="button" className="vinyl-runner__return" onClick={close}>Quitter</button>
         </div>
       </div> : null}
-    </section> : null}
+    </section>, document.body)}
   </>;
 }

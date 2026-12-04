@@ -89,6 +89,13 @@ export async function POST(request: Request) {
       const { error: failure } = await access.client.rpc("jukebox_mark_broadcast_seen", { p_id: id });
       return failure ? error(problem,503) : json({ok:true});
     }
+    if (action === "seenSunday") {
+      const week = form.week;
+      if (typeof week !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(week) ||
+        new Date(week + "T00:00:00Z").toJSON()?.slice(0, 10) !== week) return error("Semaine invalide.",400);
+      const { error: failure } = await access.client.rpc("jukebox_mark_sunday_seen", { p_week: week });
+      return failure ? error(problem,503) : json({ok:true});
+    }
     if (action === "saveReview" || action === "deleteReview" || action === "moderate") {
       if (!id || (action === "moderate" && !uuid(form.verdict))) return error("Verdict introuvable.",404);
       const { error: failure } = await access.client.rpc("jukebox_verdict", {

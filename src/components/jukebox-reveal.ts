@@ -28,6 +28,27 @@ function prepareCover(url: string | null | undefined) {
   return task;
 }
 
+function readSeen(key: string | null) {
+  try { return key ? localStorage.getItem(key) : null; } catch { return null; }
+}
+
+function rememberEvent(key: string, value: string, body: Record<string, string>) {
+  if (readSeen(key) === value) return;
+  try { localStorage.setItem(key, value); } catch {}
+  void fetch("/api/jukebox", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    keepalive: true,
+  }).catch(() => undefined);
+}
+
+function prepareFonts() {
+  const styles = getComputedStyle(document.documentElement);
+  return Promise.all(["--font-display", "--font-mono"].map(name =>
+    document.fonts.load("700 2rem " + styles.getPropertyValue(name).trim())));
+}
+
 type RevealOptions = {
   target: JukeboxEntry | null;
   previous: JukeboxEntry | null;
@@ -78,17 +99,7 @@ export function useJukeboxReveal({ target, previous, memberId, seen, rehearsal, 
       if (!cancelled) setScene({ key: sceneKey, phase, entry });
     }
     function remember() {
-      if (cancelled || !storageKey) return;
-      try {
-        if (localStorage.getItem(storageKey) === nextId) return;
-        localStorage.setItem(storageKey, nextId);
-      } catch {}
-      void fetch("/api/jukebox", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "seen", id: nextId }),
-        keepalive: true,
-      }).catch(() => undefined);
+      if (!cancelled && storageKey) rememberEvent(storageKey, nextId, { action: "seen", id: nextId });
     }
     function visible() {
       if (document.hidden) {
@@ -117,9 +128,7 @@ export function useJukeboxReveal({ target, previous, memberId, seen, rehearsal, 
       setScene({ key: sceneKey, phase: "done", entry: next });
     }
     const start = window.setTimeout(async () => {
-      let localSeen = false;
-      try { localSeen = Boolean(storageKey && localStorage.getItem(storageKey) === next.id); } catch {}
-      if (alreadySeen === next.id || localSeen) {
+      if (alreadySeen === next.id || readSeen(storageKey) === next.id) {
         render("done", next);
         return;
       }
@@ -132,8 +141,7 @@ export function useJukeboxReveal({ target, previous, memberId, seen, rehearsal, 
             prepareCover(old?.track?.cover).then(() => old, () => null),
             new Promise<null>(resolve => { oldLimit = window.setTimeout(() => resolve(null), 1_200); }),
           ]),
-          ...["--font-display", "--font-mono"].map(name =>
-            document.fonts.load("700 2rem " + getComputedStyle(document.documentElement).getPropertyValue(name).trim())),
+          prepareFonts(),
         ]);
         const [, previousReady] = await Promise.race([
           ready,
@@ -186,6 +194,85 @@ export function useJukeboxReveal({ target, previous, memberId, seen, rehearsal, 
   };
 }
 
+
+export const jukeboxSundayMs = 2_280;
+
+export function useJukeboxSundayReveal(week: string | undefined, covers: (string | null | undefined)[],
+  memberId: string | undefined, seenWeek: string | null | undefined, rehearsal: number | undefined) {
+  const storageKey = memberId ? "dol-ziklub:jukebox-sunday:" + memberId : null;
+  const key = week && (rehearsal !== undefined ? "test:" + rehearsal : storageKey && seenWeek !== week ? week : null);
+  const [scene, setScene] = useState<{ key: string; phase: "revealing" | "done" } | null>(null);
+  const skip = useRef<(() => void) | null>(null);
+  const getCovers = useEffectEvent(() => covers);
+  const phase = !key ? "done" : scene?.key === key ? scene.phase : "preparing";
+
+  useEffect(() => {
+    if (!key || !week) return;
+    if (readSeen(storageKey) === week) {
+      const frame = requestAnimationFrame(() => setScene({ key, phase: "done" }));
+      return () => cancelAnimationFrame(frame);
+    }
+    const controller = new AbortController();
+    const { signal } = controller;
+    let timer: number | undefined;
+    let frame: number | undefined;
+    let ready = false;
+    let started = false;
+    let animated = false;
+    const complete = (persist = true) => {
+      if (signal.aborted) return;
+      skip.current = null;
+      window.clearTimeout(timer);
+      setScene({ key, phase: "done" });
+      if (persist && storageKey && !document.hidden) {
+        frame = requestAnimationFrame(() => {
+          frame = requestAnimationFrame(() => {
+            if (!document.hidden) rememberEvent(storageKey, week, { action: "seenSunday", week });
+          });
+        });
+      }
+    };
+    const begin = () => {
+      if (signal.aborted || started || !ready || document.hidden) return;
+      started = true;
+      if (!animated || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        complete();
+        return;
+      }
+      setScene({ key, phase: "revealing" });
+      skip.current = () => complete();
+      timer = window.setTimeout(() => {
+        if (!document.hidden) complete();
+        else document.addEventListener("visibilitychange", () => complete(), { signal, once: true });
+      }, jukeboxSundayMs);
+    };
+    const prepared = (canAnimate: boolean) => {
+      if (ready || signal.aborted) return;
+      window.clearTimeout(timer);
+      animated = canAnimate;
+      ready = true;
+      begin();
+    };
+    document.addEventListener("visibilitychange", begin, { signal });
+    window.addEventListener("storage", event => {
+      if (event.key === storageKey && event.newValue === week) {
+        started = true;
+        complete(false);
+      }
+    }, { signal });
+    timer = window.setTimeout(() => prepared(false), 3_800);
+    void Promise.all([prepareFonts(), ...getCovers().map(prepareCover)])
+      .then(() => prepared(true), () => prepared(false));
+    return () => {
+      controller.abort();
+      skip.current = null;
+      window.clearTimeout(timer);
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    };
+  }, [key, storageKey, week]);
+
+  return { phase, skip: () => skip.current?.() };
+}
 
 export function useJukeboxDetailAppearance(entry: JukeboxEntry | null) {
   const cover = entry?.track?.cover;

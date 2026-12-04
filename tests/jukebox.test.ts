@@ -175,8 +175,10 @@ test("rich artwork keeps minority accents while grayscale art stays grayscale", 
 
   const monochrome=jukeboxTheme(["#171717","#848484","#ebebeb"]);
   assert.ok(monochrome);
+  assert.equal(monochrome.tone,"mono");
+  assert.notEqual(jukeboxTheme(["#f8f6f1","#d85730","#df8252","#ead5ae"])?.tone,monochrome.tone);
   for (const [role,value] of Object.entries(monochrome)) {
-    if (role==="dark" || typeof value!=="string") continue;
+    if (role==="tone" || typeof value!=="string") continue;
     assert.match(value,/^#([a-f0-9]{2})\1\1$/);
   }
   assert.notEqual(monochrome.title,monochrome.artist);
