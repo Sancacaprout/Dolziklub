@@ -42,16 +42,13 @@ export const siteUpdates = [
   {
     id: "dol-wrapped-2026",
     date: "2026-12-04",
-    title: "DOL WRAPPED ouvre le 15 décembre",
-    summary: "Retrouve ton année musicale et la cérémonie des dix distinctions du club à partir de minuit, heure de Paris.",
-    categories: ["Nouvelle fonctionnalité", "Statistiques"],
-    added: [
-      { text: "Un récit personnel, une carte carrée à télécharger et une cérémonie collective réservés aux membres." },
-      { text: "Les résultats évoluent jusqu’à la fin décembre. Les éditions finalisées restent dans les archives privées." },
-    ],
+    title: "DOL WRAPPED · annonce retirée",
+    summary: "Une ouverture avait été annoncée pour le 15 décembre 2026. Le projet DOL WRAPPED a été abandonné avant son ouverture.",
+    categories: ["Statistiques"],
+    added: [],
     fixed: [],
-    improved: [{ text: "Tu peux choisir de partager ton Wrapped complet avec les membres et révoquer ce partage depuis l’édition." }],
-    links: [{ label: "Découvrir DOL WRAPPED", href: "/wrapped/2026" }],
+    improved: [],
+    links: [],
   },
   {
     id: "tribunal-results-after-completion",

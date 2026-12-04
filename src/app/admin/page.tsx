@@ -64,10 +64,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <MemberDirectory access={access} />
       </Suspense>
     </section>
-    <section className={styles.panel} aria-labelledby="admin-wrapped">
-      <h2 id="admin-wrapped">DOL WRAPPED</h2>
-      <Link className="button button--dark" href="/admin/wrapped">Aperçu administrateur</Link>
-    </section>
     <section className={styles.panel} aria-labelledby="admin-jukebox">
       <h2 id="admin-jukebox">Le Jukebox</h2>
       <p className={styles.notice}>Consulte la programmation, les archives et les envois. Gère les propositions et les verdicts signalés.</p>
