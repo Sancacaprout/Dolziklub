@@ -591,9 +591,10 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
   const detailAppearance = useJukeboxDetailAppearance(selectedId ? shown : null);
   const detailReady = Boolean(selectedId && shown && detailAppearance.ready);
   const displayed = revealTarget ? reveal.entry : selectedId ? detailReady ? shown : null : tab === "air" ? active : null;
-  const originPalette = tab === "air" && !data?.sunday ? (revealTarget ? reveal.entry : active)?.track?.palette : undefined;
-  const atmospherePalette = admin ? undefined : detailReady ? detailAppearance.palette : originPalette;
-  const visualTheme = useMemo(() => jukeboxVisualTheme(atmospherePalette), [atmospherePalette]);
+  const originTrack = tab === "air" && !data?.sunday ? (revealTarget ? reveal.entry : active)?.track : undefined;
+  const atmospherePalette = admin ? undefined : detailReady ? detailAppearance.palette : originTrack?.palette;
+  const atmosphereTrackId = detailReady ? shown?.track?.id : originTrack?.id;
+  const visualTheme = useMemo(() => jukeboxVisualTheme(atmospherePalette, atmosphereTrackId), [atmospherePalette, atmosphereTrackId]);
   const transitionKind = selectedId ? "history" : previous ? "handoff" : "arrival";
   useLayoutEffect(() => {
     if (selectedId) window.scrollTo({ top: 0, behavior: "instant" });
@@ -732,7 +733,7 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
       </div>}
       <header className="jb-page-heading">
         <p className="eyebrow">{admin?"ADMINISTRATION":"DOL ZIKLUB"}</p>
-        <h1><span className="jb-signature-prefix">Le</span>{" "}<span className="jb-signature">Jukebox</span></h1>
+        <h1><span className="jb-signature-prefix">Le</span>{" "}<span className="jb-signature" data-ornament={visualTheme.decorations.signature}>Jukebox</span></h1>
         {admin?<Link className="text-link" href="/admin">← Administration</Link>:<p className="page-lede">Un morceau à partager. Deux jours pour en parler.</p>}
         {!test && (admin || canTest) && <p><Link className="text-link" href={admin ? "/admin/jukebox/test" : "/admin/jukebox/test?depuis=jukebox"}>Ouvrir le mode test</Link></p>}
       </header>

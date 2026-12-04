@@ -144,7 +144,7 @@ test("cover art drives separate layout, texture, typography and transport choreo
     ["#d85730","#df8252","#ead5ae","#672c18","#bb723b"],
     ["#191919","#747474","#d9d9d9"],
   ];
-  const themes = covers.map(jukeboxVisualTheme);
+  const themes = covers.map(palette => jukeboxVisualTheme(palette));
   for (const role of ["signature-font", "artist-font", "feature-columns", "reader-texture", "play-radius", "meter-motion", "cover-motion"]) {
     assert.ok(new Set(themes.map(theme => Object.entries(theme.vars).find(([name]) => name === "--jb-" + role)?.[1])).size >= 2, role);
   }
@@ -154,6 +154,20 @@ test("cover art drives separate layout, texture, typography and transport choreo
     assert.ok(theme.motion.incoming > theme.motion.delay + theme.motion.cover + theme.motion.disc);
   }
   assert.equal(jukeboxVisualTheme(["not-a-color"]).family,"dol");
+});
+
+test("optional decorations follow stable track choices without changing the broadcast choreography", () => {
+  const palette = ["#d85730","#df8252","#ead5ae","#672c18","#bb723b"];
+  const themes = Array.from({ length: 12 }, (_, index) => jukeboxVisualTheme(palette, index + 1));
+  assert.ok(new Set(themes.map(theme => theme.decorations.signature)).size >= 3);
+  assert.ok(themes.some(theme => theme.decorations.signature === "none" && theme.vars["--jb-ornament-content"] === "none"));
+  assert.ok(themes.some(theme => theme.vars["--jb-ornament-reveal"] !== "none"));
+  for (const [index,theme] of themes.entries()) {
+    assert.equal(jukeboxVisualTheme([...palette], index + 1),theme);
+    assert.deepEqual(theme.motion,themes[0].motion);
+    assert.deepEqual(theme.colors,themes[0].colors);
+  }
+  assert.ok(Object.values(jukeboxVisualTheme().decorations).every(value => value === "none"));
 });
 
 test("programme dates use Paris time and French week boundaries",()=>{
