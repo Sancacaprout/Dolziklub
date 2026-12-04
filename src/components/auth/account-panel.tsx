@@ -8,6 +8,7 @@ import { FavoriteAlbumsPanel } from "@/components/auth/favorite-albums-panel";
 import { FavoriteTracksPanel } from "@/components/auth/favorite-tracks-panel";
 import { FavoriteArtistsPanel } from "@/components/auth/favorite-artists-panel";
 import { FavoriteClipPanel } from "@/components/auth/favorite-clip-panel";
+import { reservePath } from "@/lib/personal-album-reserve";
 import { ImageUploadField } from "@/components/image-upload-field";
 import { defaultProfileTheme, isProfileThemeId, type ProfileThemeId } from "@/lib/profile-themes";
 import {
@@ -379,6 +380,7 @@ export function AccountPanel() {
             {account.role === "Administrateur" ? "Membre (admin)" : "Membre"} ·
             @{account.username}
           </p>
+          <Link className="button" href={reservePath}>Ma réserve ↗</Link>
         </div>
       </section>
       <form className="avatar-form avatar-picker" onSubmit={uploadAvatar}>
