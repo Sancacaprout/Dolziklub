@@ -5,6 +5,9 @@ import { type FormEvent, useState } from "react";
 import { AlbumLookup } from "@/components/music-assist";
 import { ImageUploadField } from "@/components/image-upload-field";
 import { type MusicCandidate } from "@/lib/music-matching";
+import { ReviewDraftNotice, useReviewDraft, useReviewDraftMember } from "@/components/review-drafts";
+import { draftReviewVersion, readDraftReview } from "@/lib/review-draft-read";
+import { reviewDraftFields, type DraftTarget } from "@/lib/review-drafts";
 import { youtubeMusicSearchUrl } from "@/lib/youtube-music";
 
 export type AssistedEntry = {
@@ -16,6 +19,7 @@ export type AssistedEntry = {
   youtube_music_url?: string | null;
 };
 export type AssistedReview = {
+  updated_at?: string;
   review_title: string | null;
   review: string;
   rating: number;
@@ -38,6 +42,7 @@ export type AssistedReviewPayload = {
   worstTrack: string;
   bestMatch?: MusicCandidate | null;
   worstMatch?: MusicCandidate | null;
+  onPublished?: () => void;
 };
 
 const ratings = Array.from({ length: 11 }, (_, index) => index / 2);
@@ -198,6 +203,9 @@ export function ReviewAssistantCard({
   saving,
   onSave,
   onReset,
+  draftTarget,
+  draftCheck,
+  draftVersion,
 }: {
   entry: AssistedEntry;
   existing?: AssistedReview;
@@ -205,25 +213,26 @@ export function ReviewAssistantCard({
   saving: boolean;
   onSave: (payload: AssistedReviewPayload) => void;
   onReset: (entryId: string) => void;
+  draftTarget?: DraftTarget;
+  draftVersion?: string;
+  draftCheck?: () => Promise<{ fields: ReturnType<typeof reviewDraftFields>; version?: string }>;
 }) {
-  const [reviewTitle, setReviewTitle] = useState(existing?.review_title ?? "");
-  const [review, setReview] = useState(existing?.review ?? "");
-  const [rating, setRating] = useState(String(existing?.rating ?? ""));
-  const [bestTrack, setBestTrack] = useState(existing?.best_track ?? "");
-  const [worstTrack, setWorstTrack] = useState(existing?.worst_track ?? "");
+  const owner = useReviewDraftMember();
+  const checkDraw = owner && (draftTarget?.family === "classic" || draftTarget?.family === "global")
+    ? async () => {
+      const current = await readDraftReview("member_album_reviews", "album_id", entry.id, owner);
+      return { fields: reviewDraftFields(current ?? undefined), version: draftReviewVersion(current) };
+    } : undefined;
+  const draft = useReviewDraft({ target: draftTarget ?? null, mode: existing ? "edit" : "new",
+    fields: reviewDraftFields(existing), version: draftVersion ?? draftReviewVersion(existing), check: draftCheck ?? checkDraw });
+  const { reviewTitle, review, rating, bestTrack, worstTrack } = draft.fields;
 
 
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    onSave({
-      entryId: entry.id,
-      reviewTitle,
-      review,
-      rating: Number(rating),
-      bestTrack,
-      worstTrack,
-    });
+    const submission = await draft.prepare();
+    if (submission) onSave({ entryId: entry.id, ...submission.fields, rating: Number(submission.fields.rating), onPublished: submission.onPublished });
   };
   const reset = () => {
     if (
@@ -264,14 +273,17 @@ export function ReviewAssistantCard({
           />
         )}
       </div>
-      <form className="review-form" onSubmit={submit}>
+      <form className="review-form" onSubmit={submit} onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) draft.flush();
+      }}>
         <label>
           <span>Titre de ton avis</span>
           <input
             required
             maxLength={160}
             value={reviewTitle}
-            onChange={(event) => setReviewTitle(event.target.value)}
+            disabled={!draft.ready || saving}
+            onChange={(event) => draft.update("reviewTitle", event.target.value)}
             placeholder="Ex. Une écoute qui monte en puissance."
           />
         </label>
@@ -281,7 +293,8 @@ export function ReviewAssistantCard({
             required
             maxLength={2000}
             value={review}
-            onChange={(event) => setReview(event.target.value)}
+            disabled={!draft.ready || saving}
+            onChange={(event) => draft.update("review", event.target.value)}
             placeholder="Ton verdict, sans filtre."
           />
         </label>
@@ -290,7 +303,8 @@ export function ReviewAssistantCard({
           <select
             required
             value={rating}
-            onChange={(event) => setRating(event.target.value)}
+            disabled={!draft.ready || saving}
+            onChange={(event) => draft.update("rating", event.target.value)}
           >
             <option value="" disabled>Choisir une note</option>
             {ratings.map((choice) => (
@@ -306,7 +320,8 @@ export function ReviewAssistantCard({
             <input
               maxLength={160}
               value={bestTrack}
-              onChange={(event) => setBestTrack(event.target.value)}
+              disabled={!draft.ready || saving}
+              onChange={(event) => draft.update("bestTrack", event.target.value)}
               placeholder="Ton meilleur morceau"
             />
           </label>
@@ -315,13 +330,14 @@ export function ReviewAssistantCard({
             <input
               maxLength={160}
               value={worstTrack}
-              onChange={(event) => setWorstTrack(event.target.value)}
+              disabled={!draft.ready || saving}
+              onChange={(event) => draft.update("worstTrack", event.target.value)}
               placeholder="Le morceau le moins convaincant"
             />
           </label>
         </div>
         <div className="review-form__actions">
-          <button type="submit" className="button" disabled={saving}>
+          <button type="submit" className="button" disabled={saving || !draft.ready || draft.status === "conflict" || draft.status === "changed"}>
             {saving
               ? "Enregistrement…"
               : existing
@@ -339,6 +355,7 @@ export function ReviewAssistantCard({
             </button>
           )}
         </div>
+        {!saving && <ReviewDraftNotice draft={draft} />}
       </form>
     </article>
   );

@@ -8,6 +8,7 @@ import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef
 import { AlbumTitlePreview } from "@/components/album-title-preview";
 import { ProposalAssistantCard, ReviewAssistantCard, type AssistedProposalPayload, type AssistedReviewPayload } from "@/components/music-selection-cards";
 import { MusicTrackChoiceButton } from "@/components/music-player";
+import { clearClosedReviewDrafts, useReviewDraftMember } from "@/components/review-drafts";
 import { RatingDisplay } from "@/components/rating-display";
 import { ReviewPreview } from "@/components/review-preview";
 import { SheetCellPreview } from "@/components/sheet-cell-preview";
@@ -268,6 +269,16 @@ export function ExtraListeningTable({
   );
 }
 
+export function ExtraDraftClosures({ requests, member }: { requests: ExtraListeningRequest[]; member: SignedMember | null }) {
+  const owner = useReviewDraftMember();
+  useEffect(() => {
+    if (!member || owner !== member.id) return;
+    clearClosedReviewDrafts(owner, requests.filter(request => isSameMember(request.requester_username, member.username)
+      && (request.status === "reviewed" || request.status === "cancelled")).map(request => ({ family: "extra", id: request.id })));
+  }, [owner, member, requests]);
+  return null;
+}
+
 export function ExtraListeningWorkspace({
   draws,
   member,
@@ -287,6 +298,7 @@ export function ExtraListeningWorkspace({
   const submittingRequest = useRef(false);
   const randomToken = useRef(0);
   const [requests, setRequests] = useState<ExtraListeningRequest[]>([]);
+  const draftOwner = useReviewDraftMember();
   const [proposerChoice, setProposerChoice] = useState<{ draw: number; value: string } | null>(null);
   const [randomMember, setRandomMember] = useState<{ draw: number; username: string; name: string; avatarPath: string | null } | null>(null);
   const [randomLoadingDraw, setRandomLoadingDraw] = useState<number | null>(null);
@@ -328,8 +340,11 @@ export function ExtraListeningWorkspace({
 
   useEffect(() => {
     const timer = window.setTimeout(() => void loadRequests(), 0);
-    return () => window.clearTimeout(timer);
-  }, [loadRequests]);
+    const restore = () => { if (!document.hidden && draftOwner) void loadRequests(); };
+    document.addEventListener("visibilitychange", restore);
+    return () => { window.clearTimeout(timer); document.removeEventListener("visibilitychange", restore); };
+  }, [loadRequests, draftOwner]);
+
 
   useEffect(() => {
     if (!focusedRequestId || consumedFocus.current === focusedRequestId || !requests.some((request) => request.id === focusedRequestId)) return;
@@ -496,7 +511,7 @@ export function ExtraListeningWorkspace({
 
   const saveReview = async (payload: AssistedReviewPayload) => {
     setSavingId(payload.entryId);
-    const { error } = await getSupabaseBrowserClient().rpc("save_my_extra_listening_review", {
+    const { data, error } = await getSupabaseBrowserClient().rpc("save_my_extra_listening_review", {
       p_request_id: payload.entryId,
       p_review_title: payload.reviewTitle?.trim() || null,
       p_review: payload.review.trim(),
@@ -505,8 +520,9 @@ export function ExtraListeningWorkspace({
       p_worst_track: payload.worstTrack.trim() || null,
     });
     setSavingId(null);
-    if (error) setNotice(error.message);
+    if (error || data !== payload.entryId) setNotice(error?.message ?? "Publication du verdict non confirmée.");
     else {
+      payload.onPublished?.();
       setNotice("Verdict enregistré. Cette écoute est maintenant verrouillée.");
       await refresh();
     }
@@ -520,6 +536,7 @@ export function ExtraListeningWorkspace({
 
   return (
     <section id="extra-listening-workspace" className={styles.workspace} tabIndex={-1}>
+      <ExtraDraftClosures requests={requests} member={member} />
       <header className={`${styles.workspaceHeader}${collapsed ? ` ${collapseStyles.compactHeader}` : ""}`}>
         <div className={collapseStyles.headingRow}>
           <div>
@@ -659,6 +676,8 @@ export function ExtraListeningWorkspace({
                     <span>{request.album_title} — {request.album_artist}</span>
                   </div>
                   <ReviewAssistantCard
+                    key={`${member.id}:${request.id}`}
+                    draftTarget={{ family: "extra", id: request.id }}
                     entry={{
                       id: request.id,
                       album_title: request.album_title,

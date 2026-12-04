@@ -1,0 +1,13 @@
+.notice {
+  grid-column:1 / -1;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.35rem .65rem;
+  padding:.55rem 0;
+  font-size:.85rem;
+}
+.notice > small { flex:1 0 100%; line-height:1.35; }
+.notice > div { display:flex; flex-wrap:wrap; gap:.3rem; }
+.notice details { flex:1 0 100%; }
+.notice details textarea { display:block; min-height:7rem; width:100%; margin-top:.4rem; }

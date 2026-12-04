@@ -12,6 +12,8 @@ import { JukeboxSundayTest } from "@/components/jukebox-sunday-test";
 import { JukeboxPreview } from "@/components/jukebox-preview";
 import { useJukeboxDetailAppearance, useJukeboxReveal, useJukeboxSundayReveal } from "@/components/jukebox-reveal";
 import { JukeboxAwardArt } from "@/components/jukebox-award-art";
+import { clearClosedReviewDrafts, ReviewDraftNotice, ReviewDraftProvider, useReviewDraft, useReviewDraftMember } from "@/components/review-drafts";
+import { closedJukeboxDraftTargets } from "@/lib/review-drafts";
 import { RatingDisplay, RatingValue } from "@/components/rating-display";
 import { ratingStyle } from "@/lib/rating-color";
 import { JukeboxProposal,jukeboxRequest } from "@/components/jukebox-proposal";
@@ -192,21 +194,36 @@ function Verdicts({ detail, avatarBase, admin, onChange, onTestReview }: {
   onTestReview?: (action: Exclude<ReviewAction, "moderate">, fields: ReviewFields) => void;
 }) {
   const own=detail.reviews.find(review=>review.own && !review.hidden);
-  const [rating,setRating]=useState(own ? String(own.rating) : "");
-  const [comment,setComment]=useState(own?.comment ?? "");
+  const owner = useReviewDraftMember();
+  const draft = useReviewDraft({ target: detail.canReview && !onTestReview && !admin ? { family: "jukebox", id: detail.id } : null,
+    mode: own ? "edit" : "new", fields: { rating: own ? String(own.rating) : "", comment: own?.comment ?? "" },
+    version: own?.id,
+    check: owner && !onTestReview ? async () => {
+      const current = await jukeboxRequest<JukeboxDetail>(`?id=${encodeURIComponent(detail.id)}`);
+      if (!current.canReview) throw new Error("Verdicts clôturés ou indisponibles.");
+      const published = current.reviews.find(review => review.own && !review.hidden);
+      return { fields: { rating: published ? String(published.rating) : "", comment: published?.comment ?? "" }, version: published?.id };
+    } : undefined,
+  });
+  const { rating, comment } = draft.fields;
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   const act = async (action: ReviewAction, extra: ReviewFields = {}) => {
     if (busy) return;
     setBusy(true);setMessage("");
     try {
+      const submission = action === "saveReview" ? await draft.prepare() : null;
+      if (action === "saveReview" && !submission) return;
+      const fields = submission ? { ...extra, rating: Number(submission.fields.rating), comment: submission.fields.comment } : extra;
       if (onTestReview) {
         if (action === "moderate") return;
-        onTestReview(action, extra);
+        onTestReview(action, fields);
       } else {
-        await jukeboxRequest("",{action,id:detail.id,...extra});
+        const result = await jukeboxRequest<{ ok: boolean }>("",{action,id:detail.id,...fields});
+        if (!result?.ok) throw new Error("Publication du verdict non confirmée.");
+        submission?.onPublished();
       }
-      if (action==="deleteReview"){setRating("");setComment("");}
+      if (action==="deleteReview" && onTestReview) { draft.update("rating", ""); draft.update("comment", ""); }
       if (!onTestReview) await onChange();
       setMessage(action==="saveReview"
         ? (onTestReview ? "Verdict simulé." : "Verdict enregistré.")
@@ -216,16 +233,17 @@ function Verdicts({ detail, avatarBase, admin, onChange, onTestReview }: {
   };
   return <section className="jb-panel jb-verdicts">
     <h3>Verdicts</h3>
-    {detail.canReview && <form onSubmit={event=>{event.preventDefault();void act("saveReview",{rating:Number(rating),comment});}}>
-      <label>Ta note sur 5 <select required value={rating} onChange={event=>setRating(event.target.value)}>
+    {detail.canReview && <form onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) draft.flush(); }} onSubmit={event=>{event.preventDefault();void act("saveReview",{rating:Number(rating),comment});}}>
+      <label>Ta note sur 5 <select required value={rating} disabled={!draft.ready || busy} onChange={event=>draft.update("rating",event.target.value)}>
         <option value="">Choisir une note</option>
         {Array.from({length:11},(_,index)=><option key={index} value={index/2}>{String(index/2).replace(".",",")}</option>)}
       </select></label>
-      <label>Ton avis <textarea rows={3} required maxLength={4000} value={comment} onChange={event=>setComment(event.target.value)} /></label>
-      <button type="submit" className="button" disabled={busy || !comment.trim() || rating===""}>Enregistrer mon verdict</button>
+      <label>Ton avis <textarea rows={3} required maxLength={4000} value={comment} disabled={!draft.ready || busy} onChange={event=>draft.update("comment",event.target.value)} /></label>
+      <button type="submit" className="button" disabled={busy || !draft.ready || draft.status === "conflict" || draft.status === "changed" || !comment.trim() || rating===""}>Enregistrer mon verdict</button>
       {own && <button type="button" className="button button--dark" disabled={busy} onClick={()=>{
         if(window.confirm("Supprimer ton verdict ?"))void act("deleteReview");
       }}>Supprimer mon verdict</button>}
+      {!busy && <ReviewDraftNotice draft={draft} />}
     </form>}
     {detail.ownHidden && <p>Ton verdict a été retiré par la modération.</p>}
     {message && <p role="status">{message}</p>}
@@ -430,12 +448,25 @@ function SundayRecap({ results, winners, avatarBase, onOpen }: {
   </section>;
 }
 
-export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=false,testExit }: {
+type JukeboxProps = {
   memberId?: string; avatarBase: string; initialTrack?: string; admin?: boolean; canTest?: boolean; testExit?: "/jukebox" | "/admin/jukebox";
-}) {
+};
+
+export function Jukebox(props: JukeboxProps) {
+  return <ReviewDraftProvider memberId={props.memberId} disabled={Boolean(props.testExit || props.admin)}>
+    <JukeboxContent {...props} />
+  </ReviewDraftProvider>;
+}
+
+function JukeboxContent({ avatarBase,memberId,initialTrack,admin=false,canTest=false,testExit }: JukeboxProps) {
   const test = Boolean(testExit);
   const [tab,setTab]=useState<Tab>(initialTrack?"history":"air");
   const [liveData,setLiveData]=useState<JukeboxData | null>(null);
+  const draftOwner = useReviewDraftMember();
+  useEffect(() => {
+    if (!draftOwner || !liveData) return;
+    clearClosedReviewDrafts(draftOwner, closedJukeboxDraftTargets(liveData));
+  }, [draftOwner, liveData]);
   const [scenario,setScenario]=useState<TestScenario>("empty");
   const [testTracks,setTestTracks]=useState<JukeboxTrack[]>([]);
   const [testReviews,setTestReviews]=useState<TestReviews>({});
@@ -540,11 +571,14 @@ export function Jukebox({ avatarBase,memberId,initialTrack,admin=false,canTest=f
     detailRequest.current=controller;
     try {
       const result=await jukeboxRequest<JukeboxDetail>(`?id=${encodeURIComponent(id)}${admin?"&admin=1":""}`,undefined,controller.signal);
-      if(!controller.signal.aborted){setDetail(result);setDetailError("");}
+      if(!controller.signal.aborted){
+        if (result.state === "withdrawn" || result.ownHidden) clearClosedReviewDrafts(draftOwner, [{ family: "jukebox", id }]);
+        setDetail(result);setDetailError("");
+      }
     } catch(reason) {
       if(!controller.signal.aborted)setDetailError(reason instanceof Error?reason.message:"Ce morceau est indisponible.");
     }
-  },[admin,test]);
+  },[admin,test,draftOwner]);
 
   useEffect(()=>{
     const timer=window.setTimeout(()=>void refreshDetail(viewId),0);

@@ -1,6 +1,9 @@
 "use client";
 
 import Image from "next/image";
+import { ReviewDraftNotice, useReviewDraft, useReviewDraftMember } from "@/components/review-drafts";
+import { draftReviewVersion, readDraftReview } from "@/lib/review-draft-read";
+import { reviewDraftFields } from "@/lib/review-drafts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { albums as archivedAlbums } from "@/data/albums";
 import {
@@ -27,6 +30,7 @@ type Entry = {
 };
 type PublicReview = { album_id: string; rating: number | null };
 type BonusReview = {
+  updated_at?: string;
   entry_id: string | null;
   archive_album_id: string | null;
   review_title: string | null;
@@ -54,6 +58,7 @@ type ReviewPayload = {
   rating: number;
   bestTrack: string;
   worstTrack: string;
+  onPublished?: () => void;
 };
 
 const ratings = Array.from({ length: 11 }, (_, index) => index / 2);
@@ -104,11 +109,14 @@ function BonusReviewCard({
   onSave: (payload: ReviewPayload) => void;
   onReset: () => void;
 }) {
-  const [reviewTitle, setReviewTitle] = useState(existing?.review_title ?? "");
-  const [review, setReview] = useState(existing?.review ?? "");
-  const [rating, setRating] = useState(String(existing?.rating ?? ""));
-  const [bestTrack, setBestTrack] = useState(existing?.best_track ?? "");
-  const [worstTrack, setWorstTrack] = useState(existing?.worst_track ?? "");
+  const owner = useReviewDraftMember();
+  const draft = useReviewDraft({ target: { family: "bonus", id: candidateKey(candidate) }, mode: existing ? "edit" : "new",
+    fields: reviewDraftFields(existing), version: draftReviewVersion(existing), check: owner ? async () => {
+      const current = await readDraftReview("bonus_album_reviews", candidate.target === "entry" ? "entry_id" : "archive_album_id", candidate.id, owner);
+      return { fields: reviewDraftFields(current ?? undefined), version: draftReviewVersion(current) };
+    } : undefined,
+  });
+  const { reviewTitle, review, rating, bestTrack, worstTrack } = draft.fields;
   const albumUrl =
     candidate.albumUrl ?? youtubeMusicSearchUrl(candidate.artist, candidate.title);
 
@@ -138,15 +146,11 @@ function BonusReviewCard({
 
       <form
         className="review-form"
-        onSubmit={(event) => {
+        onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) draft.flush(); }}
+        onSubmit={async (event) => {
           event.preventDefault();
-          onSave({
-            reviewTitle,
-            review,
-            rating: Number(rating),
-            bestTrack,
-            worstTrack,
-          });
+          const submission = await draft.prepare();
+          if (submission) onSave({ ...submission.fields, rating: Number(submission.fields.rating), onPublished: submission.onPublished });
         }}
       >
         <label>
@@ -155,7 +159,8 @@ function BonusReviewCard({
             required
             maxLength={160}
             value={reviewTitle}
-            onChange={(event) => setReviewTitle(event.target.value)}
+            disabled={!draft.ready || saving}
+            onChange={(event) => draft.update("reviewTitle", event.target.value)}
           />
         </label>
         <label className="review-form__opinion">
@@ -164,7 +169,8 @@ function BonusReviewCard({
             required
             maxLength={2000}
             value={review}
-            onChange={(event) => setReview(event.target.value)}
+            disabled={!draft.ready || saving}
+            onChange={(event) => draft.update("review", event.target.value)}
           />
         </label>
         <label className="review-form__rating">
@@ -172,7 +178,8 @@ function BonusReviewCard({
           <select
             required
             value={rating}
-            onChange={(event) => setRating(event.target.value)}
+            disabled={!draft.ready || saving}
+            onChange={(event) => draft.update("rating", event.target.value)}
           >
             <option value="" disabled>
               Choisir une note
@@ -190,7 +197,8 @@ function BonusReviewCard({
             <input
               maxLength={160}
               value={bestTrack}
-              onChange={(event) => setBestTrack(event.target.value)}
+              disabled={!draft.ready || saving}
+            onChange={(event) => draft.update("bestTrack", event.target.value)}
             />
           </label>
           <label>
@@ -198,12 +206,13 @@ function BonusReviewCard({
             <input
               maxLength={160}
               value={worstTrack}
-              onChange={(event) => setWorstTrack(event.target.value)}
+              disabled={!draft.ready || saving}
+            onChange={(event) => draft.update("worstTrack", event.target.value)}
             />
           </label>
         </div>
         <div className="review-form__actions">
-          <button type="submit" className="button" disabled={saving}>
+          <button type="submit" className="button" disabled={saving || !draft.ready || draft.status === "conflict" || draft.status === "changed"}>
             {saving
               ? "Enregistrement…"
               : existing
@@ -229,6 +238,7 @@ function BonusReviewCard({
             </button>
           ) : null}
         </div>
+        {!saving && <ReviewDraftNotice draft={draft} />}
       </form>
     </article>
   );
@@ -266,7 +276,7 @@ function SavedBonusReview({
       </summary>
       {open ? (
         <BonusReviewCard
-          key={`${candidateKey(candidate)}:${review.review}:${review.rating}`}
+          key={candidateKey(candidate)}
           candidate={candidate}
           existing={review}
           saving={saving}
@@ -471,7 +481,7 @@ export function BonusReviewWorkspace({
       const { data, error } = await getSupabaseBrowserClient()
         .from("bonus_album_reviews")
         .select(
-          "entry_id, archive_album_id, review_title, review, rating, best_track, worst_track",
+          "entry_id, archive_album_id, review_title, review, rating, best_track, worst_track, updated_at",
         )
         .eq("member_id", member.id);
       if (!error) setReviews((data ?? []) as BonusReview[]);
@@ -495,7 +505,7 @@ export function BonusReviewWorkspace({
     }
     setSaving(true);
     setMessage("");
-    const { error } = await getSupabaseBrowserClient().rpc(
+    const { data, error } = await getSupabaseBrowserClient().rpc(
       "save_my_bonus_album_review",
       {
         p_entry_id: candidate.target === "entry" ? candidate.id : null,
@@ -509,9 +519,10 @@ export function BonusReviewWorkspace({
       },
     );
     setSaving(false);
-    if (error) {
-      setMessage(error.message);
+    if (error || typeof data !== "string" || !data) {
+      setMessage(error?.message ?? "Publication de l’avis bonus non confirmée.");
     } else {
+      payload.onPublished?.();
       setMessage("Avis bonus enregistré.");
       await loadReviews();
       onChanged?.();
@@ -627,7 +638,7 @@ export function BonusReviewWorkspace({
           {selected ? (
             <div className="review-queue">
               <BonusReviewCard
-                key={`${candidateKey(selected)}:${existing?.review ?? ""}:${existing?.rating ?? ""}`}
+                key={candidateKey(selected)}
                 candidate={selected}
                 existing={existing}
                 saving={saving}
