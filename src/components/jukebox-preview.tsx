@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import type { surfaceTextureProps } from "@/lib/jukebox-visual-theme";
 
 const formatTime = (seconds: number) => {
   const whole = Math.floor(seconds);
@@ -9,11 +10,12 @@ const formatTime = (seconds: number) => {
 
 type PreviewStatus = "ready" | "checking" | "missing" | "restricted" | "error";
 
-export function JukeboxPreview({ trackId, source, enabled, test, onPlayingChange }: {
+export function JukeboxPreview({ trackId, source, enabled, test, onPlayingChange, texture }: {
   trackId: number;
   source: string | null;
   enabled: boolean;
   test: boolean;
+  texture?: ReturnType<typeof surfaceTextureProps>;
   onPlayingChange: (playing: boolean) => void;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
@@ -133,7 +135,7 @@ export function JukeboxPreview({ trackId, source, enabled, test, onPlayingChange
     element.muted = volume > 0 && !element.muted;
   };
 
-  return <section className="jb-preview" aria-label="Lecteur d’extrait Deezer" data-playing={enabled && playing}>
+  return <section className="jb-preview" {...texture} aria-label="Lecteur d’extrait Deezer" data-playing={enabled && playing}>
     <header>
       <span className="eyebrow">Extrait Deezer</span>
       <span className="jb-preview__levels" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>

@@ -526,18 +526,6 @@ body[data-jb-atmosphere] .jb-signature::after {
   border-radius:var(--jb-reader-radius);
   padding:.75rem var(--jb-reader-pad) .55rem;
 }
-.jb-preview::before {
-  content:var(--jb-reader-decoration);
-  position:absolute;
-  inset:0;
-  z-index:-1;
-  pointer-events:none;
-  color:var(--jb-meter-ink,var(--blue));
-  background:var(--jb-reader-texture) center no-repeat;
-  background-size:var(--jb-reader-texture-size);
-  opacity:var(--jb-reader-opacity);
-}
-.jb-preview[data-playing="true"]::before { opacity:var(--jb-reader-pulse); }
 .jb-preview[data-playing="true"] .jb-preview__play { box-shadow:var(--jb-reader-active-shadow); }
 .jb-preview > header,.jb-preview__volume { display:flex; align-items:center; justify-content:space-between; gap:.55rem; }
 .jb-preview__transport { display:grid; grid-template-columns:var(--jb-play-size) minmax(0,1fr); align-items:center; gap:.7rem; }
@@ -737,7 +725,6 @@ body[data-jb-atmosphere] > .jukebox-page .jb-preview {
 }
 
 @media (prefers-reduced-motion:no-preference) {
-  .jb-preview[data-playing="true"]::before { animation:var(--jb-reader-animation) var(--jb-reader-tempo) ease-in-out infinite alternate; }
   .jb-feature[data-playing="true"] .jb-artist::before { transform-origin:left; animation:var(--jb-artist-motion) var(--jb-artist-tempo) ease-in-out infinite alternate; }
   .jukebox-page:is([data-reveal-phase="outgoing"],[data-reveal-phase="incoming"]) .jb-atmosphere::after {
     content:"";
@@ -777,8 +764,6 @@ body[data-jb-atmosphere] > .jukebox-page .jb-preview {
   .jb-week-reveal__sleeves > div:nth-child(2) { animation-delay:calc(var(--jb-sunday-sleeve-lag) * 2); }
   .jb-week-reveal__sleeves > div:nth-child(3) { animation-delay:calc(var(--jb-sunday-sleeve-lag) * 3); }
 }
-@keyframes jb-transport-glow { from { opacity:var(--jb-reader-opacity); } to { opacity:var(--jb-reader-pulse); } }
-@keyframes jb-reader-reflection { from { background-position:12% center; } to { background-position:88% center; } }
 @keyframes jb-meter-dots { from { transform:translateY(2px); opacity:.35; } to { transform:translateY(-2px); opacity:1; } }
 @keyframes jb-cover-rise {
   from { opacity:0; transform:translateY(var(--jb-motion-distance)) scale(.982); }

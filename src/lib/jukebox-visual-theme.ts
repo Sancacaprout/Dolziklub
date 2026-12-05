@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { jukeboxContrast, jukeboxTheme } from "./jukebox-appearance";
 
 type Colors = NonNullable<ReturnType<typeof jukeboxTheme>>;
@@ -57,7 +58,7 @@ const base: Direction = {
     "--jb-slider-radius": "0px", "--jb-thumb-radius": "0px", "--jb-volume-height": "3px",
     "--jb-meter-size": "2px", "--jb-meter-gap": "3px", "--jb-meter-height": "18px",
     "--jb-meter-peak": ".95", "--jb-meter-speed": "800ms",
-    "--jb-meter-origin": "center", "--jb-reader-tempo": "2800ms",
+    "--jb-meter-origin": "center",
   },
   motion: {
     close: 550, hide: 280, delay: 100, cover: 740, disc: 520, detail: 740, ease: precise,
@@ -89,7 +90,7 @@ const directions: Record<Family, Direction> = {
       artist: typography(display, "clamp(1rem,2.5vw,1.5rem)", 650, ".035em", 1.2),
     },
     frame: { ...base.frame, "--jb-feature-radius": "24px 24px 6px 6px", "--jb-frame-radius": "3px", "--jb-disc-width": "60%", "--jb-disc-turn": "20s", "--jb-signature-angle": "72deg", "--jb-card-radius": "13px", "--jb-tab-radius": "10px 10px 0 0", "--jb-section-font": serif },
-    reader: { ...base.reader, "--jb-reader-radius": "19px 19px 6px 6px", "--jb-reader-pad": "1rem", "--jb-play-radius": "50%", "--jb-play-size": "48px", "--jb-slider-height": "5px", "--jb-slider-radius": "10px", "--jb-thumb-radius": "50%", "--jb-meter-size": "4px", "--jb-meter-speed": "1060ms", "--jb-reader-tempo": "3300ms" },
+    reader: { ...base.reader, "--jb-reader-radius": "19px 19px 6px 6px", "--jb-reader-pad": "1rem", "--jb-play-radius": "50%", "--jb-play-size": "48px", "--jb-slider-height": "5px", "--jb-slider-radius": "10px", "--jb-thumb-radius": "50%", "--jb-meter-size": "4px", "--jb-meter-speed": "1060ms" },
     motion: { ...base.motion, close: 680, hide: 295, delay: 125, cover: 900, disc: 600, detail: 800, ease: soft, entry: "jb-cover-rise", signature: "jb-copy-arc", sweep: "jb-arc-sweep", composition: "jb-arc-sweep", distance: "19px", tilt: "-29deg" },
   },
   night: {
@@ -101,7 +102,7 @@ const directions: Record<Family, Direction> = {
       artist: typography(serif, "clamp(1.13rem,2.8vw,1.7rem)", 600, ".007em", 1.15, "italic"),
     },
     frame: { ...base.frame, "--jb-feature-depth": "8px", "--jb-disc-turn": "18s", "--jb-cover-shadow": "3px 8px", "--jb-signature-angle": "142deg" },
-    reader: { ...base.reader, "--jb-reader-rim": "1px", "--jb-play-radius": "5px", "--jb-play-size": "47px", "--jb-slider-height": "3px", "--jb-thumb-radius": "50%", "--jb-meter-size": "3px", "--jb-meter-gap": "4px", "--jb-meter-speed": "1440ms", "--jb-reader-tempo": "3700ms" },
+    reader: { ...base.reader, "--jb-reader-rim": "1px", "--jb-play-radius": "5px", "--jb-play-size": "47px", "--jb-slider-height": "3px", "--jb-thumb-radius": "50%", "--jb-meter-size": "3px", "--jb-meter-gap": "4px", "--jb-meter-speed": "1440ms" },
     motion: { ...base.motion, close: 590, hide: 310, delay: 85, cover: 760, disc: 585, detail: 820, ease: soft, entry: "jb-cover-lens", signature: "jb-copy-lens", sweep: "jb-lens-sweep", composition: "jb-lens-sweep", distance: "9px", tilt: "-22deg" },
   },
   cool: {
@@ -162,11 +163,96 @@ const decorationsByFamily: Record<Colors["tone"], readonly Decorations[]> = {
   ],
 };
 
+export type SurfaceRole = "album" | "metadata" | "description" | "details" | "review" | "tracks"
+  | "feature" | "information" | "reader" | "verdicts" | "programme" | "history" | "recap";
+type SurfaceVariant = "grain" | "paper" | "dots" | "noise" | "grooves" | "lines" | "print" | "grid";
+type SurfaceTexture = { variant: "none" } | {
+  variant: SurfaceVariant; frequency: number; opacity: number; scale: number; density: number;
+  angle: number; color: string; blend: "normal" | "soft-light";
+};
+
+const smooth: SurfaceTexture = { variant: "none" };
+const surfaceFrequency: Record<SurfaceRole, number> = {
+  album: .42, metadata: .36, description: .36, details: .32, review: .32, tracks: .28,
+  feature: .43, information: .36, reader: .4, verdicts: .32, programme: .3, history: .39, recap: .42,
+};
+
+const surfaceFamilies: Record<Colors["tone"], { frequency: number; weights: Partial<Record<SurfaceVariant, number>> }> = {
+  warm: { frequency: 1, weights: { paper: 5, grain: 3, grooves: 3, noise: 2, print: 1 } },
+  cool: { frequency: .95, weights: { grid: 4, lines: 4, dots: 3, grain: 2, noise: 2 } },
+  night: { frequency: .9, weights: { grain: 4, grooves: 3, noise: 3, lines: 2, dots: 1 } },
+  mono: { frequency: .72, weights: { grain: 4, dots: 3, lines: 2, print: 1 } },
+};
+
+const surfaceLevels: Record<SurfaceVariant, { min: number; max: number; scale: number; density: number }> = {
+  grain: { min: .035, max: .06, scale: 5, density: .55 },
+  paper: { min: .025, max: .05, scale: 9, density: .65 },
+  dots: { min: .03, max: .06, scale: 9, density: .7 },
+  noise: { min: .035, max: .06, scale: 6, density: .55 },
+  grooves: { min: .027, max: .05, scale: 11, density: .6 },
+  lines: { min: .026, max: .05, scale: 8, density: .55 },
+  print: { min: .024, max: .045, scale: 12, density: .65 },
+  grid: { min: .023, max: .045, scale: 12, density: .55 },
+};
+
+function artworkHash(seed: string) {
+  let hash = 2166136261;
+  for (const character of seed) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
+  return hash >>> 0;
+}
+
+function composeSurfaces(colors: Colors | null, palette: string[], identity: string): Record<SurfaceRole, SurfaceTexture> {
+  const seed = `${identity || palette.join(",")}:${colors?.tone ?? "dol"}`;
+  const result = {} as Record<SurfaceRole, SurfaceTexture>;
+  const roles = Object.keys(surfaceFrequency) as SurfaceRole[];
+  const quiet = !colors || palette.every(color => jukeboxContrast(palette[0], color) < 1.65)
+    || artworkHash(`${seed}:smooth-page`) % 100 < 21;
+  for (const role of roles) {
+    result[role] = smooth;
+    const parent = role === "reader" || role === "information" ? "feature"
+      : role === "metadata" ? "album" : role === "details" ? "description" : null;
+    if (quiet || !colors || (parent && result[parent].variant !== "none")) continue;
+    const family = surfaceFamilies[colors.tone];
+    const frequency = surfaceFrequency[role] * family.frequency;
+    const key = `${seed}:${role}`;
+    if (artworkHash(`${key}:enabled`) % 1000 >= frequency * 1000) continue;
+    const options = Object.entries(family.weights) as [SurfaceVariant, number][];
+    let choice = artworkHash(`${key}:variant`) % options.reduce((total, [, weight]) => total + weight, 0);
+    const variant = options.find(([, weight]) => (choice -= weight) < 0)?.[0];
+    if (!variant) continue;
+    const { min, max, scale, density } = surfaceLevels[variant];
+    const variation = artworkHash(`${key}:finish`);
+    result[role] = {
+      variant, frequency, opacity: min + (max - min) * (variation % 31 / 30),
+      scale: scale + variation % 5, density: density + variation % 4 * .1,
+      angle: [16, 29, 48, 73, 104, 132][variation % 6],
+      color: variation % 3 === 0 ? colors.accent : colors.text,
+      blend: variant === "paper" || variant === "print" ? "soft-light" : "normal",
+    };
+  }
+  return result;
+}
+
+export function surfaceTextureProps(theme: JukeboxVisualTheme, role: SurfaceRole, enabled = true) {
+  const texture = theme.surfaces[role];
+  if (!enabled || texture.variant === "none") return {};
+  return {
+    "data-surface-texture": texture.variant,
+    style: {
+      "--surface-grain-opacity": texture.opacity.toFixed(3),
+      "--surface-grain-scale": `${texture.scale}px`,
+      "--surface-grain-density": `${texture.density}px`,
+      "--surface-grain-angle": `${texture.angle}deg`,
+      "--surface-grain-color": texture.color,
+      "--surface-grain-blend": texture.blend,
+    } as CSSProperties,
+  };
+}
+
 function chooseDecorations(colors: Colors | null, palette: string[], identity: string): Decorations {
   if (!colors) return bare;
   const seed = identity || palette.join(",");
-  let hash = 2166136261;
-  for (const character of seed) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
+  const hash = artworkHash(seed);
   const variants = decorationsByFamily[colors.tone];
   const quietPalette = palette.every(color => jukeboxContrast(palette[0], color) < 1.65);
   return variants[quietPalette ? 0 : (hash >>> 0) % variants.length];
@@ -189,13 +275,6 @@ const textures: Record<Texture, [art: string, size: string, opacity: string]> = 
   lines: ["var(--jb-lines)", "auto", ".11"],
 };
 
-const readerEffects: Record<Reader, [art: string, size: string, rest: string, peak: string, animation: string]> = {
-  none: ["none", "auto", "0", "0", "none"],
-  grain: ["radial-gradient(ellipse at 9% 0%,currentColor,transparent 66%)", "auto", ".045", ".065", "jb-transport-glow"],
-  grooves: ["radial-gradient(ellipse at 100% 100%,currentColor,transparent 64%)", "auto", ".065", ".10", "jb-transport-glow"],
-  reflection: ["radial-gradient(ellipse at center,currentColor,transparent 56%)", "145% 160%", ".065", ".085", "jb-reader-reflection"],
-};
-
 const halos: Record<Halo, [opacity: string, drift: string, speed: string]> = {
   none: ["0", "none", "0ms"],
   wide: [".18", "jb-light-drift", "26s"],
@@ -213,7 +292,6 @@ function decorationVars(decor: Decorations, reader: Vars): Vars {
   const [signature, width, height, reveal, duration] = signatureMarks[decor.signature];
   const [texture, textureSize, textureOpacity] = textures[decor.texture];
   const [haloOpacity, drift, driftSpeed] = halos[decor.halo];
-  const [readerArt, readerSize, readerRest, readerPeak, readerAnimation] = readerEffects[decor.reader];
   const [artistArt, artistWidth, artistHeight, artistRadius, artistMotion] = artistMarks[decor.artist];
   const meterMotion = decor.meter === "dots" ? "jb-meter-dots" : decor.meter === "steps" ? "jb-register" : "jb-level";
   return {
@@ -231,9 +309,6 @@ function decorationVars(decor: Decorations, reader: Vars): Vars {
     "--jb-artist-content": decor.artist === "none" ? "none" : '""',
     "--jb-artist-art": artistArt, "--jb-artist-mark": artistWidth, "--jb-artist-rule": artistHeight,
     "--jb-artist-radius": artistRadius, "--jb-artist-motion": artistMotion, "--jb-artist-tempo": "3100ms",
-    "--jb-reader-decoration": decor.reader === "none" ? "none" : '""',
-    "--jb-reader-texture": readerArt, "--jb-reader-texture-size": readerSize, "--jb-reader-opacity": readerRest,
-    "--jb-reader-pulse": readerPeak, "--jb-reader-animation": readerAnimation,
     "--jb-reader-active-shadow": decor.reader === "reflection"
       ? "0 0 .8rem color-mix(in srgb,var(--jb-reader-accent) 32%,transparent)" : "none",
     "--jb-meter-display": decor.meter === "none" ? "none" : "flex",
@@ -254,7 +329,7 @@ function textVars(role: string, style: TypeStyle): Vars {
 
 export type JukeboxVisualTheme = ReturnType<typeof composeTheme>;
 
-function composeTheme(colors: Colors | null, palette: string[], identity = "") {
+function composeTheme(colors: Colors | null, palette: string[], identity = "", surfaceId = identity) {
   const family = colors?.tone ?? "dol";
   const {name, backdrop, typography, frame, reader, motion: timing} = directions[family];
   const motion = {
@@ -297,23 +372,23 @@ function composeTheme(colors: Colors | null, palette: string[], identity = "") {
     "--jb-sunday-sleeve-time": `${jukeboxSceneTiming.sundaySleeve}ms`,
     "--jb-sunday-sleeve-lag": `${jukeboxSceneTiming.sundayLag}ms`,
   };
-  return { family, name, colors, palette, vars, decorations, backdrop: backdropVars, motion: { ...motion, outgoing, incoming, backdropFade } };
+  return { family, name, colors, palette, vars, decorations, surfaces: composeSurfaces(colors, palette, surfaceId), backdrop: backdropVars, motion: { ...motion, outgoing, incoming, backdropFade } };
 }
 
 export const jukeboxSceneTiming = { history: 160, sunday: 6_400, sundaySleeve: 4_900, sundayLag: 270 };
 const defaultTheme = composeTheme(null, []);
 const cache = new Map<string, JukeboxVisualTheme>();
 
-export function jukeboxVisualTheme(input?: string[], artworkId?: number | string): JukeboxVisualTheme {
+export function jukeboxVisualTheme(input?: string[], artworkId?: number | string, surfaceId?: string): JukeboxVisualTheme {
   if (!input?.length) return defaultTheme;
   const palette = [...new Set(input.filter(value => typeof value === "string" && /^#[a-f0-9]{6}$/i.test(value)).map(value => value.toLowerCase()))].slice(0, 8);
   if (!palette.length) return defaultTheme;
   const identity = artworkId === undefined ? "" : String(artworkId);
   const paletteKey = palette.join(",");
-  const key = identity ? `${paletteKey}:${identity}` : paletteKey;
+  const key = surfaceId ? `${paletteKey}:${identity}:surface:${surfaceId}` : identity ? `${paletteKey}:${identity}` : paletteKey;
   const cached = cache.get(key);
   if (cached) return cached;
-  const theme = composeTheme(cache.get(paletteKey)?.colors ?? jukeboxTheme(palette), palette, identity);
+  const theme = composeTheme(cache.get(paletteKey)?.colors ?? jukeboxTheme(palette), palette, identity, surfaceId);
   if (cache.size >= 48) {
     const oldest = cache.keys().next().value;
     if (oldest) cache.delete(oldest);

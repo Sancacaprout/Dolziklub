@@ -1,3 +1,58 @@
+
+/* Artwork surfaces use their own stacking context, leaving controls and covers above the grain. */
+[data-surface-texture] { position:relative; isolation:isolate; }
+[data-surface-texture]::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  color:var(--surface-grain-color);
+  background-image:var(--surface-grain-art,none);
+  background-size:var(--surface-grain-tile,auto);
+  opacity:var(--surface-grain-opacity,0);
+  mix-blend-mode:var(--surface-grain-blend,normal);
+}
+[data-surface-texture="grain"] {
+  --surface-grain-art:radial-gradient(circle at 23% 38%,currentColor 0 var(--surface-grain-density),transparent 1.2px),
+    radial-gradient(circle at 70% 76%,currentColor 0 .35px,transparent 1px);
+  --surface-grain-tile:var(--surface-grain-scale) calc(var(--surface-grain-scale) * 1.45), 11px 9px;
+}
+[data-surface-texture="paper"] {
+  --surface-grain-art:repeating-linear-gradient(var(--surface-grain-angle),currentColor 0 var(--surface-grain-density),
+    transparent 1.2px var(--surface-grain-scale)), radial-gradient(ellipse at 8% 12%,currentColor,transparent 67%);
+}
+[data-surface-texture="dots"] {
+  --surface-grain-art:radial-gradient(circle,currentColor 0 var(--surface-grain-density),transparent 1.2px);
+  --surface-grain-tile:var(--surface-grain-scale) var(--surface-grain-scale);
+}
+[data-surface-texture="noise"] {
+  --surface-grain-art:radial-gradient(ellipse at 28% 22%,currentColor 0 .6px,transparent 1.3px),
+    radial-gradient(ellipse at 71% 64%,currentColor 0 var(--surface-grain-density),transparent 1.2px),
+    radial-gradient(circle at 50% 70%,currentColor 0 .3px,transparent .8px);
+  --surface-grain-tile:var(--surface-grain-scale) 11px, 13px 9px, 7px 8px;
+}
+[data-surface-texture="grooves"] {
+  --surface-grain-art:repeating-radial-gradient(ellipse at 112% 145%,currentColor 0 var(--surface-grain-density),
+    transparent 1.4px var(--surface-grain-scale));
+}
+[data-surface-texture="lines"] {
+  --surface-grain-art:repeating-linear-gradient(var(--surface-grain-angle),currentColor 0 var(--surface-grain-density),
+    transparent 1.2px var(--surface-grain-scale));
+}
+[data-surface-texture="print"] {
+  --surface-grain-art:radial-gradient(ellipse at 36% 45%,currentColor 0 var(--surface-grain-density),transparent 1.5px),
+    repeating-linear-gradient(var(--surface-grain-angle),currentColor 0 .5px,transparent 1.5px 17px);
+  --surface-grain-tile:var(--surface-grain-scale) 7px, auto;
+}
+[data-surface-texture="grid"] {
+  --surface-grain-art:linear-gradient(90deg,currentColor 0 var(--surface-grain-density),transparent 1px),
+    linear-gradient(0deg,currentColor 0 var(--surface-grain-density),transparent 1px);
+  --surface-grain-tile:var(--surface-grain-scale) var(--surface-grain-scale);
+}
+.album-page:has([data-cover-missing]) [data-surface-texture]::before { content:none; }
+@media (forced-colors:active) { [data-surface-texture]::before { content:none; } }
 .jb-atmosphere {
   position:fixed;
   inset:0;

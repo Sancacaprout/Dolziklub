@@ -5,7 +5,7 @@ import { AlbumAtmosphere } from "@/components/album-atmosphere";
 import { AlbumCoverArt } from "@/components/album-cover-art";
 import { albumCoverPalette } from "@/lib/album-cover-palette";
 import { albumIdentityKey } from "@/lib/album-live-sync";
-import { jukeboxVisualTheme } from "@/lib/jukebox-visual-theme";
+import { jukeboxVisualTheme, surfaceTextureProps } from "@/lib/jukebox-visual-theme";
 import "./album-atmosphere.css";
 import Link from "@/components/club-link";
 import { notFound } from "next/navigation";
@@ -102,7 +102,7 @@ export default async function AlbumPage({
   const trackLink = (track: string | null, storedUrl: string | null = null) =>
     track ? storedUrl ?? youtubeMusicSearchUrl(track, album.artist, album.title) : null;
 
-  const theme=jukeboxVisualTheme(await palette,albumIdentityKey(album.title,album.artist));
+  const theme=jukeboxVisualTheme(await palette,albumIdentityKey(album.title,album.artist),album.id);
   return (
     <main className="page album-page" data-album-family={theme.family}
       data-album-tone={theme.colors ? theme.colors.dark ? "dark" : "light" : undefined}
@@ -114,7 +114,7 @@ export default async function AlbumPage({
       </Link>
       <section className="album-sheet">
         <AlbumCoverArt key={album.cover ?? ""} cover={album.cover} title={album.title}/>
-        <div className="album-sheet__info">
+        <div className="album-sheet__info" {...surfaceTextureProps(theme,"album")}>
           <p className="eyebrow">
             {isCurrentDraw || album.id.startsWith("live-") ? "FICHE DU TIRAGE" : "FICHE D’ARCHIVE"}
           </p>
@@ -132,7 +132,7 @@ export default async function AlbumPage({
             </MusicChoiceButton>
           </h1>
           <RatingDisplay rating={album.rating} />
-          <dl>
+          <dl {...surfaceTextureProps(theme,"metadata")}>
             <div>
               <dt>Proposé par</dt>
               <dd>{getMemberDisplayName(album.proposedBy)}</dd>
@@ -153,7 +153,7 @@ export default async function AlbumPage({
       </section>
 
       {(description || artistDescription || isLive) && (
-        <section className="album-description">
+        <section className="album-description" {...surfaceTextureProps(theme,"description")}>
           <div className="album-description__copy">
             <div>
               <p className="eyebrow">À PROPOS DE L’ALBUM</p>
@@ -170,7 +170,7 @@ export default async function AlbumPage({
             )}
           </div>
           {(album.projectType || album.releaseYear || album.origin || album.language || album.genres.length > 0) && (
-            <ul>
+            <ul {...surfaceTextureProps(theme,"details")}>
               {album.projectType && <li><b>Format</b>{album.projectType}</li>}
               {album.releaseYear && <li><b>Sortie</b>{album.releaseYear}</li>}
               {album.origin && <li><b>Origine</b>{album.origin}</li>}
@@ -182,13 +182,13 @@ export default async function AlbumPage({
       )}
 
       <section className="review-sheet">
-        <div className="review-quote">
+        <div className="review-quote" {...surfaceTextureProps(theme,"review")}>
           <p className="eyebrow">VERDICT DE {reviewer.toUpperCase()}</p>
           <blockquote>{album.shortReview ?? "Le compte rendu est encore sous scellés."}</blockquote>
           {album.detailedReview && <p className="review-detail">{album.detailedReview}</p>}
         </div>
         <div className="track-box">
-          <div className="track-card track-card--best">
+          <div className="track-card track-card--best" {...surfaceTextureProps(theme,"tracks")}>
             <span>Best track</span>
             {album.bestTrack.title && trackLink(album.bestTrack.title, album.bestTrack.url) ? (
               <MusicTrackChoiceButton

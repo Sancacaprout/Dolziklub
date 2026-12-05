@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { deezerTrackId, formatJukeboxTime, formatJukeboxWeek, jukeboxCalendarDay, jukeboxDistinctions, visibleJukeboxTrack, type JukeboxResult, type JukeboxTrack } from "../src/lib/jukebox";
 import { editTestReview, generateSundayReviews, simulateJukebox, testJukeboxDetail } from "../src/lib/jukebox-simulation";
 import { deezerReleaseYear, dominantJukeboxColors, jukeboxContrast, jukeboxDisc, jukeboxTheme } from "../src/lib/jukebox-appearance";
-import { jukeboxVisualTheme } from "../src/lib/jukebox-visual-theme";
+import { jukeboxVisualTheme, surfaceTextureProps } from "../src/lib/jukebox-visual-theme";
 import { renderClubMail } from "../src/lib/club-email/templates";
 
 function row(id:string, count:number, average:number|null, spread:number|null): JukeboxResult {
@@ -145,7 +145,7 @@ test("cover art drives separate layout, texture, typography and transport choreo
     ["#191919","#747474","#d9d9d9"],
   ];
   const themes = covers.map(palette => jukeboxVisualTheme(palette));
-  for (const role of ["signature-font", "artist-font", "cover-shadow", "reader-texture", "play-radius", "meter-motion", "cover-motion"]) {
+  for (const role of ["signature-font", "artist-font", "cover-shadow", "reader-radius", "play-radius", "meter-motion", "cover-motion"]) {
     assert.ok(new Set(themes.map(theme => Object.entries(theme.vars).find(([name]) => name === "--jb-" + role)?.[1])).size >= 2, role);
   }
   for (const [index,theme] of themes.entries()) {
@@ -170,6 +170,47 @@ test("optional decorations follow stable track choices without changing the broa
     assert.deepEqual(theme.colors,themes[0].colors);
   }
   assert.ok(Object.values(jukeboxVisualTheme().decorations).every(value => value === "none"));
+});
+
+
+test("interior textures leave quiet covers smooth and never stack parent and child textures", () => {
+  const varied = [
+    ["#AA531A","#F8DC92","#5C2614","#FFF4D8"],
+    ["#84ABDF","#DAEAF4","#28446A","#F2F9FF"],
+    ["#17182D","#8756BC","#F8BAE3","#33398A"],
+    ["#212121","#EEEEEE","#8C8C8C"],
+  ];
+  const seen = new Set<string>();
+  let total = 0, textured = 0, empty = 0, withFeature = 0, withReader = 0;
+  for (const palette of varied) for (let id = 1; id <= 70; id++) {
+    const theme = jukeboxVisualTheme(palette, id);
+    assert.deepEqual(theme.surfaces, jukeboxVisualTheme([...palette], id).surfaces);
+    const { feature, information, reader, album, metadata, description, details } = theme.surfaces;
+    if (feature.variant !== "none") {
+      withFeature++;
+      assert.equal(reader.variant, "none");
+      assert.equal(information.variant, "none");
+    }
+    if (reader.variant !== "none") withReader++;
+    if (album.variant !== "none") assert.equal(metadata.variant, "none");
+    if (description.variant !== "none") assert.equal(details.variant, "none");
+    const surfaces = Object.values(theme.surfaces);
+    if (surfaces.every(surface => surface.variant === "none")) empty++;
+    for (const surface of surfaces) {
+      total++;
+      if (surface.variant === "none") continue;
+      textured++;
+      seen.add(surface.variant);
+      assert.ok(surface.opacity >= .02 && surface.opacity <= .07);
+      assert.match(surface.color, /^#[a-f0-9]{6}$/i);
+    }
+    assert.deepEqual(surfaceTextureProps(theme,"feature",false), {});
+  }
+  assert.ok(textured / total > .17 && textured / total < .4);
+  assert.ok(empty > 0 && withFeature > 0 && withReader > 0);
+  assert.equal(seen.size, 8);
+  assert.ok(Object.values(jukeboxVisualTheme(["#171717","#222222"], "quiet").surfaces).every(surface => surface.variant === "none"));
+  assert.ok(Object.values(jukeboxVisualTheme().surfaces).every(surface => surface.variant === "none"));
 });
 
 test("programme dates use Paris time and French week boundaries",()=>{
