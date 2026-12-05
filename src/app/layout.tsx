@@ -8,6 +8,7 @@ import "./rating-colors.css";
 import "./sheet-bonus-reviews.css";
 import "./club-layout.css";
 import "./artwork-atmosphere.css";
+import "./dol-cursor.css";
 import { SiteShell } from "@/components/site-shell";
 
 const display = Space_Grotesk({ variable: "--font-display", subsets: ["latin"] });
