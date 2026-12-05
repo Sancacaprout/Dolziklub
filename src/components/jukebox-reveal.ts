@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { JukeboxEntry } from "@/lib/jukebox";
+import type { JukeboxEntry, JukeboxTrack } from "@/lib/jukebox";
 
 import { jukeboxSceneTiming, jukeboxVisualTheme } from "@/lib/jukebox-visual-theme";
 
@@ -49,6 +49,14 @@ function prepareFonts() {
     document.fonts.load("700 2rem " + styles.getPropertyValue(name).trim())));
 }
 
+export function preloadJukeboxTracks(tracks: JukeboxTrack[]) {
+  for (const track of tracks) {
+    jukeboxVisualTheme(track.palette, track.id);
+    void prepareCover(track.cover).catch(() => undefined);
+  }
+  void prepareFonts().catch(() => undefined);
+}
+
 type RevealOptions = {
   target: JukeboxEntry | null;
   previous: JukeboxEntry | null;
@@ -56,9 +64,10 @@ type RevealOptions = {
   seen?: string | null;
   rehearsal?: number;
   viewRevision: number;
+  allowCoverFallback?: boolean;
 };
 
-export function useJukeboxReveal({ target, previous, memberId, seen, rehearsal, viewRevision }: RevealOptions) {
+export function useJukeboxReveal({ target, previous, memberId, seen, rehearsal, viewRevision, allowCoverFallback = false }: RevealOptions) {
   const [scene, setScene] = useState<Scene | null>(null);
   const [attempt, setAttempt] = useState(0);
   const skipAction = useRef<(() => void) | null>(null);
@@ -138,7 +147,7 @@ export function useJukeboxReveal({ target, previous, memberId, seen, rehearsal, 
       render("preparing", old?.track?.cover && decoded.has(old.track.cover) ? old : null);
       try {
         const ready = Promise.all([
-          prepareCover(next.track?.cover),
+          allowCoverFallback ? prepareCover(next.track?.cover).catch(() => undefined) : prepareCover(next.track?.cover),
           Promise.race([
             prepareCover(old?.track?.cover).then(() => old, () => null),
             new Promise<null>(resolve => { oldLimit = window.setTimeout(() => resolve(null), 1_200); }),
@@ -186,7 +195,7 @@ export function useJukeboxReveal({ target, previous, memberId, seen, rehearsal, 
       window.clearTimeout(start);
       clearWork();
     };
-  }, [key, source, storageKey, attempt]);
+  }, [key, source, storageKey, attempt, allowCoverFallback]);
 
   return {
     entry, phase,
@@ -197,7 +206,7 @@ export function useJukeboxReveal({ target, previous, memberId, seen, rehearsal, 
 
 
 export function useJukeboxSundayReveal(week: string | undefined, covers: (string | null | undefined)[],
-  memberId: string | undefined, seenWeek: string | null | undefined, rehearsal: number | undefined) {
+  memberId: string | undefined, seenWeek: string | null | undefined, rehearsal: number | undefined, allowCoverFallback = false) {
   const storageKey = memberId ? "dol-ziklub:jukebox-sunday:" + memberId : null;
   const key = week && (rehearsal !== undefined ? "test:" + rehearsal : storageKey && seenWeek !== week ? week : null);
   const [scene, setScene] = useState<{ key: string; phase: "revealing" | "done" } | null>(null);
@@ -259,8 +268,9 @@ export function useJukeboxSundayReveal(week: string | undefined, covers: (string
         complete(false);
       }
     }, { signal });
-    timer = window.setTimeout(() => prepared(false), 3_800);
-    void Promise.all([prepareFonts(), ...getCovers().map(prepareCover)])
+    timer = window.setTimeout(() => prepared(allowCoverFallback), 3_800);
+    const covers = getCovers().map(url => allowCoverFallback ? prepareCover(url).catch(() => undefined) : prepareCover(url));
+    void Promise.all([prepareFonts(), ...covers])
       .then(() => prepared(true), () => prepared(false));
     return () => {
       controller.abort();
@@ -268,7 +278,7 @@ export function useJukeboxSundayReveal(week: string | undefined, covers: (string
       window.clearTimeout(timer);
       if (frame !== undefined) cancelAnimationFrame(frame);
     };
-  }, [key, storageKey, week]);
+  }, [key, storageKey, week, allowCoverFallback]);
 
   return { phase, skip: () => skip.current?.() };
 }

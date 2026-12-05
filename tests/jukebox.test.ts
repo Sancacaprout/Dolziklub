@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { deezerTrackId, formatJukeboxTime, formatJukeboxWeek, jukeboxCalendarDay, jukeboxDistinctions, visibleJukeboxTrack, type JukeboxResult, type JukeboxTrack } from "../src/lib/jukebox";
-import { editTestReview, generateSundayReviews, simulateJukebox, testJukeboxDetail } from "../src/lib/jukebox-simulation";
+import { acceleratedBroadcastMs, acceleratedWeekSnapshot, editAcceleratedReview, editTestReview, finishAcceleratedTransition, generateSundayReviews, simulateJukebox, startAcceleratedWeek, testJukeboxDetail, tickAcceleratedWeek } from "../src/lib/jukebox-simulation";
 import { deezerReleaseYear, dominantJukeboxColors, jukeboxContrast, jukeboxDisc, jukeboxTheme } from "../src/lib/jukebox-appearance";
 import { jukeboxVisualTheme, surfaceTextureProps } from "../src/lib/jukebox-visual-theme";
 import { renderClubMail } from "../src/lib/club-email/templates";
@@ -91,6 +91,54 @@ test("the three-track Sunday uses its selected slots and real distinctions", () 
   const empty = simulateJukebox("sundayThree", tracks, {});
   assert.ok(empty.archive.every(entry => entry.count === 0 && entry.average === null));
   assert.deepEqual(jukeboxDistinctions(empty.archive).weekly, []);
+});
+
+test("the accelerated week keeps the Paris boundaries, reveals votes in order, and closes with real awards", () => {
+  const tracks = [testTrack(1), testTrack(2), testTrack(3)];
+  let run = startAcceleratedWeek(tracks, 1);
+  assert.deepEqual(run, startAcceleratedWeek(tracks, 1));
+  assert.notDeepEqual(run.plan, startAcceleratedWeek(tracks, 2).plan);
+  const day = () => acceleratedWeekSnapshot(run, tracks);
+  const programme = () => simulateJukebox("accelerated", tracks, day().reviews, day().now);
+  const boundaries = ["lundi 5 janvier à 00 h", "mercredi 7 janvier à 00 h", "vendredi 9 janvier à 00 h"];
+  for (const [step, track] of tracks.entries()) {
+    assert.equal(run.phase, "transition");
+    assert.equal(formatJukeboxTime(day().now), boundaries[step]);
+    assert.deepEqual(day().reviews[track.id], []);
+    assert.equal(programme().schedule.find(slot => slot.status === "active")?.entry?.track?.id, track.id);
+    assert.equal(programme().archive.length, step + 1);
+    assert.equal(tickAcceleratedWeek(run, acceleratedBroadcastMs), run);
+    run = finishAcceleratedTransition(run);
+    const paused = { ...run, paused: true };
+    assert.equal(tickAcceleratedWeek(paused, acceleratedBroadcastMs), paused);
+    assert.equal(editAcceleratedReview(paused, track.id, "sample"), paused);
+    run = tickAcceleratedWeek(run, 4_000);
+    assert.equal(day().reviews[track.id].length, 1);
+    if (step === 0) {
+      run = editAcceleratedReview(run, track.id, "sample");
+      assert.equal(editAcceleratedReview(run, track.id, "sample"), run);
+    }
+    run = tickAcceleratedWeek(run, acceleratedBroadcastMs - 4_000);
+  }
+  assert.equal(formatJukeboxTime(day().now), "dimanche 11 janvier à 00 h");
+  assert.equal(programme().sunday, true);
+  assert.equal(programme().schedule.some(slot => slot.status === "active"), false);
+  assert.deepEqual(tracks.map(track => day().reviews[track.id].length), [6, 6, 4]);
+  for (const track of tracks) {
+    const reviews = day().reviews[track.id];
+    assert.equal(reviews.length, new Set(reviews.map(review => review.author.name)).size);
+    assert.ok(reviews.every(review => Number.isInteger(review.rating * 2) && review.rating >= 0 && review.rating <= 5 && review.comment && review.at));
+    assert.deepEqual(reviews, [...reviews].sort((a, b) => a.at!.localeCompare(b.at!)));
+  }
+  const awards = jukeboxDistinctions(programme().archive);
+  assert.equal(awards.weekly[0].track?.id, 1);
+  assert.deepEqual(awards.favorite.map(row => row.track?.id), [2, 1]);
+  assert.equal(awards.divided[0].track?.id, 2);
+  assert.equal(awards.agreed[0].track?.id, 3);
+  assert.deepEqual(awards.perfect, []);
+  run = finishAcceleratedTransition(run);
+  assert.equal(run.phase, "recap");
+  assert.equal(tickAcceleratedWeek(run, acceleratedBroadcastMs), run);
 });
 
 test("the medium follows the selected Deezer edition date and has no invented fallback", () => {

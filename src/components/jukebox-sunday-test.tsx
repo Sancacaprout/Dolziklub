@@ -6,7 +6,7 @@ import { durationLabel, type JukeboxTrack } from "@/lib/jukebox";
 import { sundaySlots, type TestReviews } from "@/lib/jukebox-simulation";
 import { JukeboxPreview } from "@/components/jukebox-preview";
 
-export function JukeboxSundayTest({ tracks, reviews, onPick, onRate, onGenerate, onClear, onStart, onReset, message }: {
+export function JukeboxSundayTest({ tracks, reviews, onPick, onRate, onGenerate, onClear, onStart, onReset, message, accelerated = false }: {
   tracks: (JukeboxTrack | null)[];
   reviews: TestReviews;
   onPick: (index: number) => void;
@@ -16,9 +16,10 @@ export function JukeboxSundayTest({ tracks, reviews, onPick, onRate, onGenerate,
   onStart: () => void;
   onReset: () => void;
   message: string;
+  accelerated?: boolean;
 }) {
   const [preview, setPreview] = useState<number | null>(null);
-  const ready = tracks.every(Boolean);
+  const ready = tracks.every(Boolean) && new Set(tracks.map(track => track?.id)).size === tracks.length;
   const hasReviews = Object.values(reviews).some(items => items.length);
   return <section className="jb-panel jb-sunday-test" aria-labelledby="jb-sunday-test-title">
     <h2 id="jb-sunday-test-title">Préparer la semaine simulée</h2>
@@ -41,7 +42,7 @@ export function JukeboxSundayTest({ tracks, reviews, onPick, onRate, onGenerate,
             {preview === index ? "Fermer le lecteur" : "Ouvrir l’extrait"}
           </button>}
           {track && preview === index && <JukeboxPreview key={`${track.id}:${track.preview ?? ""}`} trackId={track.id} source={track.preview} enabled test onPlayingChange={() => {}} />}
-          {track && !!reviews[track.id]?.length && <ul className="jb-sunday-test__reviews">
+          {!accelerated && track && !!reviews[track.id]?.length && <ul className="jb-sunday-test__reviews">
             {reviews[track.id].map(review => <li key={review.id}>
               <label>{review.author.name}
                 <select value={review.rating} aria-label={`Note de ${review.author.name} pour ${track.title}`}
@@ -57,11 +58,11 @@ export function JukeboxSundayTest({ tracks, reviews, onPick, onRate, onGenerate,
     </div>
     {message && <p role="status">{message}</p>}
     <div className="jb-inks">
-      <button type="button" className="button" disabled={!ready} onClick={onStart}>Simuler le bilan du dimanche</button>
-      <button type="button" className="button button--dark" disabled={!ready} onClick={onGenerate}>
+      <button type="button" className="button" disabled={!ready} onClick={onStart}>{accelerated ? "Lancer la semaine accélérée" : "Simuler le bilan du dimanche"}</button>
+      {!accelerated && <><button type="button" className="button button--dark" disabled={!ready} onClick={onGenerate}>
         {hasReviews ? "Régénérer les verdicts fictifs" : "Générer des verdicts fictifs"}
       </button>
-      <button type="button" className="button button--dark" disabled={!hasReviews} onClick={onClear}>Effacer les verdicts fictifs</button>
+      <button type="button" className="button button--dark" disabled={!hasReviews} onClick={onClear}>Effacer les verdicts fictifs</button></>}
       <button type="button" className="button button--dark" disabled={!tracks.some(Boolean)} onClick={() => {setPreview(null);onReset();}}>Réinitialiser la semaine</button>
     </div>
   </section>;

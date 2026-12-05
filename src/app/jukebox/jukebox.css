@@ -280,6 +280,9 @@ body[data-jb-atmosphere]:has(> .jukebox-page) > .site-header nav :focus-visible 
   font:500 .83rem var(--font-mono),monospace;
 }
 .jb-test-controls label { flex:0 1 16rem; }
+.jb-week-simulation { display:grid; gap:.45rem; }
+.jb-week-simulation progress { width:100%; min-width:0; accent-color:var(--jb-accent,var(--ink)); }
+.jb-week-simulation p { margin:0; }
 
 .jb-programme__header h2 { display:flex; align-items:center; gap:.55rem; margin:0; line-height:1; }
 .jb-programme__header h2 svg { width:.75em; height:.75em; flex:none; }
