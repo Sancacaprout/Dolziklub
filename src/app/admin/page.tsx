@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getAdminAccess } from "@/lib/admin-access";
-import { recoveryDirectory } from "@/lib/password-recovery";
+import { assistanceAllowsWrites } from "@/lib/admin-assistance";
+import { AdminRecoveryRequests } from "./admin-recovery-requests";
+import { pendingRecoveries, recoveryDirectory } from "@/lib/password-recovery";
 import { AdminClubEmail } from "@/components/admin-club-email";
 import { AdminMemberList } from "./admin-member-list";
 import styles from "./admin.module.css";
@@ -21,7 +23,7 @@ async function MemberDirectory({ access }: { access: VerifiedAccess }) {
   const [{ data: profiles, error }, { data: assistance, error: assistanceError }, recovery] = await Promise.all([
     client.from("member_profiles").select("id, username, display_name, role"),
     client.rpc("member_assistance_available"),
-    recoveryDirectory(actorId),
+    assistanceAllowsWrites(client).then(allowed => allowed ? recoveryDirectory(actorId) : null),
   ]);
   if (error || !profiles?.some((profile) => profile.id === actorId && profile.role === "admin")) {
     return <p role="alert">Le répertoire n’a pas pu être chargé. Recharge la page pour réessayer.</p>;
@@ -43,6 +45,16 @@ async function MemberDirectory({ access }: { access: VerifiedAccess }) {
       avatarUrl: avatarPath ? client.storage.from("member-avatars").getPublicUrl(avatarPath).data.publicUrl : null,
     };
   })} />;
+}
+
+async function RecoveryRequests({ access }: { access: VerifiedAccess }) {
+  if (!await assistanceAllowsWrites(access.client)) return null;
+  const entries = await pendingRecoveries(access.actorId);
+  if (!entries) return null;
+  return <section className={styles.panel} aria-labelledby="password-recovery-heading">
+    <h2 id="password-recovery-heading">Demandes de récupération</h2>
+    <AdminRecoveryRequests initial={entries} />
+  </section>;
 }
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ assistance?: string }> }) {
@@ -67,6 +79,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <MemberDirectory access={access} />
       </Suspense>
     </section>
+    <Suspense fallback={null}><RecoveryRequests access={access} /></Suspense>
     <section className={styles.panel} aria-labelledby="admin-jukebox">
       <h2 id="admin-jukebox">Le Jukebox</h2>
       <p className={styles.notice}>Consulte la programmation, les archives et les envois. Gère les propositions et les verdicts signalés.</p>

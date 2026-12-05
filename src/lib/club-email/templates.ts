@@ -66,10 +66,11 @@ export function renderClubMail(name: string, items: EmailItem[], now = Date.now(
 }
 
 export function renderPasswordRecovery(link: string) {
-  const subject = "Réinitialiser mon mot de passe";
+  const button = "Réinitialiser mon mot de passe";
+  const subject = "DOL ZIKLUB — Réinitialisation de ton mot de passe";
   const validity = "Ce lien est à usage unique et reste valable au maximum 15 minutes. Si tu n’es pas à l’origine de cette demande, ignore ce message.";
-  return frame(subject, "Choisis un nouveau mot de passe pour ton compte DOL ZIKLUB.",
-    `<p><a href="${escapeHtml(link)}" style="display:inline-block;background:#173c59;color:#fff;padding:10px 14px;font-weight:bold;text-decoration:none">${subject}</a></p><p>${validity}</p>`,
+  return frame(subject, "Salut, tu peux choisir un nouveau mot de passe pour ton compte DOL ZIKLUB.",
+    `<p><a href="${escapeHtml(link)}" style="display:inline-block;background:#173c59;color:#fff;padding:10px 14px;font-weight:bold;text-decoration:none">${button}</a></p><p>${validity}</p>`,
     `${link}\n\n${validity}`, true);
 }
 

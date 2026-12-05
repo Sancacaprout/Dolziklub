@@ -25,7 +25,7 @@ export function AdminMemberList({ members, assistanceError, recoveryReady }: { m
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [action, setAction] = useState<"assist" | "reset">("assist");
+  const [action, setAction] = useState<"assist" | "reset" | "initiate">("assist");
   const [reauth, setReauth] = useState(false);
   const [sent, setSent] = useState(false);
   const reasonInput = useRef<HTMLInputElement>(null);
@@ -33,7 +33,7 @@ export function AdminMemberList({ members, assistanceError, recoveryReady }: { m
   const confirmation = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (target && action === "assist") reasonInput.current?.focus();
-    if (target && action === "reset") confirmation.current?.focus();
+    if (target && action !== "assist") confirmation.current?.focus();
   }, [target, action]);
   const visible = useMemo(() => {
     const query = normalize(search.trim().replace(/^@/, ""));
@@ -64,7 +64,7 @@ export function AdminMemberList({ members, assistanceError, recoveryReady }: { m
     }
   };
 
-  function select(member: Member, selectedAction: "assist" | "reset", button: HTMLButtonElement) {
+  function select(member: Member, selectedAction: "assist" | "reset" | "initiate", button: HTMLButtonElement) {
     trigger.current = button;
     setTarget(member);
     setAction(selectedAction);
@@ -76,13 +76,17 @@ export function AdminMemberList({ members, assistanceError, recoveryReady }: { m
 
   async function reset(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!target?.recoveryAddress || busy || sent) return;
+    if (!target || busy || sent) return;
+    const fields = new FormData(event.currentTarget);
     setBusy(true);
     setMessage("");
     try {
       const response = await fetch("/api/admin/password-recovery", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ target: target.username, address: target.recoveryAddress }),
+        body: JSON.stringify({ action: action === "initiate" ? "initiate" : "send", target: target.username,
+          address: action === "initiate" ? fields.get("address") : target.recoveryAddress,
+          confirmed: fields.has("confirmed"),
+        }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
@@ -117,7 +121,8 @@ export function AdminMemberList({ members, assistanceError, recoveryReady }: { m
             onClick={(event) => select(member, "assist", event.currentTarget)}>Ouvrir le compte en lecture seule</button>}
           {member.recoveryAddress ? <button className={styles.assist} type="button" disabled={busy}
             onClick={(event) => select(member, "reset", event.currentTarget)}>Envoyer un lien de réinitialisation</button>
-            : recoveryReady && member.role === "member" && <small>Aucune adresse de récupération vérifiée</small>}
+            : recoveryReady && member.role === "member" && <button className={styles.assist} type="button" disabled={busy}
+              onClick={(event) => select(member, "initiate", event.currentTarget)}>Initier une récupération</button>}
         </div>
       </li>)}
     </ul> : <p role="status">{members.length ? "Aucun membre ne correspond à la recherche." : "Aucun membre dans le répertoire."}</p>}
@@ -126,7 +131,11 @@ export function AdminMemberList({ members, assistanceError, recoveryReady }: { m
       {action === "assist" ? <label>Motif de la consultation
         <input ref={reasonInput} value={reason} onChange={event => setReason(event.target.value)}
           placeholder="Par exemple, vérifier un thème ou un avis" minLength={4} maxLength={160} required />
-      </label> : <p>Un lien temporaire sera envoyé à <strong>{target.recoveryAddress}</strong> pour le compte @{target.username}.</p>}
+      </label> : action === "initiate" ? <>
+        <p>Valide l’identité de @{target.username} par un canal indépendant que tu connaissais déjà avant d’envoyer un lien.</p>
+        <label>Adresse confirmée par le membre<input name="address" type="email" autoComplete="off" maxLength={254} required disabled={sent} /></label>
+        <label><input name="confirmed" type="checkbox" required disabled={sent} /> J’ai vérifié l’identité par ce canal et confirmé cette adresse.</label>
+      </> : <p>Un lien temporaire sera envoyé à <strong>{target.recoveryAddress}</strong> pour le compte @{target.username}.</p>}
       <div className={styles.assistanceActions}>
         <button className={styles.assist} type="button" disabled={busy} onClick={() => {
           setTarget(null); setMessage(""); trigger.current?.focus();

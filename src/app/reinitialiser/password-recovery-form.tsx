@@ -33,7 +33,7 @@ export function PasswordRecoveryForm() {
     try {
       const response = await fetch("/api/auth/reinitialiser", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: token.current, password }),
+        body: JSON.stringify({ code: token.current, password, confirmation: fields.get("confirmation") }),
       });
       const result = await response.json();
       if (!response.ok) {
@@ -48,7 +48,7 @@ export function PasswordRecoveryForm() {
 
   if (changed) return <p role="status">Ton mot de passe a été modifié. <Link href="/connexion">Se connecter</Link></p>;
   if (available === null) return <p role="status">Lecture du lien…</p>;
-  if (!available) return <p role="alert">Ouvre le lien reçu par e-mail ou demande un nouveau lien à l’administration.</p>;
+  if (!available) return <p role="alert">Ouvre le lien reçu par e-mail ou <Link href="/connexion?recuperation=1">demande un nouveau lien</Link>.</p>;
 
   return <form className="auth-form" onSubmit={submit}>
     <label>Nouveau mot de passe<input name="password" type="password" minLength={12} maxLength={72} autoComplete="new-password" required /></label>
