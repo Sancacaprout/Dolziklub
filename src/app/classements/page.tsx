@@ -1,4 +1,3 @@
-import { RatingValue } from "@/components/rating-display";
 import { AlbumContextLink } from "@/components/album-context-link";
 import type { Album } from "@/types/album";
 import Image from "next/image";
@@ -86,7 +85,7 @@ function AlbumRanks({ albums, start }: { albums: Album[]; start: number }) {
           {album.cover && <Image src={album.cover} alt="" width={46} height={46} unoptimized />}
           <span><b>{album.title}</b><small>{album.artist} · proposé par {album.proposedBy ?? "le club"}</small></span>
         </AlbumContextLink>
-        <strong><RatingValue rating={album.rating}>{album.rating?.toFixed(1)}<small>/ 5</small></RatingValue></strong>
+        <strong>{album.rating?.toFixed(1)}<small>/ 5</small></strong>
       </li>
     ))}
   </ol>;

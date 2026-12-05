@@ -42,24 +42,14 @@ export function ratingInk(tone: string) {
   return light / .05 >= 1.05 / light ? "#000000" : "#FFFFFF";
 }
 
-export function ratingStyle(rating: number | null | undefined, accessibleOnly = false) {
+export function ratingStyle(rating: number | null | undefined) {
   const tone = ratingColor(rating);
   const alt = ratingColor(rating, true);
   if (!tone || !alt) return undefined;
   const tokens = {
-    "--rating-default-tone": tone, "--rating-alt-tone": alt, "--rating-alt-ink": ratingInk(alt),
+    "--rating-default-tone": tone,
+    "--rating-alt-tone": alt,
+    "--rating-alt-ink": ratingInk(alt),
   };
-  return (accessibleOnly ? tokens : {
-    ...tokens, backgroundColor: "var(--rating-tone, var(--rating-default-tone))", color: "var(--rating-ink, #111)",
-  }) as CSSProperties & typeof tokens;
-}
-
-export function applyRatingStyle(element: HTMLElement, rating: number | null | undefined) {
-  const style = ratingStyle(rating);
-  element.toggleAttribute("data-rating-paint", Boolean(style));
-  element.style.setProperty("--rating-default-tone", style?.["--rating-default-tone"] ?? "");
-  element.style.setProperty("--rating-alt-tone", style?.["--rating-alt-tone"] ?? "");
-  element.style.setProperty("--rating-alt-ink", style?.["--rating-alt-ink"] ?? "");
-  element.style.backgroundColor = style?.backgroundColor ?? "";
-  element.style.color = style?.color ?? "";
+  return tokens as CSSProperties & typeof tokens;
 }

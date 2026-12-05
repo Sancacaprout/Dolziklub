@@ -1,15 +1,28 @@
 import type { ReactNode } from "react";
 import { ratingStyle } from "@/lib/rating-color";
 
-export function RatingValue({ rating, children, accessibleOnly = false }: { rating: number | null | undefined; children: ReactNode; accessibleOnly?: boolean }) {
-  const style = ratingStyle(rating, accessibleOnly);
-  return style ? <span data-rating-paint={accessibleOnly ? "accessible-only" : ""} className={accessibleOnly ? undefined : "rating-value"} style={style}>{children}</span> : <>{children}</>;
+type Rating = number | null | undefined;
+
+export function RatingValue({ rating, children, scope }: { rating: Rating; children: ReactNode; scope: "tableur" | "preview" }) {
+  const style = ratingStyle(rating);
+  if (!style) return <>{children}</>;
+  return <span data-rating-paint={scope} className="rating-value" style={style}>{children}</span>;
 }
 
-export function RatingDisplay({ rating }: { rating: number | null | undefined }) {
-  const style = ratingStyle(rating);
-  if (rating == null || !style) return <span className="rating rating--pending sheet-pending">EN ATTENTE</span>;
-  return <span className="rating" data-rating-paint="" style={style} aria-label={`Note ${rating} sur 5`}>
+function ScoreBadge({ rating, tableur = false }: { rating: Rating; tableur?: boolean }) {
+  if (typeof rating !== "number" || !Number.isFinite(rating)) {
+    return <span className="rating rating--pending sheet-pending">EN ATTENTE</span>;
+  }
+  return <span className="rating" data-rating-paint={tableur ? "tableur" : undefined}
+    style={tableur ? ratingStyle(rating) : undefined} aria-label={`Note ${rating} sur 5`}>
     {rating.toFixed(1).replace(".", ",")} <small>/ 5</small>
   </span>;
+}
+
+export function RatingDisplay({ rating }: { rating: Rating }) {
+  return <ScoreBadge rating={rating} />;
+}
+
+export function TableurRating({ rating }: { rating: Rating }) {
+  return <ScoreBadge rating={rating} tableur />;
 }

@@ -271,7 +271,7 @@ function SavedBonusReview({
         <div>
           <b>{candidate.title}</b>
           <small>
-            {candidate.artist} · <RatingValue accessibleOnly rating={review.rating}>{String(review.rating).replace(".", ",")} / 5</RatingValue>
+            {candidate.artist} · <RatingValue scope="tableur" rating={review.rating}>{String(review.rating).replace(".", ",")} / 5</RatingValue>
           </small>
         </div>
       </summary>

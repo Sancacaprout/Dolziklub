@@ -9,7 +9,7 @@ import { AlbumTitlePreview } from "@/components/album-title-preview";
 import { ProposalAssistantCard, ReviewAssistantCard, type AssistedProposalPayload, type AssistedReviewPayload } from "@/components/music-selection-cards";
 import { MusicTrackChoiceButton } from "@/components/music-player";
 import { clearClosedReviewDrafts, useReviewDraftMember } from "@/components/review-drafts";
-import { RatingDisplay } from "@/components/rating-display";
+import { TableurRating } from "@/components/rating-display";
 import { ReviewPreview } from "@/components/review-preview";
 import { SheetCellPreview } from "@/components/sheet-cell-preview";
 import { members } from "@/data/members";
@@ -231,7 +231,7 @@ export function ExtraListeningTable({
                       </div>
                     </td>
                     <td className={styles.reviewCell}><ReviewPreview title={request.review_title} review={request.review} /></td>
-                    <td>{request.rating == null ? "—" : <RatingDisplay rating={request.rating} />}</td>
+                    <td>{request.rating == null ? "—" : <TableurRating rating={request.rating} />}</td>
                     <td><ExtraTrack request={request} track={request.best_track} /></td>
                     <td><ExtraTrack request={request} track={request.worst_track} /></td>
                     <td>
@@ -700,7 +700,7 @@ export function ExtraListeningWorkspace({
                     <strong>{request.album_title}</strong>
                     <span>{request.album_artist}</span>
                   </div>
-                  {request.rating == null ? null : <RatingDisplay rating={request.rating} />}
+                  {request.rating == null ? null : <TableurRating rating={request.rating} />}
                   <ReviewPreview title={request.review_title} review={request.review} />
                   {request.best_track && <p>Best track · <ExtraTrack request={request} track={request.best_track} /></p>}
                   {request.worst_track && <p>Worst track · <ExtraTrack request={request} track={request.worst_track} /></p>}

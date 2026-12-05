@@ -1,25 +1,23 @@
 .rating-value {
-  --rating-ink:#111;
   display:inline-block;
   max-width:100%;
   padding:.08em .25em;
   line-height:1.08;
   font-variant-numeric:tabular-nums;
 }
-/* Scope overrides to numeric scores, including those rendered in portals. */
-html[data-rating-palette="accessible"] [data-rating-paint] {
+[data-tableur-ratings] [data-rating-paint="tableur"],
+.rating-accessibility__preview [data-rating-paint="preview"] {
+  background-color:var(--rating-tone, var(--rating-default-tone));
+  color:var(--rating-ink, #111);
+}
+[data-tableur-ratings][data-rating-palette="accessible"] [data-rating-paint="tableur"],
+.rating-accessibility__preview[data-rating-palette="accessible"] [data-rating-paint="preview"] {
   --rating-tone:var(--rating-alt-tone);
   --rating-ink:var(--rating-alt-ink);
 }
-html[data-rating-palette="accessible"] [data-rating-paint] small {
+[data-tableur-ratings][data-rating-palette="accessible"] [data-rating-paint="tableur"] small {
   color:inherit;
   opacity:1;
-}
-html[data-rating-palette="accessible"] [data-rating-paint="accessible-only"] {
-  display:inline-block;
-  padding:.03em .22em;
-  background-color:var(--rating-tone);
-  color:var(--rating-ink);
 }
 .rating-accessibility__preview {
   display:flex;

@@ -3,7 +3,7 @@
 import { recentDrawFirst } from "@/lib/draw-participation";
 import Link from "@/components/club-link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { RatingDisplay } from "@/components/rating-display";
+import { TableurRating } from "@/components/rating-display";
 import { ReviewPreview } from "@/components/review-preview";
 import { AlbumTitlePreview } from "@/components/album-title-preview";
 import { albums as archivedAlbums } from "@/data/albums";
@@ -414,7 +414,7 @@ function LiveDraw({
                         Album – Artiste
                       </span>
                     )}
-                  {bonus.length > 0 && <details open className="sheet-bonus-reviews" onClick={(event) => event.stopPropagation()}><summary>{"\u00c9coutes bonus"} ({bonus.length}) · {bonus.map((bonusReview) => bonusReview.member_display_name || bonusReview.member_username).join(", ")}</summary>{bonus.map((bonusReview) => <article key={`${bonusReview.entry_id}:${bonusReview.member_username}`}><header className="sheet-bonus-reviews__meta"><MemberProfileLink name={bonusReview.member_display_name || bonusReview.member_username} /><RatingDisplay rating={bonusReview.rating} /></header><section className="sheet-bonus-reviews__content"><ReviewPreview title={bonusReview.review_title} review={bonusReview.review} /></section></article>)}</details>}
+                  {bonus.length > 0 && <details open className="sheet-bonus-reviews" onClick={(event) => event.stopPropagation()}><summary>{"\u00c9coutes bonus"} ({bonus.length}) · {bonus.map((bonusReview) => bonusReview.member_display_name || bonusReview.member_username).join(", ")}</summary>{bonus.map((bonusReview) => <article key={`${bonusReview.entry_id}:${bonusReview.member_username}`}><header className="sheet-bonus-reviews__meta"><MemberProfileLink name={bonusReview.member_display_name || bonusReview.member_username} /><TableurRating rating={bonusReview.rating} /></header><section className="sheet-bonus-reviews__content"><ReviewPreview title={bonusReview.review_title} review={bonusReview.review} /></section></article>)}</details>}
                   </td>
                   <td><MemberProfileLink name={entry.proposed_by_name} /></td>
                   <td><MemberProfileLink name={entry.listened_by_name} /></td>
@@ -423,7 +423,7 @@ function LiveDraw({
                   </td>
                   <td>
                     {review ? (
-                      <RatingDisplay rating={review.rating} />
+                      <TableurRating rating={review.rating} />
                     ) : (
                       <span className="sheet-pending">En attente</span>
                     )}

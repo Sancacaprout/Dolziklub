@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { RatingValue } from "@/components/rating-display";
 import type { CSSProperties } from "react";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
@@ -46,8 +45,8 @@ export function MemberStatsCards({ username, base }: { username: string; base: M
     <div className="stat-cards" data-profile-part="stats" data-profile-section="stats">
       <div style={cardStyle(colors.proposals)}><b>{base.proposed}</b><span>propositions</span></div>
       <div style={cardStyle(colors.listens)}><b>{base.listened}</b><span>écoutes</span></div>
-      <div style={cardStyle(colors.given_average)}><b><RatingValue rating={base.givenAverage}>{format(base.givenAverage)}{base.givenAverage !== null && <small> / 5</small>}</RatingValue></b><span className="stat-cards__label">Note moyenne attribuée</span></div>
-      <div style={cardStyle(colors.given_average)}><b><RatingValue rating={base.receivedAverage}>{format(base.receivedAverage)}{base.receivedAverage !== null && <small> / 5</small>}</RatingValue></b><span className="stat-cards__label">Note moyenne obtenue</span></div>
+      <div style={cardStyle(colors.given_average)}><b>{format(base.givenAverage)}{base.givenAverage !== null && <small> / 5</small>}</b><span className="stat-cards__label">Note moyenne attribuée</span></div>
+      <div style={cardStyle(colors.given_average)}><b>{format(base.receivedAverage)}{base.receivedAverage !== null && <small> / 5</small>}</b><span className="stat-cards__label">Note moyenne obtenue</span></div>
     </div>
   );
 }

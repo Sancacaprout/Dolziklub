@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { applyRatingStyle } from "@/lib/rating-color";
 
 type SyncedReview = {
   rating: number | null;
@@ -44,7 +43,6 @@ function replaceTrack(card: Element, track: string | null, review: SyncedReview)
 function applyReview(review: SyncedReview) {
   const rating = document.querySelector<HTMLElement>(".album-sheet__info .rating");
   if (rating) {
-    applyRatingStyle(rating, review.rating);
     if (review.rating === null || !Number.isFinite(review.rating)) {
       rating.removeAttribute("aria-label");
       rating.className = "rating rating--pending sheet-pending";

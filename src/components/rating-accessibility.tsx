@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import { RatingValue } from "@/components/rating-display";
 import { ratingPreviewScores } from "@/lib/rating-color";
@@ -15,12 +15,6 @@ const RatingAccessibility = createContext<{
 export function RatingAccessibilityProvider({ children, disabled }: { children: ReactNode; disabled: boolean }) {
   const [stored, setStored] = useState<Preference | null>(null);
   const preference = disabled ? null : stored;
-
-  useLayoutEffect(() => {
-    if (preference?.enabled) document.documentElement.dataset.ratingPalette = "accessible";
-    else delete document.documentElement.dataset.ratingPalette;
-    return () => { delete document.documentElement.dataset.ratingPalette; };
-  }, [preference?.enabled]);
 
   useEffect(() => {
     if (disabled || !isSupabaseConfigured()) return;
@@ -96,6 +90,11 @@ export function RatingAccessibilityProvider({ children, disabled }: { children: 
   return <RatingAccessibility.Provider value={{ preference, toggle }}>{children}</RatingAccessibility.Provider>;
 }
 
+export function useTableurRatingPalette() {
+  const { preference } = useContext(RatingAccessibility);
+  return preference?.enabled ? "accessible" : undefined;
+}
+
 export function RatingAccessibilitySettings() {
   const { preference, toggle } = useContext(RatingAccessibility);
   if (!preference) return null;
@@ -106,10 +105,10 @@ export function RatingAccessibilitySettings() {
         aria-describedby="rating-accessibility-help" />
       Mode daltonien — couleurs des notes
     </label>
-    <p id="rating-accessibility-help">Remplace le dégradé rouge-vert des notes par une palette alternative. Ce réglage ne concerne que ton affichage.</p>
+    <p id="rating-accessibility-help">Remplace le dégradé rouge-vert des notes du Tableur par une palette alternative. Ce réglage ne concerne que ton affichage du Tableur.</p>
     <small>Ce réglage est mémorisé sur ce navigateur.</small>
-    <ul className="rating-accessibility__preview" aria-label="Aperçu de la palette des notes">
-      {ratingPreviewScores.map(score => <li key={score}><RatingValue rating={score}>{String(score).replace(".", ",")}/5</RatingValue></li>)}
+    <ul className="rating-accessibility__preview" data-rating-palette={preference.enabled ? "accessible" : undefined} aria-label="Aperçu des couleurs du Tableur">
+      {ratingPreviewScores.map(score => <li key={score}><RatingValue scope="preview" rating={score}>{String(score).replace(".", ",")}/5</RatingValue></li>)}
     </ul>
     {preference.unsaved && <p role="status">Le navigateur a bloqué la mémorisation. Le réglage s’applique jusqu’au prochain rechargement.</p>}
   </section>;

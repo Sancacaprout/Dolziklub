@@ -1,4 +1,3 @@
-import { RatingValue } from "@/components/rating-display";
 
 type ClubLiveMetricsProps = {
   archivedAlbums: number;
@@ -26,7 +25,7 @@ export function ClubLiveMetrics({
         <div><b>{currentAlbums}</b><span>albums en cours</span></div>
         <div><b>{members}</b><span>membres identifiés</span></div>
         <div><b>{reviews}</b><span>verdicts rendus</span></div>
-        <div><b><RatingValue rating={average}>{average?.toFixed(1) ?? "—"}{average !== null && <small> / 5</small>}</RatingValue></b><span>moyenne du club</span></div>
+        <div><b>{average?.toFixed(1) ?? "—"}{average !== null && <small> / 5</small>}</b><span>moyenne du club</span></div>
       </div>
     );
   }
