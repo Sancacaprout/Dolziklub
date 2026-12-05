@@ -6,6 +6,33 @@
   line-height:1.08;
   font-variant-numeric:tabular-nums;
 }
+/* Scope overrides to numeric scores, including those rendered in portals. */
+html[data-rating-palette="accessible"] [data-rating-paint] {
+  --rating-tone:var(--rating-alt-tone);
+  --rating-ink:var(--rating-alt-ink);
+}
+html[data-rating-palette="accessible"] [data-rating-paint] small {
+  color:inherit;
+  opacity:1;
+}
+html[data-rating-palette="accessible"] [data-rating-paint="accessible-only"] {
+  display:inline-block;
+  padding:.03em .22em;
+  background-color:var(--rating-tone);
+  color:var(--rating-ink);
+}
+.rating-accessibility__preview {
+  display:flex;
+  flex-wrap:wrap;
+  gap:.35rem;
+  margin:.6rem 0 0;
+  padding:0;
+  list-style:none;
+  font-variant-numeric:tabular-nums;
+}
+.rating-accessibility__preview .rating-value { padding:.28em .45em; }
+.rating-accessibility__toggle { display:flex; align-items:center; gap:.55rem; font-weight:700; }
+
 @media (forced-colors:active) {
   .rating-value { outline:1px solid CanvasText; }
 }

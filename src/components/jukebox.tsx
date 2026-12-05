@@ -175,7 +175,7 @@ function TrackFeature({ entry, now, result, avatarBase, onCopyLink, visualOnly, 
       {!!distinctions?.length && <p className="jb-muted jb-distinctions">{distinctions.join(" · ")}</p>}
       {entry.note && <blockquote>{entry.note}</blockquote>}
       <div className="jb-track-status">
-        <span className={result?.count ? "rating" : "rating rating--pending"} style={ratingStyle(result?.average)}>{ratingText(result?.average ?? null,result?.count ?? 0)}</span>
+        <span className={result?.count ? "rating" : "rating rating--pending"} data-rating-paint={result?.average != null ? "" : undefined} style={ratingStyle(result?.average)}>{ratingText(result?.average ?? null,result?.count ?? 0)}</span>
         {active ? <div><small>Fin de diffusion</small><time dateTime={entry.end}>{formatJukeboxTime(entry.end)}</time>
           <Countdown key={entry.end} until={entry.end} initial={now} /></div>
           : <p>Du {formatJukeboxDate(entry.slot)} au {formatJukeboxDate(entry.end)}</p>}
@@ -418,7 +418,7 @@ function AwardCard({ award, title, results, total, votes, avatarBase, onOpen }: 
           <button type="button" className="jb-award__track" onClick={()=>onOpen(entry.id)}>
             <span className="jb-award__cover"><Cover key={entry.track?.id} track={entry.track} small/></span>
             <span><strong>{entry.track?.title}</strong><span>{entry.track?.artist}</span></span>
-            <b>{criterion}</b>
+            <b><RatingValue accessibleOnly rating={award === "favorite" || award === "divided" || award === "agreed" ? null : entry.average}>{criterion}</RatingValue></b>
           </button>
           <div className="jb-award__details">
             <Avatar person={entry.owner} base={avatarBase}/>

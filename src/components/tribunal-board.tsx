@@ -1,4 +1,6 @@
 "use client";
+
+import { RatingValue } from "@/components/rating-display";
 /* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
@@ -438,7 +440,7 @@ function AlbumChoice({ album, cover, selected, onSelect }: { album: TribunalAlbu
 }
 
 function ReviewChoice({ review, cover, selected, onSelect }: { review: TribunalReview; cover: string | null; selected: boolean; onSelect: () => void }) {
-  return <button type="button" className={`${styles.reviewChoice} ${selected ? styles.selected : ""}`} aria-pressed={selected} onClick={onSelect}>{cover ? <img src={cover} alt={`Pochette de ${review.albumTitle}`} /> : <span className={styles.reviewCoverFallback}>DOL<br />ZIKLUB</span>}<span><small>TIRAGE {drawLabel(review.drawNumber)} · {review.memberName}</small><b>{review.albumTitle}</b><em>{review.artist}</em></span><strong>{String(review.rating).replace(".", ",")} / 5</strong>{review.reviewTitle ? <h3>{review.reviewTitle}</h3> : null}<p>{review.reviewExcerpt}</p>{selected ? <i>NOTE SUSPECTE RETENUE</i> : null}</button>;
+  return <button type="button" className={`${styles.reviewChoice} ${selected ? styles.selected : ""}`} aria-pressed={selected} onClick={onSelect}>{cover ? <img src={cover} alt={`Pochette de ${review.albumTitle}`} /> : <span className={styles.reviewCoverFallback}>DOL<br />ZIKLUB</span>}<span><small>TIRAGE {drawLabel(review.drawNumber)} · {review.memberName}</small><b>{review.albumTitle}</b><em>{review.artist}</em></span><strong><RatingValue accessibleOnly rating={review.rating}>{String(review.rating).replace(".", ",")} / 5</RatingValue></strong>{review.reviewTitle ? <h3>{review.reviewTitle}</h3> : null}<p>{review.reviewExcerpt}</p>{selected ? <i>NOTE SUSPECTE RETENUE</i> : null}</button>;
 }
 
 function ResultsView({ results, refreshing, error, onRefresh, onBack }: { results: TribunalResults; refreshing: boolean; error: string; onRefresh: () => void; onBack: () => void }) {
@@ -452,7 +454,7 @@ function ResultsView({ results, refreshing, error, onRefresh, onBack }: { result
     </section>
     {error ? <p className={styles.error} role="alert">{error}</p> : null}
     {results.globalRanking.length ? <section className={styles.globalRanking}><span>CLASSEMENT GLOBAL</span><h2>LA PLUS GROSSE VICTIME DU TRIBUNAL</h2><ol>{results.globalRanking.slice(0, 5).map((item) => <li key={item.id}><b>{results.globalRanking.findIndex((entry) => entry.citations === item.citations) + 1}</b><span>{item.label}<small>@{item.username}</small></span><strong>{item.citations} citations</strong></li>)}</ol></section> : null}
-    <div className={styles.resultList}>{results.questions.map((result) => <article key={result.id} className={styles.resultCard}><header><span>{resultHeading(result)}</span><b>{result.totalVotes} VOTE{result.totalVotes > 1 ? "S" : ""}</b></header><h2>{result.prompt}</h2>{result.ranking.length ? <ol>{result.ranking.map((item) => <li key={item.id}><strong>{result.ranking.findIndex((entry) => entry.votes === item.votes) + 1}</strong><div><b>{item.label}</b>{item.artist ? <small>{item.artist}</small> : null}{item.memberName ? <small>{item.memberName} · {String(item.rating).replace(".", ",")} / 5</small> : null}</div><span>{item.votes} · {item.percentage}%</span></li>)}</ol> : !result.textResults?.answers.length ? <p className={styles.empty}>Aucune preuve déposée.</p> : null}
+    <div className={styles.resultList}>{results.questions.map((result) => <article key={result.id} className={styles.resultCard}><header><span>{resultHeading(result)}</span><b>{result.totalVotes} VOTE{result.totalVotes > 1 ? "S" : ""}</b></header><h2>{result.prompt}</h2>{result.ranking.length ? <ol>{result.ranking.map((item) => <li key={item.id}><strong>{result.ranking.findIndex((entry) => entry.votes === item.votes) + 1}</strong><div><b>{item.label}</b>{item.artist ? <small>{item.artist}</small> : null}{item.memberName ? <small>{item.memberName} · <RatingValue accessibleOnly rating={item.rating}>{String(item.rating).replace(".", ",")} / 5</RatingValue></small> : null}</div><span>{item.votes} · {item.percentage}%</span></li>)}</ol> : !result.textResults?.answers.length ? <p className={styles.empty}>Aucune preuve déposée.</p> : null}
       {result.textResults ? <TextResultAnswers data={result.textResults} /> : null}
     </article>)}</div>
     <button type="button" className={styles.textAction} onClick={onBack}>REVENIR À L’ACCUEIL DU TRIBUNAL</button>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { ratingColor } from "@/lib/rating-color";
+import { applyRatingStyle } from "@/lib/rating-color";
 
 type SyncedReview = {
   rating: number | null;
@@ -44,19 +44,13 @@ function replaceTrack(card: Element, track: string | null, review: SyncedReview)
 function applyReview(review: SyncedReview) {
   const rating = document.querySelector<HTMLElement>(".album-sheet__info .rating");
   if (rating) {
-    const tone = ratingColor(review.rating);
-    if (review.rating === null || !tone) {
-      rating.style.removeProperty("--rating-tone");
-      rating.style.removeProperty("background-color");
-      rating.style.removeProperty("color");
+    applyRatingStyle(rating, review.rating);
+    if (review.rating === null || !Number.isFinite(review.rating)) {
       rating.removeAttribute("aria-label");
       rating.className = "rating rating--pending sheet-pending";
       rating.textContent = "EN ATTENTE";
     } else {
       rating.className = "rating";
-      rating.style.setProperty("--rating-tone", tone);
-      rating.style.backgroundColor = "var(--rating-tone)";
-      rating.style.color = "var(--rating-ink, #111)";
       rating.setAttribute("aria-label", `Note ${review.rating} sur 5`);
       rating.replaceChildren(document.createTextNode(`${review.rating.toFixed(1).replace(".", ",")} `));
       const suffix = document.createElement("small");

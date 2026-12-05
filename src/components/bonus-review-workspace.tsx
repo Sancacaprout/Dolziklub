@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { RatingValue } from "@/components/rating-display";
 import { ReviewDraftNotice, useReviewDraft, useReviewDraftMember } from "@/components/review-drafts";
 import { draftReviewVersion, readDraftReview } from "@/lib/review-draft-read";
 import { reviewDraftFields } from "@/lib/review-drafts";
@@ -270,7 +271,7 @@ function SavedBonusReview({
         <div>
           <b>{candidate.title}</b>
           <small>
-            {candidate.artist} · {String(review.rating).replace(".", ",")} / 5
+            {candidate.artist} · <RatingValue accessibleOnly rating={review.rating}>{String(review.rating).replace(".", ",")} / 5</RatingValue>
           </small>
         </div>
       </summary>
