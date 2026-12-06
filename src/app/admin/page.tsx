@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getAdminAccess } from "@/lib/admin-access";
+import { jukeboxTestModeEnabled } from "@/lib/jukebox-test-mode";
 import { assistanceAllowsWrites } from "@/lib/admin-assistance";
 import { AdminRecoveryRequests } from "./admin-recovery-requests";
 import { pendingRecoveries, recoveryDirectory } from "@/lib/password-recovery";
@@ -85,7 +86,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <p className={styles.notice}>Consulte la programmation, les archives et les envois. Gère les propositions et les verdicts signalés.</p>
       <div className="hero__actions flex-wrap">
         <Link className="button" href="/admin/jukebox">Gérer le Jukebox</Link>
-        <Link className="button button--dark" href="/admin/jukebox/test">Mode test du Jukebox</Link>
+        {jukeboxTestModeEnabled && <Link className="button button--dark" href="/admin/jukebox/test">Mode test du Jukebox</Link>}
       </div>
     </section>
     <AdminClubEmail />

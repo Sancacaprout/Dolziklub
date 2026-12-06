@@ -10,6 +10,7 @@ import { acceleratedBroadcastMs, acceleratedWeekSnapshot, editAcceleratedReview,
   type AcceleratedWeek, type TestReviews, type TestScenario } from "@/lib/jukebox-simulation";
 import { jukeboxDisc } from "@/lib/jukebox-appearance";
 import { jukeboxVisualTheme, surfaceTextureProps, type JukeboxVisualTheme } from "@/lib/jukebox-visual-theme";
+import { jukeboxTestModeEnabled } from "@/lib/jukebox-test-mode";
 import { JukeboxSundayTest } from "@/components/jukebox-sunday-test";
 import { useCloseMusicPlayer } from "@/components/music-player";
 import { JukeboxPreview } from "@/components/jukebox-preview";
@@ -950,7 +951,7 @@ function JukeboxContent({ avatarBase,memberId,initialTrack,admin=false,canTest=f
         <p className="eyebrow">{admin?"ADMINISTRATION":"DOL ZIKLUB"}</p>
         <h1><span className="jb-signature-prefix">Le</span>{" "}<span className="jb-signature" data-ornament={visualTheme.decorations.signature}><span className="jb-signature__text">Jukebox</span></span></h1>
         {admin?<Link className="text-link" href="/admin">← Administration</Link>:<p className="page-lede">Un morceau à partager. Deux jours pour en parler.</p>}
-        {!test && (admin || canTest) && <p><Link className="text-link" href={admin ? "/admin/jukebox/test" : "/admin/jukebox/test?depuis=jukebox"}>Ouvrir le mode test</Link></p>}
+        {jukeboxTestModeEnabled && !test && (admin || canTest) && <p><Link className="text-link" href={admin ? "/admin/jukebox/test" : "/admin/jukebox/test?depuis=jukebox"}>Ouvrir le mode test</Link></p>}
       </header>
       {test && <div className="jb-test-controls">
         {!testTransition && !testSunday && !testWeek && <button className="button" type="button" onClick={()=>setProposal("new")}>

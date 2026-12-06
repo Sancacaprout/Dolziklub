@@ -3,6 +3,7 @@ import { getAdminAccess } from "@/lib/admin-access";
 import { clubMemberAccess, sameOrigin } from "@/lib/club-email/server";
 import { cleanText, consumeSearchQuota } from "@/lib/music-server";
 import type { JukeboxData, JukeboxDetail } from "@/lib/jukebox";
+import { jukeboxTestModeEnabled } from "@/lib/jukebox-test-mode";
 import { enrichJukeboxAppearance, lookupJukeboxTracks, refreshJukeboxPreview, resolveJukeboxLink, resolveJukeboxTrack } from "@/lib/jukebox-server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
@@ -48,9 +49,10 @@ function catalogueError(reason: unknown) {
 }
 
 export async function GET(request: Request) {
+  const params = new URL(request.url).searchParams;
+  if (!jukeboxTestModeEnabled && params.get("test") === "1") return error("Le mode test du Jukebox est désactivé.",404);
   const access = await clubMemberAccess().catch(() => null);
   if (!access) return error("Connexion membre requise.",401);
-  const params = new URL(request.url).searchParams;
   if (params.get("test") === "1") return error("Utilise la recherche du mode test.",405);
   const id = params.get("id");
   if (id && !uuid(id)) return error("Morceau introuvable.",404);
@@ -82,6 +84,7 @@ export async function POST(request: Request) {
   const form = await request.json().catch(() => null);
   const action = form?.action;
   if (new URL(request.url).searchParams.get("test") === "1") {
+    if (!jukeboxTestModeEnabled) return error("Le mode test du Jukebox est désactivé.",404);
     const admin = await getAdminAccess();
     if (admin.status !== "admin") return error("Accès administrateur requis.",admin.status === "signed-out" ? 401 : 403);
     if (action === "preview") return previewResponse(form.trackId);
