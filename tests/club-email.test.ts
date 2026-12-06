@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { existsSync } from "node:fs";
 import { emailKeys, emailTypes, iconPath } from "../src/lib/club-email/catalog";
-import { renderClubMail, renderConfirmation, renderPasswordRecovery } from "../src/lib/club-email/templates";
+import { renderAdminPasswordRecovery, renderClubMail, renderConfirmation, renderPasswordRecovery } from "../src/lib/club-email/templates";
 import { sendBrevo } from "../src/lib/club-email/brevo";
 import { notificationHref, notificationPresentation } from "../src/lib/internal-notifications";
 
@@ -19,6 +19,16 @@ test("all twelve templates have working local icons, escaped HTML and a text alt
   const code=renderConfirmation("005801");
   assert.match(code.htmlContent,/005801/);
   assert.match(code.textContent,/10 minutes/);
+});
+
+test("password recovery alerts point administrators to the protected dashboard", () => {
+  for (const needsApproval of [true, false]) {
+    const mail = renderAdminPasswordRecovery("<Membre>", needsApproval);
+    assert.ok(mail.htmlContent.includes("&lt;Membre&gt;"));
+    assert.ok(mail.textContent.includes("https://dolziklub.vercel.app/admin"));
+    assert.ok(!mail.htmlContent.includes("/reinitialiser"));
+    assert.equal(mail.subject.includes("à valider"), needsApproval);
+  }
 });
 
 test("email links stay on site and pending actions can be grouped without extra recipients", () => {

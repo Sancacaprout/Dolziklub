@@ -74,6 +74,17 @@ export function renderPasswordRecovery(link: string) {
     `${link}\n\n${validity}`, true);
 }
 
+export function renderAdminPasswordRecovery(username: string, needsApproval: boolean) {
+  const subject = needsApproval ? "Mot de passe oublié — demande à valider" : "Mot de passe oublié — nouvelle demande";
+  const details = needsApproval
+    ? "Cette demande doit être vérifiée dans la rubrique « Demandes de récupération »."
+    : "La demande est traitée par le parcours automatique.";
+  const link = siteLink("/admin");
+  return frame(subject, `Le compte « ${username} » a demandé une récupération de mot de passe.`,
+    `<p>${details}</p><p><a href="${link}" style="display:inline-block;background:#173c59;color:#fff;padding:10px 14px;font-weight:bold;text-decoration:none">Ouvrir l’administration</a></p>`,
+    `${details}\n\n${link}`, true);
+}
+
 export function renderConfirmation(code: string) {
   return frame("Confirme ton adresse e-mail", "Saisis ce code dans les paramètres de ton compte.",
     `<p style="font-size:28px;letter-spacing:4px;font-weight:bold">${escapeHtml(code)}</p><p>Il expire dans 10 minutes. Si tu n’es pas à l’origine de cette demande, tu peux ignorer ce message.</p>`,

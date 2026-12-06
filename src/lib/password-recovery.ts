@@ -3,7 +3,7 @@ import "server-only";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { clubEmailConfig, codeHash, emailRpc } from "@/lib/club-email/server";
-import { clubSite, renderPasswordRecovery } from "@/lib/club-email/templates";
+import { clubSite, renderAdminPasswordRecovery, renderPasswordRecovery } from "@/lib/club-email/templates";
 import { sendBrevo } from "@/lib/club-email/brevo";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
@@ -11,6 +11,9 @@ const resetRpc = <T>(p_action: string, p_data: Record<string, unknown> = {}) =>
   emailRpc<T>("club_password_recovery", { p_action, p_data });
 const oldResetRpc = <T>(p_action: string, args: Record<string, unknown>) =>
   emailRpc<T>("admin_password_recovery", { p_action, ...args });
+type RecoveryReservation = { id: string; email: string } | { error: string } | null;
+type PublicRecovery = { recovery: RecoveryReservation; alerts: { id: string; email: string }[]; needsApproval: boolean };
+
 const digest = (token: string) => createHash("sha256").update(token).digest("hex");
 
 export type PendingRecovery = {
@@ -54,18 +57,31 @@ export async function sendPasswordRecovery(
     networkKey: codeHash("recovery", network ?? "unknown", "network"),
     addressKey: codeHash("recovery", data.address, "address"),
   } : {};
-  const reservation = await resetRpc<{ id: string; email: string } | { error: string } | null>(action, {
-    ...fields, ...rate, digest: tokenDigest, limit: config.limit,
-  });
-  if (!reservation) return "pending";
-  if ("error" in reservation) return reservation.error;
+  const payload = { ...fields, ...rate, digest: tokenDigest, limit: config.limit };
+  const request = action === "public_request"
+    ? await emailRpc<PublicRecovery>("club_password_recovery_request", { p_data: payload })
+    : { recovery: await resetRpc<RecoveryReservation>(action, payload), alerts: [], needsApproval: false };
+  const { recovery: reservation, alerts, needsApproval } = request;
 
-  const link = new URL("/reinitialiser", clubSite);
-  link.hash = new URLSearchParams({ code }).toString();
-  const delivery = await sendBrevo(config, reservation.email, renderPasswordRecovery(link.href), randomUUID());
-  const status = delivery.status === "accepted" || delivery.status === "uncertain" ? delivery.status : "failed";
-  const recorded = await resetRpc<boolean>("delivery", { request: reservation.id, digest: tokenDigest, status });
-  return recorded ? status : "configuration";
+  try {
+    if (!reservation) return "pending";
+    if ("error" in reservation) return reservation.error;
+
+    const link = new URL("/reinitialiser", clubSite);
+    link.hash = new URLSearchParams({ code }).toString();
+    const delivery = await sendBrevo(config, reservation.email, renderPasswordRecovery(link.href), randomUUID());
+    const status = delivery.status === "accepted" || delivery.status === "uncertain" ? delivery.status : "failed";
+    const recorded = await resetRpc<boolean>("delivery", { request: reservation.id, digest: tokenDigest, status });
+    return recorded ? status : "configuration";
+  } finally {
+    if (alerts.length && data.target) {
+      const content = renderAdminPasswordRecovery(data.target, needsApproval);
+      const deliveries = await Promise.all(alerts.map(({ email, id }) => sendBrevo(config, email, content, id)));
+      if (deliveries.some(delivery => delivery.status !== "accepted")) {
+        console.warn("Alerte de récupération administrateur non confirmée par Brevo.");
+      }
+    }
+  }
 }
 
 export function validRecoveryToken(value: unknown): value is string {
