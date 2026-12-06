@@ -98,18 +98,18 @@ export function useTableurRatingPalette() {
 export function RatingAccessibilitySettings() {
   const { preference, toggle } = useContext(RatingAccessibility);
   if (!preference) return null;
-  return <section className="auth-panel rating-accessibility" aria-labelledby="rating-accessibility-heading">
-    <h2 id="rating-accessibility-heading">Accessibilité</h2>
-    <label className="rating-accessibility__toggle">
+  return <div className="display-preferences__row">
+    <label className="display-preferences__control">
+      <span>
+        <strong id="rating-accessibility-title">Mode daltonien — couleurs des notes</strong>
+        <span id="rating-accessibility-help">Utilise une palette alternative pour les notes du Tableur uniquement.</span>
+      </span>
       <input type="checkbox" role="switch" checked={preference.enabled} onChange={event => toggle(event.target.checked)}
-        aria-describedby="rating-accessibility-help" />
-      Mode daltonien — couleurs des notes
+        aria-labelledby="rating-accessibility-title" aria-describedby="rating-accessibility-help" />
     </label>
-    <p id="rating-accessibility-help">Remplace le dégradé rouge-vert des notes du Tableur par une palette alternative. Ce réglage ne concerne que ton affichage du Tableur.</p>
-    <small>Ce réglage est mémorisé sur ce navigateur.</small>
     <ul className="rating-accessibility__preview" data-rating-palette={preference.enabled ? "accessible" : undefined} aria-label="Aperçu des couleurs du Tableur">
       {ratingPreviewScores.map(score => <li key={score}><RatingValue scope="preview" rating={score}>{String(score).replace(".", ",")}/5</RatingValue></li>)}
     </ul>
-    {preference.unsaved && <p role="status">Le navigateur a bloqué la mémorisation. Le réglage s’applique jusqu’au prochain rechargement.</p>}
-  </section>;
+    {preference.unsaved && <p role="status">Ce réglage s’applique jusqu’au prochain rechargement.</p>}
+  </div>;
 }

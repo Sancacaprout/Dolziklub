@@ -29,7 +29,6 @@
   font-variant-numeric:tabular-nums;
 }
 .rating-accessibility__preview .rating-value { padding:.28em .45em; }
-.rating-accessibility__toggle { display:flex; align-items:center; gap:.55rem; font-weight:700; }
 
 @media (forced-colors:active) {
   .rating-value { outline:1px solid CanvasText; }
