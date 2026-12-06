@@ -11,6 +11,8 @@ import { acceleratedBroadcastMs, acceleratedWeekSnapshot, editAcceleratedReview,
 import { jukeboxDisc } from "@/lib/jukebox-appearance";
 import { jukeboxVisualTheme, surfaceTextureProps, type JukeboxVisualTheme } from "@/lib/jukebox-visual-theme";
 import { jukeboxTestModeEnabled } from "@/lib/jukebox-test-mode";
+import { clearSiteNavigationAnchor, useSiteNavigationAnchor, useSiteNavigationScroll } from "@/components/site-navigation-anchor";
+import { jukeboxSections } from "@/lib/site-navigation";
 import { JukeboxSundayTest } from "@/components/jukebox-sunday-test";
 import { useCloseMusicPlayer } from "@/components/music-player";
 import { JukeboxPreview } from "@/components/jukebox-preview";
@@ -272,7 +274,7 @@ export function PublicJukebox({ initial }: { initial: PublicJukeboxData | null }
       <Link href="/jukebox" className="logo" prefetch={false}>DOL <i>ZIKLUB</i></Link>
       <Link href="/connexion" className="text-link" prefetch={false}>Se connecter</Link>
     </div></header>
-    <main className="page jukebox-page jukebox-page--public" data-tone={theme.family} data-transition="arrival"
+    <main className="page jukebox-page jukebox-page--public" id={jukeboxSections.air} data-tone={theme.family} data-transition="arrival"
       data-reveal-phase={broadcast ? "incoming" : "done"} style={theme.vars as CSSProperties}>
       <JukeboxAtmosphere visualTheme={theme} archive={false} />
       <header className="jb-page-heading">
@@ -430,7 +432,7 @@ function Programme({ data, admin, test, avatarBase, actionBusy, onPropose, onOpe
 
   return <section className="jb-panel jb-programme" {...surfaceTextureProps(theme,"programme")} aria-labelledby="jb-programme-title">
     <header className="jb-programme__header">
-      <h2 id="jb-programme-title"><CalendarIcon /> Programmation</h2>
+      <h2 id={jukeboxSections.programme}><CalendarIcon /> Programmation</h2>
       {!test && <div className="jb-programme__actions">
         {admin && <button className="button button--dark" type="button" disabled={actionBusy}
           onClick={()=>void onMutation("compact")}>Réorganiser les créneaux futurs</button>}
@@ -556,7 +558,7 @@ function SundayRecap({ results, winners, avatarBase, onOpen, theme }: {
   const awardsForWeek = jukeboxDistinctions(results);
   const votes = results.reduce((sum, entry) => sum + entry.count, 0);
   const hasTie = results.some((row, index) => row.average !== null && row.average === results[index+1]?.average);
-  return <section className="jb-panel jb-sunday" {...surfaceTextureProps(theme,"recap")} aria-labelledby="jb-sunday-title">
+  return <section className="jb-panel jb-sunday" id={jukeboxSections.recap} {...surfaceTextureProps(theme,"recap")} aria-labelledby="jb-sunday-title">
     <h2 id="jb-sunday-title" tabIndex={-1}>Bilan du dimanche</h2>
     {results.length ? <>
       {hasTie && <p>Les moyennes identiques sont ex æquo.</p>}
@@ -799,6 +801,7 @@ function JukeboxContent({ avatarBase,memberId,initialTrack,admin=false,canTest=f
     setSelectedId(id);setDetailError("");setAirRevision(value=>value+1);
   };
   const go=(target:Tab)=>{
+    if (!test && !admin) clearSiteNavigationAnchor(Object.values(jukeboxSections));
     if (target !== tab) returnScroll.current = null;
     setTab(target);setSelectedId(null);setDetailError("");
     if (target !== tab || selectedId) setAirRevision(value=>value+1);
@@ -933,7 +936,23 @@ function JukeboxContent({ avatarBase,memberId,initialTrack,admin=false,canTest=f
     }));
   };
 
-  return <main className="page jukebox-page" data-reveal-phase={reveal.phase} data-tone={visualTheme.family}
+  const hash = useSiteNavigationAnchor();
+  const navigationAnchor = !admin && !test && Object.values<string>(jukeboxSections).includes(hash) ? hash : "";
+  const destinationTab: Tab = navigationAnchor === jukeboxSections.history ? "history" : navigationAnchor === jukeboxSections.charts ? "charts" : "air";
+  useEffect(() => {
+    if (!navigationAnchor) return;
+    const frame = window.requestAnimationFrame(() => {
+      returnScroll.current = null;
+      setTab(destinationTab);
+      setSelectedId(null);
+      setDetailError("");
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [destinationTab, navigationAnchor]);
+  useSiteNavigationScroll(navigationAnchor, Boolean(data && !selectedId && tab === destinationTab &&
+    (navigationAnchor !== jukeboxSections.programme || (!presenting && sundayReveal.phase === "done"))));
+
+  return <main className="page jukebox-page" id={jukeboxSections.air} data-reveal-phase={reveal.phase} data-tone={visualTheme.family}
     data-transition={transitionKind} data-sunday={sundayView || undefined}
     style={visualTheme.vars as CSSProperties}>
       <JukeboxAtmosphere visualTheme={visualTheme} archive={Boolean(selectedId)} />
@@ -1079,10 +1098,13 @@ function JukeboxContent({ avatarBase,memberId,initialTrack,admin=false,canTest=f
       </button>}
 
       {data && !selectedId && tab==="air" && <>
+        {!data.sunday && navigationAnchor === jukeboxSections.recap && <section id={jukeboxSections.recap} className="jb-panel">
+          <h2>Bilan de la semaine</h2><p>Le bilan est publié le dimanche, après les diffusions de la semaine.</p>
+        </section>}
         {data.sunday && (sundayReveal.phase === "preparing"
-          ? <p className="jb-sunday-loading" role="status">Préparation du bilan du dimanche…</p>
+          ? <p className="jb-sunday-loading" id={jukeboxSections.recap} role="status">Préparation du bilan du dimanche…</p>
           : sundayReveal.phase === "revealing"
-            ? <section className="jb-panel jb-week-reveal" aria-labelledby="jb-week-reveal-title">
+            ? <section className="jb-panel jb-week-reveal" id={jukeboxSections.recap} aria-labelledby="jb-week-reveal-title">
                 <header><p className="eyebrow">Fin des diffusions</p><h2 id="jb-week-reveal-title">Bilan du dimanche</h2></header>
                 <div className="jb-week-reveal__sleeves" aria-hidden="true">
                   {sundayBroadcasts.map(row => row.track && <div key={row.id}><Cover track={row.track}/></div>)}
@@ -1098,7 +1120,7 @@ function JukeboxContent({ avatarBase,memberId,initialTrack,admin=false,canTest=f
           onPropose={entry => void propose(entry)} onOpen={open} onMutation={mutation}/>}
       </>}
 
-      {data && !selectedId && tab==="history" && <section className="jb-panel" {...surfaceTextureProps(collectionTheme,"history")}>
+      {data && !selectedId && tab==="history" && <section className="jb-panel" id={jukeboxSections.history} {...surfaceTextureProps(collectionTheme,"history")}>
         <h2>Historique</h2>
         <div className="filter-bar jb-filters">
           <label>Titre ou artiste<input type="search" value={search} onChange={event=>{setSearch(event.target.value);setHistoryPage(0);}} /></label>
@@ -1125,7 +1147,7 @@ function JukeboxContent({ avatarBase,memberId,initialTrack,admin=false,canTest=f
 
       {data && !selectedId && tab==="charts" && <section className="jb-charts">
         <header className="jb-charts__heading">
-          <h2>Palmarès du Jukebox</h2>
+          <h2 id={jukeboxSections.charts}>Palmarès du Jukebox</h2>
           <label>Période<select value={chartWeek} onChange={event=>setChartWeek(event.target.value)}>
             <option value="">Toutes les semaines</option>{[...new Set(finished.filter(row=>row.week!==data.week||data.sunday).map(row=>row.week))].map(week=><option key={week} value={week}>{formatJukeboxWeek(week)}</option>)}
           </select></label>
