@@ -4,6 +4,7 @@
       --dol-cursor-hotspot: 3 3;
       --dol-cursor-normal: url("/cursors/dol-arrow.svg") var(--dol-cursor-hotspot), auto;
       --dol-cursor-action: url("/cursors/dol-click.svg") var(--dol-cursor-hotspot), pointer;
+      --dol-cursor-interactive: var(--dol-cursor-custom-click, url("/cursors/dol-click.svg")) var(--dol-cursor-hotspot), var(--dol-cursor-action);
       cursor: var(--dol-cursor-custom-arrow, url("/cursors/dol-arrow.svg")) var(--dol-cursor-hotspot), var(--dol-cursor-normal);
     }
 
@@ -12,7 +13,7 @@
       :not(:disabled, [aria-disabled="true"], [aria-busy="true"], [draggable="true"],
         .vinyl-runner *, .wheely-launch-loader *, .jb-preview *, .club-player *, [data-dol-cursor-native], [data-dol-cursor-native] *)
     ) {
-      cursor: var(--dol-cursor-custom-click, url("/cursors/dol-click.svg")) var(--dol-cursor-hotspot), var(--dol-cursor-action);
+      cursor: var(--dol-cursor-interactive);
     }
 
     body[data-dol-cursor] :where(dialog, [role="dialog"]):where(:not(.vinyl-runner *, [data-dol-cursor-native] *)) {
@@ -23,15 +24,10 @@
       [data-dol-cursor-native], [draggable="true"], :disabled, [aria-disabled="true"], [aria-busy="true"], input, select, audio, video, canvas, iframe)) {
       cursor: auto;
     }
-    :where(body[data-dol-cursor] :is(textarea, [contenteditable="true"], input:not([type]), input:is(
+    :where(body[data-dol-cursor] :is(textarea, [contenteditable]:not([contenteditable="false"]), input:not([type]), input:is(
       [type="text"], [type="search"], [type="password"], [type="email"], [type="tel"], [type="url"], [type="number"]
     )):not(:disabled)) {
       cursor: text;
-    }
-    :where(body[data-dol-cursor] :is(p, blockquote, pre, li, dd, dt, td, th, h1, h2, h3, h4):not(
-      :is(a, button, summary, [role="button"], [role="link"], .vinyl-runner, .wheely-launch-loader, .jb-preview, .club-player, [data-dol-cursor-native]) *
-    )) {
-      cursor: auto;
     }
   }
 }
