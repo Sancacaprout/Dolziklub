@@ -5,19 +5,26 @@
       --dol-cursor-normal: url("/cursors/dol-arrow.svg") var(--dol-cursor-hotspot), auto;
       --dol-cursor-action: url("/cursors/dol-click.svg") var(--dol-cursor-hotspot), pointer;
       --dol-cursor-interactive: var(--dol-cursor-custom-click, url("/cursors/dol-click.svg")) var(--dol-cursor-hotspot), var(--dol-cursor-action);
-      cursor: var(--dol-cursor-custom-arrow, url("/cursors/dol-arrow.svg")) var(--dol-cursor-hotspot), var(--dol-cursor-normal);
+      --dol-cursor-arrow: var(--dol-cursor-custom-arrow, url("/cursors/dol-arrow.svg")) var(--dol-cursor-hotspot), var(--dol-cursor-normal);
+      --dol-cursor-pressed: var(--dol-cursor-custom-pressed, var(--dol-cursor-custom-click, url("/cursors/dol-click.svg"))) var(--dol-cursor-hotspot), var(--dol-cursor-interactive);
+      cursor: var(--dol-cursor-arrow);
     }
 
     /* Interactive elements keep the same click point as the ordinary arrow. */
-    body[data-dol-cursor] :where(a[href], button, summary, [role="button"], [role="link"], .display-preferences__control, input:is([type="button"], [type="submit"], [type="reset"])):where(
+    body[data-dol-cursor] :where(a[href], button, summary, [role="button"], [role="link"], .display-preferences__control,
+      .account-kouize-fields label, .account-kouize-fields select, input:is([type="button"], [type="submit"], [type="reset"])):where(
       :not(:disabled, [aria-disabled="true"], [aria-busy="true"], [draggable="true"],
         .vinyl-runner *, .wheely-launch-loader *, .jb-preview *, .club-player *, [data-dol-cursor-native], [data-dol-cursor-native] *)
     ) {
       cursor: var(--dol-cursor-interactive);
+
+      @media (prefers-reduced-motion: no-preference) {
+        &:active { cursor: var(--dol-cursor-pressed); }
+      }
     }
 
-    body[data-dol-cursor] :where(dialog, [role="dialog"]):where(:not(.vinyl-runner *, [data-dol-cursor-native] *)) {
-      cursor: var(--dol-cursor-custom-arrow, url("/cursors/dol-arrow.svg")) var(--dol-cursor-hotspot), var(--dol-cursor-normal);
+    body[data-dol-cursor] :where(dialog, [role="dialog"], .favorite-clip-player, .favorite-clip-player > iframe):where(:not(.vinyl-runner *, [data-dol-cursor-native], [data-dol-cursor-native] *)) {
+      cursor: var(--dol-cursor-arrow);
     }
 
     :where(body[data-dol-cursor] :is(.vinyl-runner, .wheely-launch-loader, .jb-preview, .club-player,
@@ -29,6 +36,8 @@
     )):not(:disabled)) {
       cursor: text;
     }
+
+    body[data-dol-cursor] :where(.account-kouize-fields :is(input:not([type]), input[type="text"], textarea)):where(:not(:disabled, [data-dol-cursor-native], [data-dol-cursor-native] *)) { cursor: url("/cursors/dol-text.svg") 9 12, text; }
   }
 }
 

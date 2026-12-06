@@ -10,30 +10,39 @@ import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/c
 const preferenceKey = (id: string) => "dolziklub:cursor:v1:" + id;
 const originalAccent = "#d7462e";
 const darkOutline = "#181614";
-const lightOutline = "#fff8ef";
-const paper = "#f5f1e8";
+const pointerShell = "#fff8ef";
 const pointerQuery = "(any-hover: hover) and (any-pointer: fine)";
-const paletteImages = new Map<string, Promise<string[]>>();
+const paletteImages = new Map<string, ReturnType<typeof preloadImages>>();
 const artwork = [
   { property: "--dol-cursor-custom-arrow", url: "/cursors/dol-arrow.svg" },
   { property: "--dol-cursor-custom-click", url: "/cursors/dol-click.svg" },
+  { property: "--dol-cursor-custom-pressed", url: "/cursors/dol-click-pressed.svg", optional: true },
 ] as const;
 
-function preloadImages(urls: string[]) {
-  return Promise.all(urls.map(url => new Promise<string>((resolve, reject) => {
-    const image = new window.Image();
-    image.onload = () => resolve(url);
-    image.onerror = reject;
-    image.src = url;
-  })));
+function preloadImages(urls: (string | null)[]) {
+  return Promise.all(urls.map((url, index) => {
+    if (!url) return null;
+    const loaded = new Promise<string>((resolve, reject) => {
+      const image = new window.Image();
+      image.onload = () => resolve(url);
+      image.onerror = reject;
+      image.src = url;
+    });
+    return "optional" in artwork[index] ? loaded.catch(() => null) : loaded;
+  }));
 }
 
-let templates: Promise<string[]> | undefined;
+let templates: Promise<(string | null)[]> | undefined;
 function loadArtwork() {
   templates ??= Promise.all(artwork.map(async item => {
-    const response = await fetch(item.url);
-    if (!response.ok) throw new Error("Cursor image unavailable");
-    return response.text();
+    try {
+      const response = await fetch(item.url);
+      if (!response.ok) throw new Error("Cursor image unavailable");
+      return await response.text();
+    } catch (error) {
+      if ("optional" in item) return null;
+      throw error;
+    }
   })).catch(error => {
     templates = undefined;
     throw error;
@@ -50,33 +59,32 @@ function hex(raw: string) {
 function cursorPalette(body: HTMLElement, profile: Element | null) {
   const style = getComputedStyle(body);
   const local = profile ? getComputedStyle(profile) : null;
-  const background = hex(style.getPropertyValue("--jb-scene-shell")) ?? hex(style.getPropertyValue("--album-shell"))
-    ?? hex(local?.getPropertyValue("--profile-background") ?? "") ?? hex(style.getPropertyValue("--paper")) ?? paper;
   const accent = hex(style.getPropertyValue("--jb-scene-accent")) ?? hex(style.getPropertyValue("--album-accent"))
     ?? hex(local?.getPropertyValue("--profile-accent") ?? "") ?? originalAccent;
 
-  const outline = jukeboxContrast(background, darkOutline) >= jukeboxContrast(background, lightOutline) ? darkOutline : lightOutline;
-  const fallback = outline === darkOutline ? originalAccent : "#ffad80";
-  const fill = jukeboxContrast(accent, background) >= 3 && jukeboxContrast(accent, outline) >= 2 ? accent : fallback;
-  return { fill, outline };
+  const target = jukeboxContrast(accent, pointerShell) < 2.4 ? 0 : 255;
+  const channels = [1, 3, 5].map(index => parseInt(accent.slice(index, index + 2), 16));
+  for (const weight of [0, .2, .4, .6, .8]) {
+    const fill = "#" + channels.map(channel => Math.round(channel + (target - channel) * weight).toString(16).padStart(2, "0")).join("");
+    if (jukeboxContrast(fill, pointerShell) >= 2.4 && jukeboxContrast(fill, darkOutline) >= 2.4) return fill;
+  }
+  return originalAccent;
 }
 
-function preparedPalette(fill: string, outline: string) {
-  const key = fill + outline;
-  const saved = paletteImages.get(key);
+function preparedPalette(fill: string) {
+  const saved = paletteImages.get(fill);
   if (saved) return saved;
   const pending = loadArtwork().then(sources => preloadImages(sources.map(source => {
-    const svg = source.replaceAll(originalAccent, fill).replaceAll(darkOutline, outline);
-    return "data:image/svg+xml," + encodeURIComponent(svg);
+    return source ? "data:image/svg+xml," + encodeURIComponent(source.replaceAll(originalAccent, fill)) : null;
   }))).catch(error => {
-    paletteImages.delete(key);
+    paletteImages.delete(fill);
     throw error;
   });
   if (paletteImages.size >= 16) {
     const oldest = paletteImages.keys().next().value;
     if (oldest) paletteImages.delete(oldest);
   }
-  paletteImages.set(key, pending);
+  paletteImages.set(fill, pending);
   return pending;
 }
 
@@ -130,7 +138,7 @@ export function DolCursorProvider({ children, disabled, pathname }: {
     const pointer = window.matchMedia(pointerQuery);
     const forcedColors = window.matchMedia("(forced-colors: active)");
     let requestedPalette: string | null = null;
-    let baseline: Promise<string[]> | undefined;
+    let baseline: ReturnType<typeof preloadImages> | undefined;
     let frame = 0;
     let active = true;
     let observedAlbum: Element | null = null;
@@ -158,22 +166,24 @@ export function DolCursorProvider({ children, disabled, pathname }: {
         observedProfile = profile;
       }
 
-      const { fill, outline } = cursorPalette(body, profile);
-      const key = fill + outline;
+      const key = cursorPalette(body, profile);
       if (key === requestedPalette) return;
       requestedPalette = key;
       baseline ??= preloadImages(artwork.map(item => item.url)).catch(error => {
         baseline = undefined;
         throw error;
       });
-      const publish = (images: string[]) => {
+      const publish = (images: (string | null)[]) => {
         if (!active || requestedPalette !== key) return;
-        artwork.forEach(({ property }, index) => root.style.setProperty(property, 'url("' + images[index] + '")'));
+        artwork.forEach(({ property }, index) => {
+          const image = images[index];
+          if (image) root.style.setProperty(property, 'url("' + image + '")');
+          else root.style.removeProperty(property);
+        });
         body.setAttribute("data-dol-cursor", "");
       };
       const localAssets = baseline;
-      const standard = fill === originalAccent && outline === darkOutline;
-      const available = standard ? localAssets : preparedPalette(fill, outline).catch(() => localAssets);
+      const available = key === originalAccent ? localAssets : preparedPalette(key).catch(() => localAssets);
       void available.then(publish, () => {
         if (!active || requestedPalette !== key) return;
         requestedPalette = null;
@@ -240,7 +250,7 @@ export function ProfileDisplayPreferences() {
           aria-labelledby="dol-cursor-title" aria-describedby="dol-cursor-help" />
       </label>
       <div className="display-preferences__cursor-preview" aria-hidden="true">
-        {artwork.map(({ url }) => <Image key={url} src={url} width={28} height={28} alt="" unoptimized />)}
+        {artwork.slice(0, 2).map(({ url }) => <Image key={url} src={url} width={28} height={28} alt="" unoptimized />)}
       </div>
       {preference.unsaved && <p role="status">Ce réglage s’applique jusqu’au prochain rechargement.</p>}
     </div>
