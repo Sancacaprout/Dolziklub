@@ -79,7 +79,7 @@ export function SiteHeader({ member }: { member?: AssistanceIdentity } = {}) {
         <Link href="/" className="logo" onClick={closeMenu}>DOL <i>ZIKLUB</i></Link>
         <button type="button" className="menu-toggle" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="main-nav">Menu</button>
         <nav id="main-nav" className={open ? "open" : ""} aria-label="Navigation principale">
-          {links.filter(([,href])=>href!=="/jukebox"||accountHref==="/compte").map(([label, href]) => <Link key={href} href={href} aria-current={currentPage(href)} onClick={closeMenu}>{label}</Link>)}
+          {links.map(([label, href]) => <Link key={href} href={href} prefetch={href === "/jukebox" ? false : undefined} aria-current={currentPage(href)} onClick={closeMenu}>{label}</Link>)}
           {!member && isAdmin && <Link className="admin-nav-link" href="/admin" prefetch={false} aria-current={currentPage("/admin")} onClick={closeMenu}>ADMIN</Link>}
           <Link href={accountHref} aria-current={currentPage(member ? "/profil" : accountHref)} onClick={closeMenu}>
             {member ? <>{member.avatarUrl && <Image unoptimized src={member.avatarUrl} alt="" width={24} height={24} className="assistance-avatar" />}Mon profil · @{member.username}</> : accountLabel}

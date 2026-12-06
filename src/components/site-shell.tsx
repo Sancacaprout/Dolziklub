@@ -13,7 +13,9 @@ import { NotificationBell } from "@/components/notification-bell";
 export function SiteShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const assistance = inAssistance(pathname);
-  return <DolCursorProvider disabled={assistance} pathname={pathname}><RatingAccessibilityProvider disabled={assistance}><MusicPlayerProvider readOnly={assistance}>{!assistance && <SiteHeader />}{children}
-    {!assistance && <><Footer /><NotificationBell /></>}
+  // The Jukebox selects its own public or member navigation on the server.
+  const clubChrome = !assistance && pathname !== "/jukebox";
+  return <DolCursorProvider disabled={assistance} pathname={pathname}><RatingAccessibilityProvider disabled={assistance}><MusicPlayerProvider readOnly={assistance}>{clubChrome && <SiteHeader />}{children}
+    {clubChrome && <><Footer /><NotificationBell /></>}
   </MusicPlayerProvider></RatingAccessibilityProvider></DolCursorProvider>;
 }

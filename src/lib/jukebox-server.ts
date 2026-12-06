@@ -1,9 +1,11 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { unstable_cache } from "next/cache";
 import { getPublicArtworkPalette } from "@/lib/artwork-palette-server";
 import { searchDeezerCatalog } from "@/lib/deezer-catalog";
 import { deezerReleaseYear, jukeboxDisc } from "@/lib/jukebox-appearance";
-import { deezerTrackId, type JukeboxTrack } from "@/lib/jukebox";
+import { deezerTrackId, type JukeboxTrack, type PublicJukeboxData } from "@/lib/jukebox";
 import { getOptionalSupabaseServerReader } from "@/lib/supabase/server-reader";
 
 type RawTrack = {
@@ -97,6 +99,45 @@ export async function enrichJukeboxAppearance(track: JukeboxTrack) {
   return {
     ...track, appearanceVersion, palette,
     year:jukeboxDisc(track.year) ? track.year : metadata?.year ?? null,
+  };
+}
+
+export async function getPublicJukeboxData(): Promise<PublicJukeboxData> {
+  const { data, error } = await (getSupabaseAdmin() as SupabaseClient).rpc("jukebox_public_broadcast");
+  if (error || !data) throw new Error("Diffusion publique indisponible.");
+  const onAir = data.broadcast;
+  const raw = onAir?.track;
+  const title = text(raw?.title);
+  const artist = text(raw?.artist);
+  const end = typeof onAir?.end === "string" ? Date.parse(onAir.end) : NaN;
+  if (!raw || !title || !artist || !Number.isSafeInteger(raw.id) || raw.id < 1 || !(end > Date.now())) {
+    return { now: new Date().toISOString(), broadcast: null };
+  }
+
+  const [appearance, excerpt] = await Promise.all([
+    enrichJukeboxAppearance({
+      id: raw.id, title, artist, album: text(raw.album) || null, isrc: null, preview: null,
+      duration: Number.isSafeInteger(raw.duration) && raw.duration > 0 ? raw.duration : null,
+      year: Number.isInteger(raw.year) && raw.year >= 1800 && raw.year <= 2100 ? raw.year : null,
+      cover: safeMedia(raw.cover, true),
+      appearanceVersion: raw.appearanceVersion,
+      palette: Array.isArray(raw.palette)
+        ? raw.palette.filter((value: unknown) => typeof value === "string" && /^#[\da-f]{6}$/i.test(value)).slice(0, 8)
+        : [],
+    }),
+    refreshJukeboxPreview(raw.id).catch(() => null),
+  ]);
+  const now = new Date();
+  if (now.getTime() >= end) return { now: now.toISOString(), broadcast: null };
+  return {
+    now: now.toISOString(),
+    broadcast: {
+      end: new Date(end).toISOString(),
+      track: {
+        id: appearance.id, title, artist, album: appearance.album, year: appearance.year,
+        duration: appearance.duration, cover: appearance.cover, palette: appearance.palette, preview: excerpt?.preview ?? null,
+      },
+    },
   };
 }
 

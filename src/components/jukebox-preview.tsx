@@ -10,11 +10,12 @@ const formatTime = (seconds: number) => {
 
 type PreviewStatus = "ready" | "checking" | "missing" | "restricted" | "error";
 
-export function JukeboxPreview({ trackId, source, enabled, test, onPlayingChange, texture }: {
+export function JukeboxPreview({ trackId, source, enabled, test, publicPlayback = false, onPlayingChange, texture }: {
   trackId: number;
   source: string | null;
   enabled: boolean;
   test: boolean;
+  publicPlayback?: boolean;
   texture?: ReturnType<typeof surfaceTextureProps>;
   onPlayingChange: (playing: boolean) => void;
 }) {
@@ -52,7 +53,7 @@ export function JukeboxPreview({ trackId, source, enabled, test, onPlayingChange
 
   const activity = (value: boolean) => { setPlaying(value); onPlayingChange(value); };
   const checkPreview = async () => {
-    if (!enabled || request.current) return;
+    if (!enabled || publicPlayback || request.current) return;
     if (requested.current === originalKey) {
       setStatus("error");
       return;
@@ -100,7 +101,8 @@ export function JukeboxPreview({ trackId, source, enabled, test, onPlayingChange
     setBlocked(false);
     setTime(0);
     setDuration(0);
-    void checkPreview();
+    if (publicPlayback) setStatus("error");
+    else void checkPreview();
   };
   const waitForAudio = () => {
     setBuffering(true);
@@ -147,7 +149,7 @@ export function JukeboxPreview({ trackId, source, enabled, test, onPlayingChange
             : availability === "error" ? "L’extrait n’a pas pu être chargé ou vérifié."
             : status === "missing" ? "Deezer ne fournit pas d’extrait pour ce morceau."
             : "Aucun extrait enregistré pour ce morceau."}</p>
-        {enabled && status === null && <button className="text-link jb-preview__retry"
+        {enabled && !publicPlayback && status === null && <button className="text-link jb-preview__retry"
           type="button" onClick={() => void checkPreview()}>Vérifier sur Deezer</button>}
       </>}
     </div> : <>

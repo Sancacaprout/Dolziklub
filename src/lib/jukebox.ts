@@ -2,6 +2,10 @@ export type JukeboxTrack = {
   id: number; title: string; artist: string; album: string | null; duration: number | null;
   cover: string | null; preview: string | null; year: number | null; isrc: string | null; palette?: string[]; appearanceVersion?: number;
 };
+export type PublicJukeboxTrack = Pick<JukeboxTrack, "id" | "title" | "artist" | "album" | "year" | "duration" | "cover" | "preview" | "palette">;
+export type PublicJukeboxBroadcast = { end: string; track: PublicJukeboxTrack };
+export type PublicJukeboxData = { now: string; broadcast: PublicJukeboxBroadcast | null };
+
 export type JukeboxPerson = { name: string; username: string | null; avatarPath: string | null };
 export type JukeboxEntry = {
   id: string; slot: string; week: string; start: string; end: string; owner: JukeboxPerson; own: boolean;
@@ -27,7 +31,7 @@ export type JukeboxDetail = JukeboxEntry & {
 };
 
 export const awards = {
-  weekly: "Morceau de la semaine", favorite: "Le favori du club",
+  weekly: "Meilleure moyenne", favorite: "Le plus de verdicts",
   divided: "La zizanie", agreed: "Tous d’accord", perfect: "Le sans-faute",
 };
 export type Award = keyof typeof awards;
