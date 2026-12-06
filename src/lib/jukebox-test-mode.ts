@@ -1,1 +1,1 @@
-export const jukeboxTestModeEnabled = false;
+export const jukeboxTestModeEnabled = true;
